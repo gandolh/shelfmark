@@ -102,8 +102,8 @@ Built 2026-11-29, inline in the main session.
   | outline (3:1) | 4.75 | 4.17 | 3.48 | 3.00 | 2.38 | 4.58 | 3.72 |
 
   Two pairs were already below the bar before this brief and are no worse: light accent on control-hover
-  (4.46, a button's hover state) and dark muted on control-raised (3.75). The outline is never drawn on
-  control-raised. `web/src/styles/tokens.test.ts` passes.
+  (4.46, a button's hover state) and dark muted on control-raised (3.75). The dark outline on control-raised
+  (2.38) is slightly above what it was (2.35). `web/src/styles/tokens.test.ts` passes.
 - **Shots:** `corpus/verify/2026-11-29-gray-not-beige/`, before and after for the library table and a book's
   page at 1280x800 light and 390x844 dark (full page, `web/e2e/shots.spec.ts` against a scratch clone with no
   `.env`, a scratch `DATA_DIR` and `docs/images/demo-seed.mjs`). A pixel sample of the ground reads
