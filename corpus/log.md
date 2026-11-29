@@ -911,3 +911,7 @@ in two days). The web build prints three warnings: the 920 kB entry chunk, an ex
 
 ## 2026-11-26 brief 20
 The web build prints no warning. The entry chunk went from 920 kB to 378 kB: the Add, Wishlist, book, Import and Stats pages load lazily, `exportLibrary` loads on demand in Ask Claude as in the account menu, and the service worker builds as IIFE (`rollupFormat`), which drops vite-plugin-pwa's `inlineDynamicImports` deprecation. The update from the old ES worker, the offline shell, the OCR cache and both exports were checked in Chromium. The board was not updated: brief-board was not available in this session. Ready for deploy (web only).
+
+## 2026-11-29 brief 21
+
+Filed from the owner's ask of 2026-11-29: the page sits on neutral gray instead of beige, with a clearer gap between the page and the table box (5 OKLCH lightness points at least; today about 3).
