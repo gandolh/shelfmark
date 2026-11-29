@@ -915,3 +915,9 @@ The web build prints no warning. The entry chunk went from 920 kB to 378 kB: the
 ## 2026-11-29 brief 21
 
 Filed from the owner's ask of 2026-11-29: the page sits on neutral gray instead of beige, with a clearer gap between the page and the table box (5 OKLCH lightness points at least; today about 3).
+
+Built the same day. Ground, surface and hairline come from the shared gray table, so the page to table gap is
+5.2 OKLCH points in light (was 3.2) and 5.6 in dark. Control, field, row hover, outline and the dark cover
+edge became grays at their old luminance, and the light shadows lost their warm tint. `DESIGN.md` has the new
+values. Shots are in `verify/2026-11-29-gray-not-beige/`. Ships with `node cli.ts shelfmark deploy`. See
+[briefs/done/21-the-page-sits-on-gray-not-beige.md](briefs/done/21-the-page-sits-on-gray-not-beige.md).

@@ -67,3 +67,47 @@ All settled. None of them is open.
 
 - Asked 2026-11-29 (owner): gray tones instead of beige for the app backgrounds. The exact grays, the gap rule and the
   five apps are the controller's calls, matching the estate's gray apps.
+
+## Outcome
+
+Built 2026-11-29, inline in the main session.
+
+- **Tokens** (`web/src/styles/index.css`): ground `#eceef1`/`#111316`, surface `#ffffff`/`#1d2024`, hairline
+  and divider `#d5d9df`/`#34383e`, from the shared table. The tokens between roles became grays (OKLCH chroma
+  about 0.006, hue about 258) at their old WCAG luminance, on the side that never lowers contrast: control
+  `#e4e7ea`/`#2c2e31`, control-hover `#dadde0`/`#36383b`, control-raised `#ffffff`/`#45474b`, field
+  `#e7eaed`/`#16171a`, row-hover `#f0f3f6`/`#27292c`, outline `#797b7f`/`#7e8184`, and the dark cover edge
+  `#4b4e51`. The light cover edge is ink and stays. The light shadows moved from `rgb(40 36 30)` to
+  `rgb(17 19 22)`. The bar, the scrollbar thumb and the other `color-mix()` tokens follow.
+- **No warm neutral left:** every changed token passes the hue check.
+- **Page to surface gap**, OKLCH lightness: light 94.8 → 100.0 (5.2, was 3.2), dark 18.6 → 24.2 (5.6, was
+  6.2). The table box now lifts clearly off the page, which was the owner's complaint.
+- **Contrast** (new, with the old value where it dropped). Only the light ground column drops, because the
+  page itself got darker to open the gap.
+
+  | Light | ground | surface | control | control-hover | field | row-hover |
+  |---|---|---|---|---|---|---|
+  | ink | 14.67 (15.42) | 17.05 | 13.74 | 12.50 | 14.12 | 15.31 |
+  | ink-2 | 8.63 (9.06) | 10.03 | 8.08 | 7.35 | 8.30 | 9.00 |
+  | muted | 5.39 (5.66) | 6.26 | 5.04 | 4.59 | 5.18 | 5.62 |
+  | accent | 5.24 (5.50) | 6.09 | 4.90 | 4.46 | 5.04 | 5.47 |
+  | outline (3:1) | 3.65 (3.81) | 4.24 | 3.42 | 3.11 | 3.51 | 3.81 |
+
+  | Dark | ground | surface | control | control-hover | control-raised | field | row-hover |
+  |---|---|---|---|---|---|---|---|
+  | ink | 15.35 | 13.49 | 11.23 | 9.70 | 7.68 | 14.78 | 12.03 |
+  | ink-2 | 11.02 | 9.68 | 8.06 | 6.96 | 5.51 | 10.61 | 8.63 |
+  | muted | 7.49 | 6.58 | 5.48 | 4.73 | 3.75 | 7.22 | 5.87 |
+  | accent | 9.56 | 8.40 | 7.00 | 6.04 | 4.78 | 9.21 | 7.49 |
+  | outline (3:1) | 4.75 | 4.17 | 3.48 | 3.00 | 2.38 | 4.58 | 3.72 |
+
+  Two pairs were already below the bar before this brief and are no worse: light accent on control-hover
+  (4.46, a button's hover state) and dark muted on control-raised (3.75). The outline is never drawn on
+  control-raised. `web/src/styles/tokens.test.ts` passes.
+- **Shots:** `corpus/verify/2026-11-29-gray-not-beige/`, before and after for the library table and a book's
+  page at 1280x800 light and 390x844 dark (full page, `web/e2e/shots.spec.ts` against a scratch clone with no
+  `.env`, a scratch `DATA_DIR` and `docs/images/demo-seed.mjs`). A pixel sample of the ground reads
+  `#f6f3ef` → `#eceef1` and `#141310` → `#111316`.
+- **Checks:** `npm run check` passed. Shot specs: 64 passed before, 28 (library and book) after.
+- **Left alone:** the `theme-color` meta and the app icon keep `#F5F5F3`, the icon's ground, which is already
+  a near-neutral. `DESIGN.md`'s frontmatter, its palette line and its dark table now carry the new values.

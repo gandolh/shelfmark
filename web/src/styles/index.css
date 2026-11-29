@@ -43,16 +43,16 @@
  */
 @theme static {
   /* Colour: warm neutrals and one teal accent */
-  --color-ground: light-dark(#f6f3ef, #141310); /* the page, the top bar, the tab bar */
-  --color-surface: light-dark(#fffefd, #23211e); /* the islands: header card, table box, fact cards, draft, menus */
-  --color-control: light-dark(#e8e6e1, #302e29); /* secondary buttons, segmented tracks, chips */
-  --color-control-hover: light-dark(#dfdcd6, #3a3833); /* was a color-mix */
-  --color-control-raised: light-dark(#fffefd, #4a4743); /* NEW: the current segment, a raised tile on its track */
-  --color-field: light-dark(#ece9e4, #191714); /* inputs and the search field */
-  --color-row-hover: light-dark(#f4f2ee, #2a2925); /* NEW: a table row under the pointer, inside the table box */
-  --color-hairline: light-dark(#e0deda, #373531); /* the board's rule: dividers, the bars' edges */
-  --color-divider: light-dark(#e0deda, #373531); /* the same rule; table row dividers */
-  --color-outline: light-dark(#7e7b75, #83807a); /* NEW: fields, checkboxes, the new-shelf chip */
+  --color-ground: light-dark(#eceef1, #111316); /* the page, the top bar, the tab bar */
+  --color-surface: light-dark(#ffffff, #1d2024); /* the islands: header card, table box, fact cards, draft, menus */
+  --color-control: light-dark(#e4e7ea, #2c2e31); /* secondary buttons, segmented tracks, chips */
+  --color-control-hover: light-dark(#dadde0, #36383b); /* was a color-mix */
+  --color-control-raised: light-dark(#ffffff, #45474b); /* NEW: the current segment, a raised tile on its track */
+  --color-field: light-dark(#e7eaed, #16171a); /* inputs and the search field */
+  --color-row-hover: light-dark(#f0f3f6, #27292c); /* NEW: a table row under the pointer, inside the table box */
+  --color-hairline: light-dark(#d5d9df, #34383e); /* the board's rule: dividers, the bars' edges */
+  --color-divider: light-dark(#d5d9df, #34383e); /* the same rule; table row dividers */
+  --color-outline: light-dark(#797b7f, #7e8184); /* NEW: fields, checkboxes, the new-shelf chip */
   --color-ink: light-dark(#1d1c18, #ebe9e5);
   --color-ink-2: light-dark(#44423e, #c9c7c2); /* secondary text, table cells */
   --color-muted: light-dark(#63605b, #a7a49f); /* captions, counts, column heads, hints */
@@ -62,7 +62,7 @@
   --color-accent-tint: light-dark(#d8eef6, #173b46); /* the current selection, a chip, a selected row */
   --color-accent-tint-soft: light-dark(#edf5f8, #172a31); /* unused: kept until nothing reads it */
   --color-on-accent-tint: light-dark(#004b5f, #b2e5f2); /* text on the wash */
-  --color-cover-edge: light-dark(#1d1c18, #4f4d48); /* a cover's dark edge */
+  --color-cover-edge: light-dark(#1d1c18, #4b4e51); /* a cover's dark edge */
 
   /* Derived: mixes and aliases of the above, never a new hue */
   --color-bar: color-mix(in srgb, var(--color-surface) 40%, var(--color-ground));
@@ -142,10 +142,10 @@
 
   /* Elevation: the cover, and what floats; light shadows, dark a lighter card with a hairline and an edged cover */
   --shadow-cover:
-    0 6px 14px light-dark(rgb(40 36 30 / 0.2), transparent), 0 1px 2px light-dark(rgb(40 36 30 / 0.18), transparent),
+    0 6px 14px light-dark(rgb(17 19 22 / 0.2), transparent), 0 1px 2px light-dark(rgb(17 19 22 / 0.18), transparent),
     0 0 0 1px light-dark(transparent, var(--color-cover-edge));
   --shadow-float:
-    0 12px 32px light-dark(rgb(40 36 30 / 0.16), transparent), 0 0 0 1px var(--color-hairline); /* menus and the scan sheet */
+    0 12px 32px light-dark(rgb(17 19 22 / 0.16), transparent), 0 0 0 1px var(--color-hairline); /* menus and the scan sheet */
 
   /* Sizes: every width, height and gap in the app is a pixel value */
   --spacing: 4px;

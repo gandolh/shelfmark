@@ -2,12 +2,12 @@
 name: Shelfmark
 description: A catalog of the owner's physical books. A familiar table app, light, where the cover leads and the chrome recedes.
 colors:
-  ground: "#F6F3EF"
-  surface: "#FFFEFD"
-  control: "#E8E6E1"
-  field: "#ECE9E4"
-  hairline: "#E0DEDA"
-  divider: "#E0DEDA"
+  ground: "#ECEEF1"
+  surface: "#FFFFFF"
+  control: "#E4E7EA"
+  field: "#E7EAED"
+  hairline: "#D5D9DF"
+  divider: "#D5D9DF"
   ink: "#1D1C18"
   ink-2: "#44423E"
   muted: "#63605B"
@@ -15,9 +15,9 @@ colors:
   accent-press: "#005368"
   accent-tint: "#D8EEF6"
   accent-tint-soft: "#EDF5F8"
-  control-raised: "#FFFEFD"
-  row-hover: "#F4F2EE"
-  outline: "#7E7B75"
+  control-raised: "#FFFFFF"
+  row-hover: "#F0F3F6"
+  outline: "#797B7F"
   on-accent-tint: "#004B5F"
   cover-edge: "#1D1C18"
   cover-1-bg: "#7B2D35"
@@ -263,7 +263,7 @@ The app icon carries the same world: books on a shelf in the accent on the groun
 
 ## Colors
 
-A neutral, slightly warm grey ladder on an off-white ground with a single deep teal as the only colour that means "you can press this"; the eight placeholder tints are the one place colour appears for its own sake, and only on a book's face.
+A neutral, slightly cool grey ladder on a light grey ground (since 2026-11-29, brief 21: the owner asked for gray instead of beige and found the page-to-table contrast too low; the page and a surface are now 5.2 OKLCH points apart in light, 5.6 in dark) with a single deep teal as the only colour that means "you can press this"; the eight placeholder tints are the one place colour appears for its own sake, and only on a book's face.
 
 ### Primary
 - **Shelf Teal** (accent): the one interactive colour. Primary buttons and the "Add a book" pill, links, quiet text buttons, the current tab, the focus ring, the caret, and the status "Reading" (semibold), which is the one status that is coloured.
@@ -305,9 +305,9 @@ Derived from the same roles, checked by `web/src/styles/tokens.test.ts` (4.5:1 f
 
 | Token | Dark |
 |---|---|
-| ground / surface | `#121214` / `#1c1c1f` |
-| control / field | `#2a2a2e` / `#26262a` |
-| hairline / divider | `#34343a` / `#2c2c31` |
+| ground / surface | `#111316` / `#1d2024` (2026-11-29) |
+| control / field | `#2c2e31` / `#16171a` (2026-11-29) |
+| hairline / divider | `#34383e` / `#34383e` (2026-11-29) |
 | ink / ink-2 / muted | `#ececee` / `#c4c4ca` / `#9a9aa2` |
 | accent / accent-press | `#5bb8d4` / `#8ad0e6` |
 | accent-tint / accent-tint-soft | `#1f3a44` / `#172a31` |
