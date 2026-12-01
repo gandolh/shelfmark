@@ -9,15 +9,6 @@ import type { FormField } from "./form";
 import { AlertIcon, TextScanIcon } from "./icons";
 import { ImageReadError } from "./resize";
 
-/**
- * "Read the CIP block" on the by-hand form: a photo of the
- * copyright page, an optional box dragged around the block, Tesseract in the
- * browser (ocr/engine.ts), then the description read (ocr/block.ts) and handed
- * to the form, which fills only its empty fields. The text Tesseract read stays
- * under a disclosure, to fix by hand and fill again, or to copy when no block
- * was found. The photo is not kept and never leaves the device.
- */
-
 export interface CipReaderProps {
   onRead: (fields: CipFields) => FormField[];
   disabled?: boolean;

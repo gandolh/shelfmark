@@ -1,11 +1,5 @@
 import { decode, fitWithin, ImageReadError } from "../add/resize";
 
-/**
- * A photo of a copyright page made ready for Tesseract: upright, cut to the
- * box the owner dragged (if any), and at most `OCR_MAX_SIDE` on the long side.
- * The box maths is separate so it can be tested in Node.
- */
-
 export const OCR_MAX_SIDE = 2400;
 
 export interface Box {

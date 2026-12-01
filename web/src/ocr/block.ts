@@ -1,25 +1,5 @@
 import { cip, parseIsbn } from "@shelfmark/shared";
 
-/**
- * Finding the CIP description in what OCR read off a copyright page, and
- * reading it with the parser the server uses for the national library's
- * monthly lists (`cip.readDescription`). A book prints it like this:
- *
- *     Descrierea CIP a Bibliotecii Naţionale a României
- *     PALEOLOGU, THEODOR
- *         Ce ne facem cu atîţia proşti? / Theodor Paleologu. -
- *     Bucureşti : Editura Trei, 2026
- *         ISBN 978-606-40-3136-5
- *
- *     821.135.1
- *
- * OCR keeps the lines but not the indents, so the description is the lines
- * after the heading up to the ISBN, a note ("Conţine bibliografie") or the
- * end of the imprint, folded into one line the way the list parser expects:
- * the main heading ends with ". ", "Cluj-" and "Napoca" are one word, the rest
- * join with a space.
- */
-
 const HEADING = /descrierea\s+c\s*[il1|]\s*p\b/iu;
 const HEADING_TAIL = /^(?:a\s+)?(?:bibliotecii\s+)?(?:na[țţt]ionale\s+)?(?:a\s+)?rom[âa]niei\.?$/iu;
 const ISBN_WORD = /(?<![\p{L}\d])[I1l|][ \t]?S[ \t]?B[ \t]?N[ \t]*[:.]?[ \t]*/gu;

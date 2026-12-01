@@ -1,20 +1,3 @@
-/**
- * Reading a CIP description, the ISBD-style text the national library writes
- * for every Romanian book before it is printed:
- *
- *     PALEOLOGU, THEODOR. Ce ne facem cu atîţia proşti? / Theodor Paleologu. -
- *     Bucureşti : Editura Trei, 2026
- *
- * The server reads it from the monthly CIP lists (`server/src/cip/parse.ts`,
- * which also uses the helpers below for a volume's own part), and the web app
- * from OCR of the block a book prints on its copyright page. Moved
- * here from the server unchanged on 2026-10-23, so both read it with the same
- * tested code. No imports, so it runs anywhere.
- *
- * Exported from the package as one namespace, `cip`, since the helpers carry
- * generic names (`tidy`, `squash`, `AREA`, `ISBN`).
- */
-
 export const ISBN = /ISBN[ \t]+((?:97[89][- ]?)?\d[\d -]{8,16}[\dXx])/g;
 
 export function romanian(text: string): string {
