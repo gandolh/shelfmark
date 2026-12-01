@@ -924,8 +924,15 @@ values. Shots are in `verify/2026-11-29-gray-not-beige/`. Ships with `node cli.t
 
 ## [2026-12-01] todo | Task 22: Find the AI tells in Shelfmark's UI text
 
-Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/22-find-the-ai-tells-in-the-ui-text.md](briefs/todo/22-find-the-ai-tells-in-the-ui-text.md).
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/done/22-find-the-ai-tells-in-the-ui-text.md](briefs/done/22-find-the-ai-tells-in-the-ui-text.md).
 
 ## [2026-12-01] todo | Task 22 widened to the look
 
-The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/22-find-the-ai-tells-in-the-ui-text.md](briefs/todo/22-find-the-ai-tells-in-the-ui-text.md).
+The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/done/22-find-the-ai-tells-in-the-ui-text.md](briefs/done/22-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-01] done | Task 22: the AI tells in Shelfmark's UI text and look
+
+Researched, nothing changed outside `corpus/`. Words: 39 findings (22 Change, 3 Owner, 14 Keep). Look: detector 0 hits
+on 190 files; 15 judged findings (3 Change: text inputs that lost the 3:1 edge the redesign gave fields; 12 Keep). The
+page is [wiki/ai-tells.md](wiki/ai-tells.md); the Change rows wait in [todos/unslop-the-ui.md](todos/unslop-the-ui.md)
+for the owner's go. See [briefs/done/22-find-the-ai-tells-in-the-ui-text.md](briefs/done/22-find-the-ai-tells-in-the-ui-text.md).
