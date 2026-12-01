@@ -14,39 +14,22 @@ import { messageOf } from "./ViewDialog";
 
 type DialogKind = "shelf" | "addTags" | "removeTags" | "delete";
 
-/** A line for the page to show under the bar, or only to say (`visible: false`): a delete's, whose bar is gone. */
 export interface BulkNotice {
   text: string;
   visible: boolean;
 }
 
 export interface BulkBarProps {
-  /**
-   * The books a change reaches, in the list's order: the ticked books on the
-   * page on show, or, after "Select all", in the whole list (selection.ts
-   * `reachedBooks`). Never a book the owner can't see otherwise.
-   */
   selected: readonly Book[];
-  /** The owner chose "Select all": the books run past the page on show. */
   everyPage: boolean;
-  /** Every book: the shelves and tags in use. */
   books: readonly Book[];
   desktop: boolean;
-  /** Tell the page what a change did, for its line under the bar. */
   onNotice: (notice: BulkNotice) => void;
 }
 
-/** The answer to a bulk change that named a book the server no longer has: deleted on another device. */
 const STALE =
   "Nothing was changed: some of these books are no longer in your library. The list is up to date now, so try again.";
 
-/**
- * The bulk bar: in place of the Library's toolbar while books are
- * selected. "3 selected", then, on the desktop, Move to shelf, Set your status, Add tags, Remove tags, Delete and
- * Clear; on a phone, where six don't fit a row, an Actions menu and Clear.
- * Each change is one `POST /api/books/bulk`. The selection stays after a
- * change, so another can follow; a delete lets go of the deleted books.
- */
 export function BulkBar({ selected, everyPage, books, desktop, onNotice }: BulkBarProps) {
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
@@ -56,13 +39,11 @@ export function BulkBar({ selected, everyPage, books, desktop, onNotice }: BulkB
   const allTags = useMemo(() => tagChoices(books).map((tag) => tag.name), [books]);
 
   const open = (kind: DialogKind) => {
-    // A button keeps focus when pressed, and the menu hands it back to its button before this runs.
     setReturnFocus(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setDialog(kind);
   };
   const close = () => setDialog(null);
 
-  /** Save one change for every selected book. Rejects with an `ApiError` whose message is the owner's to read. */
   const run = async (change: BulkChange): Promise<void> => {
     const ids = selected.map((book) => book.id);
     let result;
@@ -70,7 +51,6 @@ export function BulkBar({ selected, everyPage, books, desktop, onNotice }: BulkB
       result = await bulkChangeBooks({ ids, change });
     } catch (error) {
       if (!isApiError(error, "validation")) throw error;
-      // The only 400 this page can cause: a book deleted elsewhere. The list drops it, and the selection with it.
       void refreshBooks();
       throw new ApiError(error.status, error.code, STALE, { cause: error });
     }

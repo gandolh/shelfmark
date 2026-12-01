@@ -4,13 +4,6 @@ import { splitAuthors, joinAuthors } from "../add/form";
 import { isbnProblem } from "../add/words";
 import { formatLei, parseLei } from "./money";
 
-/**
- * The edit form as plain values, and the one `PATCH` it makes. Every field is
- * typed text, a list or a choice; `buildPatch` turns the values into only the
- * fields the owner changed (the server refuses unknown keys, and sending the
- * whole book would rewrite `authorSort` and the dates). Pure, for the tests.
- */
-
 export interface EditValues {
   title: string;
   subtitle: string;
@@ -32,7 +25,6 @@ export interface EditValues {
   signed: boolean;
   acquiredOn: string;
   acquiredFrom: string;
-  /** In lei, as typed: "49.90". */
   price: string;
   tags: string[];
   notes: string;
@@ -41,7 +33,6 @@ export interface EditValues {
 export type EditField = keyof EditValues;
 export type EditErrors = Partial<Record<EditField, string>>;
 
-/** The form's values for a stored book. */
 export function valuesOf(book: Book): EditValues {
   return {
     title: book.title,
@@ -70,13 +61,11 @@ export function valuesOf(book: Book): EditValues {
   };
 }
 
-/** Spaces collapsed and trimmed; blank is `null`. */
 export function tidy(text: string): string | null {
   const t = text.trim().replace(/\s+/g, " ");
   return t === "" ? null : t;
 }
 
-/** Trimmed only: a description and notes keep their line breaks. */
 function tidyLong(text: string): string | null {
   const t = text.trim();
   return t === "" ? null : t;
@@ -86,7 +75,6 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-/** Case-insensitively new to a list. */
 export function addToList(list: readonly string[], entry: string): string[] {
   const t = tidy(entry);
   if (t === null || list.some((item) => item.toLowerCase() === t.toLowerCase())) return [...list];
@@ -95,7 +83,6 @@ export function addToList(list: readonly string[], entry: string): string[] {
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** A real calendar day, not just the right shape. */
 export function isDate(text: string): boolean {
   const m = DATE.exec(text);
   if (!m) return false;
@@ -106,13 +93,6 @@ export function isDate(text: string): boolean {
 
 export type PatchResult = { ok: true; patch: BookPatch } | { ok: false; errors: EditErrors };
 
-/**
- * The patch from `values` against the `baseline` the form started from: a
- * field is sent only when its text differs from the baseline and its tidied
- * value differs from what the book holds; blank sends `null`, which clears.
- * A field nobody touched is never checked, so an odd stored value can't block
- * saving something else.
- */
 export function buildPatch(book: Book, baseline: EditValues, values: EditValues): PatchResult {
   const patch: BookPatch = {};
   const errors: EditErrors = {};
@@ -147,7 +127,6 @@ export function buildPatch(book: Book, baseline: EditValues, values: EditValues)
     if (touched(key) && !sameList(values[key], book[key])) patch[key] = values[key];
   };
   const choice = <K extends "shelf" | "status" | "rating" | "format" | "condition" | "signed">(key: K) => {
-    // Choices share their names and types with the book's fields.
     if (touched(key) && (values[key] as unknown) !== (book[key] as unknown))
       (patch as Record<string, unknown>)[key] = values[key];
   };
@@ -210,7 +189,6 @@ export function buildPatch(book: Book, baseline: EditValues, values: EditValues)
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, patch };
 }
 
-/** The first field with a problem, in the order the form shows them. */
 export const FIELD_ORDER: readonly EditField[] = [
   "title",
   "subtitle",

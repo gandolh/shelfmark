@@ -1,27 +1,14 @@
 import { readSavedViewState, type SavedView, type SavedViewCreate, type SavedViewPatch } from "@shelfmark/shared";
 import type { Db } from "../../db/open.js";
 
-/**
- * The saved views store: the only module that runs SQL on
- * `saved_views`. Inputs are already parsed with the shared schemas; the store
- * keeps the names unique on their folded key, keeps the positions dense
- * (0, 1, 2… in the menu's order) and sets the times. A stored state is read
- * back through `readSavedViewState`, so a column a later version took away
- * drops out of the view instead of failing it.
- */
 export interface ViewStore {
-  /** Every view, by position. */
   list(): SavedView[];
   get(id: number): SavedView | undefined;
-  /** A new view, last in the menu. Throws `ViewNameTaken` when another view has the name. */
   create(input: SavedViewCreate): SavedView;
-  /** `undefined` when there is no such view. Throws `ViewNameTaken` when another view has the new name. */
   patch(id: number, patch: SavedViewPatch): SavedView | undefined;
-  /** `false` when there is no such view. The views after it move up one. */
   remove(id: number): boolean;
 }
 
-/** Another view already has this name (matched without case). The route answers `409`. */
 export class ViewNameTaken extends Error {
   readonly viewName: string;
 
@@ -32,7 +19,6 @@ export class ViewNameTaken extends Error {
   }
 }
 
-/** The name as uniqueness sees it: in NFC, lower-cased in JS (SQLite's NOCASE folds ASCII only), as tags' `name_key`. */
 export function viewNameKey(name: string): string {
   return name.normalize("NFC").trim().toLowerCase();
 }
@@ -51,7 +37,7 @@ function toView(row: ViewRow): SavedView {
   try {
     stored = JSON.parse(row.state);
   } catch {
-    stored = {}; // the CHECK makes this unreachable; an unreadable state opens as the default view
+    stored = {};
   }
   return {
     id: row.id,
@@ -86,7 +72,6 @@ export function createViewStore(db: Db, now: () => Date = () => new Date()): Vie
     "SELECT id, position FROM saved_views ORDER BY position, id",
   );
 
-  /** Throws when a view other than `except` has the name. */
   function claim(name: string, except?: number): string {
     const key = viewNameKey(name);
     const holder = findByKey.get(key);
@@ -94,13 +79,11 @@ export function createViewStore(db: Db, now: () => Date = () => new Date()): Vie
     return key;
   }
 
-  /** Every view in the menu's order, with `moving` taken out and put back at `to` (past the end is the end). */
   function reorder(moving?: { id: number; to: number }): void {
     const rows = order.all();
     const was = new Map(rows.map((row) => [row.id, row.position]));
     const ids = rows.map((row) => row.id).filter((id) => id !== moving?.id);
     if (moving) ids.splice(Math.min(moving.to, ids.length), 0, moving.id);
-    // Positions 0, 1, 2…, writing only the rows that move.
     ids.forEach((id, index) => {
       if (was.get(id) !== index) setPosition.run(index, id);
     });

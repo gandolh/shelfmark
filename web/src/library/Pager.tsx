@@ -4,11 +4,9 @@ import { Menu } from "../components/ui/Menu";
 import { pageCount, pageItems, pageRange, PAGE_SIZES, type PageSize } from "./pagination";
 
 export interface PagerProps {
-  /** The page on show, from 1. */
   page: number;
   pageCount: number;
   pageSize: PageSize;
-  /** How many books the pages hold: every book the search and filters let through. */
   total: number;
   desktop: boolean;
   onPage: (page: number) => void;
@@ -17,26 +15,11 @@ export interface PagerProps {
 
 const number = (n: number) => n.toLocaleString("en-GB");
 
-/** What the live region says after a turn: "Page 3 of 25, books 101 to 150 of 1,234". */
 function where(page: number, pages: number, size: number, total: number): string {
   const { first, last } = pageRange(page, size, total);
   return `Page ${number(page)} of ${number(pages)}, books ${number(first)} to ${number(last)} of ${number(total)}`;
 }
 
-/**
- * The Library's page controls, under the table or the covers (design.md).
- * Desktop: the range on the left ("51 to 100 of 1,234"); on the right
- * Previous, the page numbers with gaps, Next and the "Per page" menu.
- * Phone: Previous, "Page 3 of 25" and Next, with "Per page" as a button
- * under them. While a size over 10 puts everything on one page, only the
- * range (desktop) and "Per page" stay, so the size can go back down;
- * LibraryPage hides the pager otherwise (`showsPager`).
- *
- * Previous and Next at the ends are `aria-disabled` rather than disabled, so
- * the button just pressed keeps focus; the page buttons are keyed by number
- * and the current page is always among them, so a pressed number keeps it
- * too. A polite live region reads the new page and range after a turn.
- */
 export function Pager({ page, pageCount: pages, pageSize, total, desktop, onPage, onPageSize }: PagerProps) {
   const [said, setSaid] = useState("");
   const { first, last } = pageRange(page, pageSize, total);

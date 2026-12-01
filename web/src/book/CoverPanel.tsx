@@ -11,16 +11,10 @@ import { ImageIcon } from "../components/icons";
 import { CollapsiblePanel, CollapsibleRoot, CollapsibleTrigger } from "../components/ui/Collapsible";
 import type { BookLookup } from "./useLookup";
 
-/** What a failed cover call says; the cover is unchanged when this shows. */
 function coverFailure(error: unknown): string {
   return saveFailure(error).message.replace(/^Not saved/, "The cover wasn't changed");
 }
 
-/**
- * Fix the cover: replace it with a photo or a file (resized as on Add a
- * book, then stored at once), take one of the lookup's candidates, or remove
- * it. Every call ends in `coverChanged`, so the Library follows.
- */
 export function CoverPanel({ book, lookup }: { book: Book; lookup: BookLookup }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,7 +60,6 @@ export function CoverPanel({ book, lookup }: { book: Book; lookup: BookLookup })
       >
         Change cover
       </CollapsibleTrigger>
-      {/* aria-live outside the panel: a result is read out even after it closes. */}
       <p className="text-center text-small font-semibold text-ink empty:hidden" role="status">
         {message}
       </p>

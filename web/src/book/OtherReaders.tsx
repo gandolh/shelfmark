@@ -3,7 +3,6 @@ import { STATUS_LABELS } from "../add/StatusPicker";
 import { formatAdded } from "../library/columns";
 import { StarIcon } from "./RatingField";
 
-/** As the Library's Status column sets them: "Reading" is the one coloured status. */
 const STATUS_TONE: Record<Status, string> = {
   reading: "font-semibold text-accent",
   read: "text-ink-2",
@@ -19,11 +18,6 @@ function Dot() {
   );
 }
 
-/**
- * Everyone else's status and rating on the book, under the signed-in
- * person's own: one line each, "Ana · Read · ★★★★☆ · 12 Oct". Nothing when
- * nobody else has one. A long name wraps; it is never cut.
- */
 export function OtherReaders({ readers }: { readers: readonly Reader[] }) {
   if (readers.length === 0) return null;
   return (

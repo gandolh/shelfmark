@@ -21,14 +21,6 @@ import { collator, directionLabel, firstSortDesc, type Sorting } from "./sort";
 import { setFilter } from "./state";
 import { columnsIn } from "./view";
 
-/**
- * The Filter panel (corpus/wiki/library-table.md): first the list of
- * columns, then the chosen column's filter, by its kind. Every change
- * applies at once; Done closes. Where the table's headers can't sort (the
- * Covers view, and the phone's "Filter and sort"), it opens with the sort.
- */
-
-/** The filter list's order: what an owner filters a home library by most, then the rest A to Z. */
 const FIRST: readonly ColumnId[] = ["shelf", "status", "authors", "publisher", "year", "tags", "language", "added"];
 
 const LIST: readonly LibraryColumn[] = [
@@ -62,25 +54,18 @@ const LIST: readonly LibraryColumn[] = [
     .sort((a, b) => collator.compare(a.label, b.label)),
 ];
 
-/** What the sort can be set to here: every column, A to Z, the book's title as "Title". */
 const SORTABLE: readonly LibraryColumn[] = [...LIST].sort((a, b) => collator.compare(a.label, b.label));
 
 export interface FilterPanelProps {
-  /** Every owned book: the pick-lists offer what they have. */
   books: readonly Book[];
-  /** The tab on show: the wishlist lists only the columns its books can fill. */
   collection: Collection;
   filters: Filters;
   query: string;
-  /** Show the sort first (Covers, and the phone). */
   withSort: boolean;
   sorting: Sorting;
   onSortingChange: (sorting: Sorting) => void;
-  /** Open on this column's filter (a chip was pressed). */
   startColumn?: ColumnId;
-  /** The phone's table: a "Columns" row that turns the sheet into the column picker. */
   onColumns?: () => void;
-  /** Back from the column picker: focus lands on the "Columns" row again. */
   focusColumns?: boolean;
   onClose: () => void;
 }
@@ -100,7 +85,6 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const [columnId, setColumnId] = useState<ColumnId | null>(startColumn ?? null);
   const [returnTo, setReturnTo] = useState<ColumnId | null>(null);
-  // Bumped by "Remove this filter", so the editor starts over with empty fields.
   const [fresh, setFresh] = useState(0);
   const body = useRef<HTMLDivElement>(null);
   const columnsRow = useRef<HTMLButtonElement>(null);
@@ -112,7 +96,6 @@ export function FilterPanel({
   const list = useMemo(() => columnsIn(collection, LIST), [collection]);
   const sortable = useMemo(() => columnsIn(collection, SORTABLE), [collection]);
   const title = withSort ? "Filter and sort" : "Filter";
-  // Back from the column picker, and not since moved on to a column's filter.
   const columnsFirst = focusColumns && returnTo === null;
 
   if (columnId !== null) {
@@ -148,7 +131,6 @@ export function FilterPanel({
               onClick={() => {
                 setFilter(columnId, null);
                 setFresh((n) => n + 1);
-                // This button goes with the filter; focus stays in the panel, on the editor.
                 requestAnimationFrame(() => {
                   const root = body.current;
                   (
@@ -237,10 +219,7 @@ export function FilterPanel({
   );
 }
 
-// --- Sort --------------------------------------------------------------------------
-
 interface SortSectionProps {
-  /** The columns this tab can sort by. */
   columns: readonly LibraryColumn[];
   sorting: Sorting;
   onChange: (sorting: Sorting) => void;
@@ -251,7 +230,6 @@ function SortSection({ columns, sorting, onChange, takeFocus }: SortSectionProps
   const id = useId();
   const lead = sorting[0] ?? { id: "added" as const, desc: true };
   const column = columnById(lead.id);
-  // A sort carried over from Owned (by shelf, say) stays listed, so the select shows what is in force.
   const options = columns.some((option) => option.id === lead.id) ? columns : [...columns, column];
   const rest = sorting.slice(1).map((key) => columnById(key.id).label.toLowerCase());
 
@@ -301,15 +279,12 @@ function SortSection({ columns, sorting, onChange, takeFocus }: SortSectionProps
   );
 }
 
-// --- Editors, one per kind ------------------------------------------------------------
-
 interface EditorProps {
   column: LibraryColumn;
   filter: Filter | undefined;
   books: readonly Book[];
   filters: Filters;
   query: string;
-  /** `null` takes the filter off. */
   onChange: (filter: Filter | null) => void;
 }
 
@@ -334,7 +309,6 @@ const TEXT_OPS: readonly { value: TextOp; label: string }[] = [
 ];
 
 function TextEditor({ column, filter, onChange }: EditorProps) {
-  // The draft keeps "contains" with nothing typed yet, which filters nothing.
   const [draft, setDraft] = useState(() => (filter?.kind === "text" ? filter : emptyFilter(column)));
   const op = draft.kind === "text" ? draft.op : "contains";
   const text = draft.kind === "text" ? draft.text : "";
@@ -384,7 +358,6 @@ function PickEditor({ column, filter, books, filters, query, onChange }: EditorP
     const next = new Set(chosen);
     if (on) next.add(value);
     else next.delete(value);
-    // In the options' order, so a chip reads as the list does.
     onChange({ kind: "pick", values: options.map((option) => option.value).filter((v) => next.has(v)) });
   };
 
@@ -467,7 +440,6 @@ function RangeEditor({ column, filter, books, onChange }: EditorProps) {
       : filter?.kind === "date"
         ? [filter.from, filter.to]
         : [null, null];
-  // The fields' own text, so "59." or a half-typed year stays as typed.
   const [low, setLow] = useState(() => toField(column, current[0] ?? null));
   const [high, setHigh] = useState(() => toField(column, current[1] ?? null));
   const range = useMemo(() => valueRange(column, books), [column, books]);

@@ -84,7 +84,6 @@ describe("matchRoute", () => {
       name: "shelf",
       params: { room: "Living room", shelf: "A2" },
     });
-    // The real table has no such route.
     expect(matchRoute("/shelfmark/dev/example", BASE)).toBeNull();
   });
 });
@@ -133,7 +132,6 @@ describe("sameRoute and placeOf", () => {
 });
 
 describe("navigation", () => {
-  /** A History API with entries, enough for push, replace and back. */
   function fakeWindow(start: string) {
     const entries: { path: string; state: unknown }[] = [{ path: start, state: null }];
     let index = 0;
@@ -212,13 +210,11 @@ describe("navigation", () => {
     expect(win.index()).toBe(0);
     expect(win.location.pathname).toBe("/shelfmark/");
 
-    // Add a book → Open the book: the entry behind is Add, so "Library" visits the Library.
     navigate(ADD_BOOK);
     navigate(bookRoute(2));
     goBack(LIBRARY);
     expect(win.entries()).toEqual(["/shelfmark/", "/shelfmark/add", "/shelfmark/books/2", "/shelfmark/"]);
 
-    // A deep link has nothing behind it.
     const deep = fakeWindow("/shelfmark/books/9");
     goBack(LIBRARY);
     expect(deep.entries()).toEqual(["/shelfmark/books/9", "/shelfmark/"]);

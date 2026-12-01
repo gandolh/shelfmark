@@ -28,21 +28,15 @@ import {
   type Mapping,
 } from "./fields";
 
-/** The rows of an import: built from the file, flagged against the library, filled by lookups, sent to the server. */
-
 export type LookupState = "none" | "found" | "not_found" | "failed";
 
-/** What a row carries besides its title, authors and ISBN: the `BookCreate` fields, only those the file gave. */
 export type RowDetails = Omit<BookCreate, "title" | "authors" | "isbn13" | "collection" | "metadataSource">;
 
 export interface ImportRow {
-  /** The row's line in the file's table, the header being line 1. */
   line: number;
   title: string;
   authors: string[];
-  /** The ISBN as the file had it, digits only; empty when it had none. */
   isbnText: string;
-  /** The ISBN-13 when `isbnText` is a valid ISBN-10 or -13. */
   isbn13: string | null;
   details: RowDetails;
   lookup: LookupState;
@@ -62,7 +56,6 @@ function compact<T extends object>(object: T): T {
   return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined && value !== "")) as T;
 }
 
-/** The text cells of one row, per field, in column order. */
 function cellsByField(cells: readonly string[], mapping: Mapping): Map<ImportFieldId, string[]> {
   const byField = new Map<ImportFieldId, string[]>();
   mapping.forEach((field, column) => {
@@ -74,7 +67,6 @@ function cellsByField(cells: readonly string[], mapping: Mapping): Map<ImportFie
   return byField;
 }
 
-/** One row of the file as an import row; `null` for a row with nothing mapped in it. */
 export function buildRow(cells: readonly string[], mapping: Mapping, line: number): ImportRow | null {
   const by = cellsByField(cells, mapping);
   if (by.size === 0) return null;
@@ -93,7 +85,6 @@ export function buildRow(cells: readonly string[], mapping: Mapping, line: numbe
     ...(by.get("authorsLastFirst") ?? []).flatMap((cell) => splitList(cell, /;/).map(firstLast)),
   ]);
 
-  // A valid ISBN wins over an invalid one, wherever it is (Goodreads has two columns).
   const isbns = (by.get("isbn") ?? []).map(isbnText).filter((text) => text !== "" && text.length <= ISBN_COLUMN_LIMIT);
   const valid = isbns.find((text) => parseIsbn(text).ok);
   const chosen = valid ?? isbns[0] ?? "";
@@ -137,7 +128,6 @@ export function buildRow(cells: readonly string[], mapping: Mapping, line: numbe
   };
 }
 
-/** The rows under the header, blank ones skipped. `table[0]` is the header. */
 export function buildRows(table: readonly (readonly string[])[], mapping: Mapping): ImportRow[] {
   const rows: ImportRow[] = [];
   table.slice(1).forEach((cells, index) => {
@@ -147,13 +137,6 @@ export function buildRows(table: readonly (readonly string[])[], mapping: Mappin
   return rows;
 }
 
-// --- Flags ----------------------------------------------------------------------
-
-/**
- * Each row's flags. A row is "in your library" when its ISBN is on an owned
- * book, or on a book of the collection being imported into; "repeated" when an
- * earlier row of the file has the same ISBN.
- */
 export function flagRows(rows: readonly ImportRow[], books: readonly Book[], collection: Collection): RowFlag[][] {
   const known = new Set(
     books
@@ -184,26 +167,20 @@ export function isDuplicate(flags: readonly RowFlag[]): boolean {
   return flags.some((flag) => DUPLICATE.includes(flag));
 }
 
-/** Ticked at first: rows that are neither duplicates, invalid ISBNs, nor empty. A row that needs a lookup is ticked: the lookup runs on ticked rows. */
 export function tickedByDefault(flags: readonly RowFlag[]): boolean {
   return flags.every((flag) => flag === "needs-lookup");
 }
 
-/** A row can be saved when it has a title. */
 export function hasTitle(row: ImportRow): boolean {
   return row.title !== "";
 }
 
-// --- Lookups --------------------------------------------------------------------
-
-/** The rows to look up: ticked, no title, a valid ISBN, not asked yet. */
 export function lookupTargets(rows: readonly ImportRow[], ticked: ReadonlySet<number>): number[] {
   return rows.flatMap((row, index) =>
     ticked.has(index) && row.title === "" && row.isbn13 !== null && row.lookup === "none" ? [index] : [],
   );
 }
 
-/** The row with a lookup's draft filled in, only where the file left a field empty. No title in the answer counts as not found. */
 export function applyLookup(row: ImportRow, response: LookupResponse): ImportRow {
   const draft = response.draft;
   if (draft === null || draft.title === null || draft.title.trim() === "") return { ...row, lookup: "not_found" };
@@ -236,19 +213,11 @@ export function applyLookup(row: ImportRow, response: LookupResponse): ImportRow
 }
 
 export interface LookupRun {
-  /** Rows answered (found or not) or failed. */
   done: number;
-  /** Set when the run ended on an error that would repeat (no network, signed out). */
   stoppedBy: "signal" | "error" | null;
   error?: unknown;
 }
 
-/**
- * Looks the rows up one at a time, in order, each only after the last has
- * answered. Stops between rows when `signal` aborts; an answer that fails is
- * marked failed and the run goes on, except for no network or a signed-out
- * session, which would fail every row after it.
- */
 export async function runLookups(
   rows: readonly ImportRow[],
   indices: readonly number[],
@@ -274,9 +243,6 @@ export async function runLookups(
   return { done, stoppedBy: null };
 }
 
-// --- Saving ---------------------------------------------------------------------
-
-/** The create body for a row. The wishlist has no shelf (`bodyFromProposal` in add/flow.ts does the same). */
 export function bodyFromRow(row: ImportRow, collection: Collection): BookCreate {
   const { shelf, ...rest } = row.details;
   return {
@@ -299,11 +265,9 @@ export interface SaveFailure {
 export interface SaveReport {
   saved: number;
   failed: SaveFailure[];
-  /** Rows never tried because a run-ending error (no network, signed out) came first. */
   untried: number;
 }
 
-/** Saves the rows one `POST /api/books` at a time. A failed row is reported and the rest go on; no network or a signed-out session ends the run. */
 export async function saveRows(
   rows: readonly ImportRow[],
   collection: Collection,

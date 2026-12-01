@@ -69,7 +69,6 @@ describe("loadConfig", () => {
   });
 
   describe("Sign in with Ward", () => {
-    // What Ward's local seed writes. The key is a stand-in: the config never reads it, `createWardClient` does.
     const WARD = {
       WARD_OIDC_ISSUER: "http://localhost:8792/ward-api/oidc",
       WARD_OIDC_CLIENT_ID: "shelfmark",

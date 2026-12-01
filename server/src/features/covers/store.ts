@@ -1,25 +1,16 @@
 import type { CoverInfo, CoverMime, CoverSource } from "@shelfmark/shared";
 import type { Db } from "../../db/open.js";
 
-/**
- * The covers store: the only module that runs SQL on `covers`. One image per
- * book, as a BLOB (decisions.md: covers live in SQLite); deleting the book
- * deletes it (cascade). A row here is what makes `Book.hasCover` true.
- */
-
 export interface StoredCover {
   mime: CoverMime;
   bytes: Buffer;
   source: CoverSource;
-  /** UTC ISO timestamp. */
   updatedAt: string;
 }
 
 export interface CoverStore {
   get(bookId: number): StoredCover | undefined;
-  /** Stores the book's cover, replacing any before. The book must exist (a foreign key). */
   put(bookId: number, cover: { mime: CoverMime; bytes: Buffer; source: CoverSource }): CoverInfo;
-  /** `false` when the book had no cover. */
   remove(bookId: number): boolean;
 }
 

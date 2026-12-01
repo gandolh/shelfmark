@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { fakeFetch, fixture, hasFixture, recordedInternet } from "./fakeFetch.js";
 import { FIXTURE_NAMES, loadFixture } from "./fakeLibraries.js";
 
-// `hasFixture` answers false for a name it can't find, and the recorded Internet then answers `{}` ("not
-// found") for every ISBN: a stale fixtures path would turn the lookup tests into "nothing found" quietly.
 describe("the recorded fixtures are found where the fakes look", () => {
   it("finds Open Library's and Google Books' recorded answers", () => {
     expect(hasFixture("openlibrary-data-9780547928227")).toBe(true);

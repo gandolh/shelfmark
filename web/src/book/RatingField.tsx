@@ -21,10 +21,6 @@ export function StarIcon({ on, size = 24 }: { on: boolean; size?: number }) {
   );
 }
 
-/**
- * The signed-in person's own rating as five toggles in one group: one tab stop, ← → between the stars. Pressing the
- * current rating again clears it: a book can be unrated, and a slider or a select would hide that.
- */
 export function RatingField({
   value,
   onChange,

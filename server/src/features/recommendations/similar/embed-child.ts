@@ -1,17 +1,6 @@
 import type { EmbedReply, EmbedRequest } from "./protocol.js";
 
-/**
- * The model, run as its own short-lived process (`embedder.ts` forks it):
- * loads all-MiniLM-L6-v2 through transformers.js, embeds the texts it is
- * sent, answers with one unit vector per text, and is ended by the server.
- * Its own process because onnxruntime keeps about 200 MB after the model is
- * disposed; a process gives it all back when it ends. The first run downloads
- * the model's files (23 MB) from Hugging Face into `modelDir`; that request
- * names nothing about the library.
- */
-
 const MODEL = "Xenova/all-MiniLM-L6-v2";
-/** The model's files as measured on 2026-11-23: a new revision is a deliberate bump. */
 const REVISION = "751bff37182d3f1213fa05d7196b954e230abad9";
 const BATCH = 32;
 

@@ -15,7 +15,6 @@ const options = (connect: Connect, timeoutMs = 2_000): ExchangeOptions => ({
   implementation: { name: "Shelfmark", version: "test" },
 });
 
-/** A server that answers the Init with `reply` and then nothing. */
 function answering(reply: Buffer): Connect {
   return () => {
     const socket: Duplex = new Duplex({
@@ -82,7 +81,7 @@ describe("searchIsbns", () => {
           done();
           setImmediate(() => {
             socket.push(init);
-            socket.push(null); // and hangs up before the search
+            socket.push(null);
           });
         },
       });
@@ -94,7 +93,6 @@ describe("searchIsbns", () => {
   });
 
   it("fails on an answer that isn't Z39.50, or a refused Init", async () => {
-    // "HTTP/1.1 ..." reads as the start of a long element, so it ends as a timeout or as junk.
     await expect(
       searchIsbns(
         LIBRARIES.bcucluj,
@@ -103,7 +101,7 @@ describe("searchIsbns", () => {
       ),
     ).rejects.toThrow(/BCU Cluj (sent an answer that is not Z39.50|did not answer)/);
 
-    const refusedInit = Buffer.from("b5038c0100", "hex"); // initResponse, result FALSE
+    const refusedInit = Buffer.from("b5038c0100", "hex");
     await expect(searchIsbns(LIBRARIES.bcucluj, ["9786064031365"], options(answering(refusedInit)))).rejects.toThrow(
       "BCU Cluj refused the connection",
     );

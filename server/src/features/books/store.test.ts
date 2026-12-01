@@ -6,7 +6,6 @@ import { openDb, type Db } from "../../db/open.js";
 import { createSqliteStore } from "../../../vendor/ward/ward-auth.js";
 import { createBookStore, type BookStore } from "./store.js";
 
-/** The reader every book is read and written as, and a second one. */
 const ME = "user-ana";
 const MIHAI = "user-mihai";
 
@@ -14,7 +13,6 @@ let db: Db;
 let store: BookStore;
 let tick: number;
 
-/** One second later on every call, so `updatedAt` visibly moves. */
 const clock = () => new Date(Date.UTC(2026, 9, 14, 9, 0, tick++));
 
 beforeEach(() => {
@@ -33,7 +31,6 @@ function addCover(bookId: number): void {
   ).run(bookId, Buffer.from([0xff, 0xd8, 0xff]), "2026-10-14T09:00:00.000Z");
 }
 
-/** The accounts library's own tables, with both readers written straight in: the readers need only their names. */
 function addAccounts(target: Db): void {
   createSqliteStore(target);
   const insert = target.prepare(
@@ -262,7 +259,6 @@ describe("readings", () => {
     const book = store.create({ title: "Solenoid", status: "read", rating: 5 }, ME);
     expect(book).toMatchObject({ status: "read", rating: 5, readers: [] });
 
-    // Mihai's change is his own: Ana's row stays, and the book itself is not changed.
     const his = store.patch(book.id, { status: "reading" }, MIHAI);
     expect(his).toMatchObject({ status: "reading", rating: null, updatedAt: book.updatedAt });
     expect(his?.readers).toEqual([
@@ -276,7 +272,6 @@ describe("readings", () => {
     ]);
     expect(bookSchema.parse(mine)).toEqual(mine);
 
-    // Read as nobody (another feature): the defaults, and every reader. A rename shows at once.
     db.prepare("UPDATE auth_users SET username = 'Mihăiță', username_folded = 'mihăiță' WHERE id = ?").run(MIHAI);
     expect(store.get(book.id)).toMatchObject({ status: "unread", rating: null });
     expect(store.get(book.id)?.readers.map((reader) => reader.username)).toEqual(["Ana", "Mihăiță"]);
@@ -313,7 +308,6 @@ describe("readings", () => {
     store.bulk([b.id], { kind: "status", status: "unread" }, ME);
     expect(readingRows()).toEqual([{ book: a.id, user: MIHAI, status: "reading", rating: null }]);
 
-    // A rating alone is something to keep.
     store.patch(b.id, { rating: 2 }, ME);
     expect(readingRows()).toContainEqual({ book: b.id, user: ME, status: "unread", rating: 2 });
   });
@@ -455,7 +449,7 @@ describe("bulk", () => {
     expect(result.skipped).toEqual([w.id]);
     expect(result.deleted).toEqual([]);
     expect(result.books[0]?.updatedAt).not.toBe(a.updatedAt);
-    expect(result.books[1]).toEqual(b); // already there: untouched
+    expect(result.books[1]).toEqual(b);
     expect(store.get(w.id, ME)).toEqual(w);
     expect(store.get(other.id, ME)).toEqual(other);
   });
@@ -488,7 +482,7 @@ describe("bulk", () => {
       ["Signed"],
     ]);
     expect(tagNames()).toEqual(["Signed", "Poetry"]);
-    expect(result.books[0]).toEqual(tagged); // had it already: untouched
+    expect(result.books[0]).toEqual(tagged);
     expect(result.books[1]?.updatedAt).not.toBe(others[0]?.updatedAt);
   });
 
@@ -499,7 +493,7 @@ describe("bulk", () => {
 
     const result = done(store.bulk(ids(a, b, c), { kind: "removeTags", tags: ["SIGNED"] }, ME));
     expect(result.books.map((book) => book.tags)).toEqual([["Poetry"], ["Poetry"], []]);
-    expect(result.books[1]).toEqual(b); // had no such tag: untouched
+    expect(result.books[1]).toEqual(b);
     expect(tagNames()).toEqual(["Poetry"]);
   });
 

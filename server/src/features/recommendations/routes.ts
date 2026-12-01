@@ -18,26 +18,17 @@ import { createModelEmbedder } from "./similar/embedder.js";
 import { createRefreshJob, RefreshBusy } from "./similar/job.js";
 import { createRecommendationStore } from "./store.js";
 
-/** What the recommendation routes take from the app. */
 export interface RecommendationRoutesOptions {
   db: Db;
-  /** Every outbound request: the Open Library searches. Tests pass a fake. */
   fetch: typeof globalThis.fetch;
-  /** The data folder: the model's files are cached in its `models/`. */
   config: { dataDir: string };
 }
 
-/**
- * Recommendations (corpus/wiki/recommendations.md): the list, the import of
- * Claude's picks, the Similar refresh, their progress, and "Not interested".
- * The list never holds a book already in the database (dedup.ts).
- */
 export const recommendationRoutes: FastifyPluginAsyncZod<RecommendationRoutesOptions> = async (
   app,
   { db, fetch, config },
 ) => {
   const store = createRecommendationStore(db);
-  // One catalog, so the import and the refresh share Open Library's queue and cache.
   const catalog = createCatalog(createCatalogCache(db), { fetch });
   const job = createImportJob(catalog, store);
   const refresh = createRefreshJob({
@@ -54,7 +45,6 @@ export const recommendationRoutes: FastifyPluginAsyncZod<RecommendationRoutesOpt
     recommendations: store.list(RECOMMENDATIONS_MAX),
   }));
 
-  // A body that isn't the documented JSON is a 400 `validation` naming the field, and changes nothing.
   app.post(
     "/api/recommendations/import",
     { schema: { body: recommendationImportSchema, response: { 202: importJobSchema } } },

@@ -1,7 +1,6 @@
 import { test } from "@playwright/test";
 import { firstBookId, setTheme, signIn, stubLookup, type Theme } from "./helpers";
 
-// SHOTS_DIR=<folder> npx playwright test shots: every screen at 1280x800 and 390x844, light and dark.
 const dir = process.env.SHOTS_DIR;
 test.skip(dir === undefined, "set SHOTS_DIR to take screenshots");
 

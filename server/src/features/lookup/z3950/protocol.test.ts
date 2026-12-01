@@ -27,13 +27,12 @@ describe("requests", () => {
     expect(find(find(tlv, 18)!, 105)?.value.toString("utf8")).toBe("RAL01");
     expect(readOid({ ...find(tlv, 104)!, cls: 0, tag: 6 })).toBe("1.2.840.10003.5.1");
 
-    const rpn = find(tlv, 21)!.children![0]!; // type-1
+    const rpn = find(tlv, 21)!.children![0]!;
     expect(readOid(rpn.children![0]!)).toBe("1.2.840.10003.3.1");
     const or = rpn.children![1]!;
-    expect(or.tag).toBe(1); // rpnRpnOp
-    expect(find(or, 46)?.children?.[0]?.tag).toBe(1); // operator: or
+    expect(or.tag).toBe(1);
+    expect(find(or, 46)?.children?.[0]?.tag).toBe(1);
     expect(terms(tlv)).toEqual(["9789735761868", "9735761866"]);
-    // Each term: use attribute (type 1) 7, ISBN.
     const attribute = find(find(or.children![0]!, 102)!, 44)!.children![0]!;
     expect(attribute.children!.map(readInteger)).toEqual([1, 7]);
   });
@@ -41,7 +40,7 @@ describe("requests", () => {
   it("asks a 979 ISBN alone, as a plain term", () => {
     const { tlv } = decode(searchRequest("CUC01", ["9791234567896"], "usmarc"));
     const rpn = find(tlv, 21)!.children![0]!;
-    expect(rpn.children![1]!.tag).toBe(0); // op, not rpnRpnOp
+    expect(rpn.children![1]!.tag).toBe(0);
     expect(terms(tlv)).toEqual(["9791234567896"]);
   });
 

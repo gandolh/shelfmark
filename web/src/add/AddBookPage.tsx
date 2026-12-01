@@ -53,34 +53,19 @@ import {
   waitingLine,
 } from "./words";
 
-/**
- * What outlives one visit to the page, for as long as the app is open: the
- * mode last used, the session's count and the shelf last used. "Open the
- * book" and back finds them as they were.
- */
 const session: { mode: Mode | null; added: number; lastShelf: string | null | undefined } = {
   mode: null,
   added: 0,
   lastShelf: undefined,
 };
 
-/** Scan on a phone; Type ISBN on a laptop, where a webcam can't focus on a barcode but a USB scanner can type. */
 function startFlow(): FlowState {
   const mode = session.mode ?? (window.matchMedia(DESKTOP_QUERY).matches ? "isbn" : "scan");
   return initialFlow(mode, session);
 }
 
-/** How long "Saved …" shows before the line goes back to the count. */
 const NOTICE_MS = 5000;
 
-/**
- * Add a book: one screen, three modes (design.md). Scan fills the phone down
- * to the tab bar with the camera and floats each result over it in the white
- * sheet; Type ISBN is one large field for typing or a USB scanner; By hand is
- * the short form. Modes, results and saving are React state (flow.ts): the
- * page never navigates while the camera runs (scanning.md), and after each
- * save the scanner reads again with no extra tap.
- */
 export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) {
   const desktop = useIsDesktop();
   const [state, dispatch] = useReducer(flowReducer, undefined, startFlow);
@@ -88,32 +73,24 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
   const { books } = useBooks();
   const { items: queue } = useScanQueue();
   const shelves = useMemo(() => shelvesInUse(books), [books]);
-  // The shelf used last this session, else the one the library added to last.
   const defaultShelf = state.lastShelf !== undefined ? state.lastShelf : (shelves[0] ?? null);
   const isbnField = useRef<IsbnFieldHandle>(null);
   const result = useRef<HTMLDivElement>(null);
   const saving = useRef(false);
   const [torch, setTorch] = useState(false);
   const [torchAvailable, setTorchAvailable] = useState(false);
-  // 2× first: the barcode fills the viewfinder from beyond the lens's close-focus limit.
   const [zoom, setZoom] = useState<Zoom>(2);
   const [zoomAvailable, setZoomAvailable] = useState(false);
-  // `?camera`: the camera's numbers over the stage. The owner types the address; nothing links to it.
   const [readout] = useState(() => new URLSearchParams(window.location.search).has("camera"));
   const [camera, setCamera] = useState<CameraInfo | null>(null);
   const [decodeMs, setDecodeMs] = useState<number | null>(null);
-  // A mode chosen by pointer puts the cursor in its field; one reached with
-  // the tabs' arrow keys leaves focus on the tabs, as tabs should.
   const [focusOnEnter, setFocusOnEnter] = useState(true);
-  // The answers this visit has had: an ISBN again shows its answer with no request.
   const [memo] = useState(createLookupMemo);
   const scanner = useRef<ScannerHandle>(null);
   const pressButton = useRef<HTMLButtonElement>(null);
   const [scannerState, setScannerState] = useState<ScannerState>("asking");
-  // What the last press of "Scan the barcode" came to: `gave-up` is a minute with nothing read.
   const [press, setPress] = useState<"idle" | "reading" | "gave-up">("idle");
 
-  // Scans queued offline are looked up (one at a time) whenever the app is online.
   useEffect(() => startScanQueue(lookupIsbn), []);
 
   useEffect(() => {
@@ -122,8 +99,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     session.lastShelf = state.lastShelf;
   }, [mode, added, state.lastShelf]);
 
-  // The lookup for the `looking` step, aborted when the step is left (a
-  // discard, a mode switch, another ISBN); its id drops a late answer.
   const lookingId = step.kind === "looking" ? step.id : null;
   const lookingIsbn = step.kind === "looking" ? step.isbn13 : null;
   useEffect(() => {
@@ -136,8 +111,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
       },
       async (error: unknown) => {
         if (controller.signal.aborted) return;
-        // No answer from the server (offline): the device's copy of the library answers, if it has one.
-        // A 4xx or a 5xx is the server answering, so it stays a failure.
         if (isApiError(error, "network")) {
           const copy = await loadLibraryCopy();
           if (controller.signal.aborted) return;
@@ -154,10 +127,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     return () => controller.abort();
   }, [lookingId, lookingIsbn, memo]);
 
-  // The camera reads only on a press, and only while nothing is on the sheet:
-  // a result is the owner's until they act on it. A press reads until it reads
-  // a code, so the owner can bring the book in after the tap; *Stop reading*
-  // ends it, and a minute with nothing read ends it for the battery.
   const canPress = mode === "scan" && step.kind === "ready" && scannerState === "scanning";
   const scan = async () => {
     if (scanner.current === null) return;
@@ -170,7 +139,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     try {
       code = await scanner.current.read();
     } catch {
-      // Stopped: by the owner, a hidden page, or a move to another mode.
       setPress("idle");
       return;
     }
@@ -178,7 +146,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     if (code !== null)
       dispatch({ type: "scanned", code, known: code.kind === "isbn" ? memo.get(code.isbn13) : undefined });
   };
-  // A result's buttons bring the scan button back; focus, lost with the sheet, goes to it.
   useEffect(() => {
     if (canPress && document.activeElement === document.body) pressButton.current?.focus({ preventScroll: true });
   }, [canPress]);
@@ -190,22 +157,18 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     return () => clearTimeout(timer);
   }, [noticeId]);
 
-  // On a phone the field lets go of the keyboard on Enter; bring the answer into view.
   const answerId = mode === "isbn" && step.kind !== "ready" && step.kind !== "looking" ? step.id : null;
   useEffect(() => {
     if (answerId !== null && !desktop) result.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [answerId, desktop]);
 
-  // The sheet is a queued scan's: saving or discarding it takes the scan out of the queue.
   const fromQueue = state.queued;
 
   const save = async (given: BookCreate, cover: CoverPlan, photo: CoverPhoto | null) => {
-    // Opened from the Wishlist (`target`): whatever the sheet offers, the book lands in the wishlist, with no shelf.
     const body: BookCreate =
       target === "wishlist" && given.collection !== "wishlist"
         ? { ...given, collection: "wishlist", shelf: null, status: "unread" }
         : given;
-    // The button waits from the next render; a double tap before then stops here.
     if (saving.current) return;
     saving.current = true;
     const scan = fromQueue;
@@ -220,24 +183,19 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
       saving.current = false;
     }
     if (scan !== null) takeScan(scan);
-    // Its ISBN is in the library now: the next lookup of it says so.
     if (book.isbn13 !== null) memo.forget(book.isbn13);
     dispatch({
       type: "saved",
       book: { id: book.id, title: book.title, shelf: book.shelf },
       outcome: body.collection === "wishlist" ? "wishlist" : undefined,
     });
-    // Type ISBN: the cursor is back in the empty field, so a USB scanner goes
-    // straight on to the next book. By hand: the fresh form takes it.
     isbnField.current?.reset();
     setFocusOnEnter(true);
-    // In the background: the scanner is already reading the next book.
     if ((await attachCover(book.id, cover, photo?.blob ?? null)) === "failed") {
       dispatch({ type: "cover-failed", book: { id: book.id, title: book.title } });
     }
   };
 
-  // "I bought it": the same row moves to Owned with the shelf chosen and today's date; no second row.
   const buy = async (bookId: number, shelf: string | null) => {
     if (saving.current) return;
     saving.current = true;
@@ -283,7 +241,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     openQueued: (id) => {
       const item = queue.find((queued) => queued.id === id);
       if (item === undefined) return;
-      // It stays queued until the sheet saves it or the owner discards it.
       dispatch({ type: "open-queued", id, isbn13: item.isbn13, lookup: item.lookup, shelf: item.shelf });
     },
     removeQueued: takeScan,
@@ -349,7 +306,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     >
       <TabsRoot
         value={mode}
-        // The arrow keys switch as they move focus, which stays on the tabs; a click (or Enter) moves it into the new form.
         onValueChange={(next: Mode, details) => changeMode(next, !(details.event instanceof MouseEvent))}
         render={
           <div
@@ -360,12 +316,10 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
           />
         }
       >
-        {/* Scan moves focus into each result; Type ISBN keeps it in the field, so results are read out from here. */}
         <p className="sr-only" role="status">
           {announcement(state, mode !== "scan")}
         </p>
         {desktop ? (
-          // Desktop: the switch heads the content column, over the field or the camera it changes.
           <div className="flex">{switcher}</div>
         ) : (
           <div
@@ -479,10 +433,6 @@ function savedLine(title: string, outcome: SavedOutcome | undefined): string {
   return `Saved “${title}”`;
 }
 
-/**
- * The session counter, and for a few seconds after a save what was saved.
- * Screen readers hear the same from the page's live region.
- */
 function SessionStatus({
   added,
   notice,
@@ -491,9 +441,7 @@ function SessionStatus({
 }: {
   added: number;
   notice: Notice | null;
-  /** The desktop shows it as the page's caption, in the caption's size; the phone's is smaller. */
   desktop: boolean;
-  /** Over the camera, what was just saved sits on a pill. */
   overCamera: boolean;
 }) {
   const count = added > 0 ? sessionCount(added) : "";

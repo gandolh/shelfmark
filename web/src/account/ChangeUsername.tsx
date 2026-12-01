@@ -3,35 +3,18 @@ import { useRenameUser, useSession, type AuthError } from "../../vendor/ward/war
 import { AuthField } from "../auth/Field";
 import { AlertIcon } from "../auth/icons";
 import { accountMessage } from "../auth/messages";
-// The hooks below need the client set up; the session module does that when it loads.
 import "../auth/session";
 import { Button } from "../components/Button";
 import { useIsDesktop } from "../layout/viewport";
 import { Dialog, DialogActions } from "../components/ui/Dialog";
 import { dialogSwitch } from "./dialogSwitch";
 
-/**
- * The account menu's "Change username", in the account dialog
- * shell (`components/ui/Dialog.tsx`). One field, holding the current name and
- * selected, so typing replaces it. The rename is ward-auth's (0.4.0): the
- * user id and every session stay, and the session, the menu included, carries
- * the new name as soon as it is saved.
- */
-
 const usernameDialog = dialogSwitch();
 
-/** Show the dialog (the account menu's action). Focus goes back to what had it, the account button, on close. */
 export function openChangeUsername(): void {
   usernameDialog.show();
 }
 
-// --- Checking the name before it is sent -------------------------------------------
-
-/**
- * What is wrong with the new name, or undefined when it can be sent. The rest
- * (two spaces in a row, a name someone has) is the server's to say. A new case
- * of the same name is a change: it is how the name is shown.
- */
 export function checkUsername(next: string, current: string): string | undefined {
   const name = next.trim();
   if (name === "") return "Enter a username.";
@@ -39,12 +22,8 @@ export function checkUsername(next: string, current: string): string | undefined
   return undefined;
 }
 
-/** The server's answers that are about the name, shown under the field; anything else is the form's. */
 const NAME_CODES = new Set(["invalid_username", "username_taken"]);
 
-// --- The dialog --------------------------------------------------------------------
-
-/** Mount once inside the auth gate (`App.tsx`). Renders nothing while closed. */
 export function ChangeUsernameDialog() {
   if (!usernameDialog.useOpen()) return null;
   return <UsernameDialog onClose={() => usernameDialog.set(false)} />;
@@ -85,9 +64,7 @@ interface UsernameFormProps {
   pending: boolean;
   failure: AuthError | null;
   desktop: boolean;
-  /** Resolves true when the name was saved. */
   onSubmit: (username: string) => Promise<boolean>;
-  /** The field changed: the last failure no longer applies. */
   onEdit: () => void;
   onCancel: () => void;
 }
@@ -129,7 +106,6 @@ function UsernameForm({ current, pending, failure, desktop, onSubmit, onEdit, on
         value={name}
         error={fieldError}
         hint="You sign in with it. Capital letters don't matter there."
-        // The first focus selects the name, so typing replaces it; later ones leave the caret be.
         onFocus={(event) => {
           if (selected.current) return;
           selected.current = true;

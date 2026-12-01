@@ -4,16 +4,7 @@ import type { Known } from "./dedup.js";
 import { array, record } from "../lookup/index.js";
 import { titleKey, workKeyOf } from "./keys.js";
 
-/**
- * Recommendations, dismissals and what the library knows. The list is the
- * last one only: an import appends, a refresh replaces its source's rows.
- * Each read of the list drops what the library has gained since, so no card
- * is ever a book in the database. A work is one row: an import takes over a
- * row another source listed, and a refresh leaves Claude's rows alone.
- */
-
 export interface StoredRecommendation {
-  /** `OL45883W` for a work, `t:<title key>` for a book with no work key. */
   key: string;
   workKey: string | null;
   title: string;
@@ -27,7 +18,6 @@ export interface StoredRecommendation {
   score: number;
 }
 
-/** A book as the Similar profile reads it: both collections, with every reader's status and best rating. */
 export interface LibraryBook {
   title: string;
   subtitle: string | null;
@@ -36,26 +26,17 @@ export interface LibraryBook {
   tags: readonly string[];
   language: string | null;
   collection: "owned" | "wishlist";
-  /** The highest rating anyone gave it, or `null`. */
   bestRating: number | null;
-  /** Each reader's status that says something; a book nobody marked has none. */
   statuses: readonly string[];
 }
 
 export interface RecommendationStore {
-  /** What the library and the dismissals know, for the dedup. */
   known(): Known;
-  /** Every book, for the Similar profile. */
   library(): LibraryBook[];
-  /** The source of each listed row, by its key and by its title key. */
   listedSources(): Map<string, RecommendationSource>;
-  /** The list, minus anything now known, highest score first, at most `limit` from each source. */
   list(limit: number): Recommendation[];
-  /** Adds picks; a pick whose key is already listed takes the row over: its source, reasons and score. */
   append(picks: readonly StoredRecommendation[]): void;
-  /** Replaces one source's rows in a single transaction. */
   replaceSource(source: RecommendationSource, picks: readonly StoredRecommendation[]): void;
-  /** "Not interested": the work and the title are never shown again. `false` when no such card. */
   dismiss(key: string): boolean;
 }
 
@@ -76,11 +57,6 @@ interface Row {
 const strings = (json: string): string[] =>
   (JSON.parse(json) as unknown[]).filter((v): v is string => typeof v === "string");
 
-/**
- * The work key in a cached Open Library answer: `{ data, details }` where
- * `details` is `{ "ISBN:<isbn>": { details: { works: [{ key }] } } }`.
- * Anything else adds none; the title key still guards that book.
- */
 export function cachedWorkKey(response: string): string | null {
   try {
     const details = record(record(JSON.parse(response))?.details);
@@ -147,7 +123,6 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
       if (book.isbn13) isbns.add(book.isbn13);
       titleKeys.add(titleKey(book.title, strings(book.authors)));
     }
-    // The work each library book has, from Open Library's edition record in the lookup cache.
     const workKeys = new Set<string>();
     for (const { response } of cached.all()) {
       const key = cachedWorkKey(response);

@@ -1,15 +1,7 @@
-/**
- * The slice of BER (ASN.1 Basic Encoding Rules) Z39.50 needs: tags in any
- * class and of any number, definite lengths when encoding, definite and
- * indefinite ones when decoding, integers, booleans, strings, OIDs and bit
- * strings. Enough for the PDUs in protocol.ts, nothing more.
- */
-
 export const UNIVERSAL = 0x00;
 export const CONTEXT = 0x80;
 const CONSTRUCTED = 0x20;
 
-/** One decoded element. `children` is set for a constructed one, `value` always. */
 export interface Tlv {
   cls: number;
   constructed: boolean;
@@ -17,8 +9,6 @@ export interface Tlv {
   value: Buffer;
   children?: Tlv[];
 }
-
-// Encoding.
 
 function encodeTag(cls: number, constructed: boolean, tag: number): Buffer {
   const first = cls | (constructed ? CONSTRUCTED : 0);
@@ -38,18 +28,15 @@ function encodeLength(length: number): Buffer {
   return Buffer.from([0x80 | bytes.length, ...bytes]);
 }
 
-/** A primitive element. */
 export function primitive(cls: number, tag: number, content: Buffer): Buffer {
   return Buffer.concat([encodeTag(cls, false, tag), encodeLength(content.length), content]);
 }
 
-/** A constructed element around already encoded children. */
 export function constructed(cls: number, tag: number, ...children: Buffer[]): Buffer {
   const content = Buffer.concat(children);
   return Buffer.concat([encodeTag(cls, true, tag), encodeLength(content.length), content]);
 }
 
-/** A non-negative integer's content octets, two's complement, shortest form. */
 export function integerContent(value: number): Buffer {
   if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`not a non-negative integer: ${value}`);
   const bytes: number[] = [];
@@ -62,7 +49,6 @@ export function booleanContent(value: boolean): Buffer {
   return Buffer.from([value ? 0xff : 0x00]);
 }
 
-/** "1.2.840.10003.3.1" → its content octets. */
 export function oidContent(oid: string): Buffer {
   const arcs = oid.split(".").map(Number);
   if (arcs.length < 2 || arcs.some((arc) => !Number.isSafeInteger(arc) || arc < 0))
@@ -80,7 +66,6 @@ export function oidContent(oid: string): Buffer {
   return Buffer.from(out);
 }
 
-/** Bits in order, bit 0 first, as a BIT STRING's content octets. */
 export function bitStringContent(bits: readonly boolean[]): Buffer {
   const bytes = Buffer.alloc(Math.ceil(bits.length / 8));
   bits.forEach((bit, i) => {
@@ -89,9 +74,6 @@ export function bitStringContent(bits: readonly boolean[]): Buffer {
   return Buffer.concat([Buffer.from([bytes.length * 8 - bits.length]), bytes]);
 }
 
-// Decoding.
-
-/** Thrown when the buffer ends inside an element: wait for more bytes. */
 export class Incomplete extends Error {
   constructor() {
     super("BER element is incomplete");
@@ -160,7 +142,6 @@ function decodeAt(buf: Buffer, offset: number, depth: number): { tlv: Tlv; end: 
   return { tlv: { cls, constructed: true, tag, value, children }, end };
 }
 
-/** The first element in `buf` and where it ends. Throws `Incomplete` when `buf` holds only part of it. */
 export function decode(buf: Buffer): { tlv: Tlv; end: number } {
   return decodeAt(buf, 0, 0);
 }
@@ -174,7 +155,6 @@ export function readBoolean(tlv: Tlv): boolean {
   return tlv.value.length > 0 && tlv.value[0] !== 0;
 }
 
-/** VisibleString, GeneralString, InternationalString: the servers send ASCII or UTF-8. */
 export function readString(tlv: Tlv): string {
   return tlv.value.toString("utf8");
 }
@@ -195,7 +175,6 @@ export function readOid(tlv: Tlv): string {
   return [a, b, ...arcs.slice(1)].join(".");
 }
 
-/** The direct child with this class and tag. */
 export function child(tlv: Tlv, cls: number, tag: number): Tlv | undefined {
   return tlv.children?.find((c) => c.cls === cls && c.tag === tag);
 }

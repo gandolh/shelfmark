@@ -2,13 +2,6 @@ import { surname } from "../keys.js";
 import type { CatalogWork } from "../openlibrary.js";
 import type { Seed } from "./profile.js";
 
-/**
- * The ranking: a candidate scores its best cosine similarity to a seed,
- * scaled by that seed's weight, and names that seed in its reason. The
- * model's vectors are unit length, so the cosine is the dot product.
- */
-
-/** A list that is not one author's shelf: at most this many books by one author. */
 export const PER_AUTHOR_MAX = 3;
 
 export interface Ranked {
@@ -23,7 +16,6 @@ function dot(a: Float32Array, b: Float32Array): number {
   return sum;
 }
 
-/** 0.75 for an unread book up to 1 for one rated 5: a rating moves a book up, closeness still leads. */
 const factor = (weight: number) => 0.7 + 0.1 * weight;
 
 export function reasonFor(seed: Seed): string {
@@ -32,7 +24,6 @@ export function reasonFor(seed: Seed): string {
   return `Close to “${seed.title}” in your library.`;
 }
 
-/** The best `limit` candidates, at most `PER_AUTHOR_MAX` by one author. Vectors line up with their lists. */
 export function rank(
   candidates: readonly CatalogWork[],
   candidateVectors: readonly Float32Array[],

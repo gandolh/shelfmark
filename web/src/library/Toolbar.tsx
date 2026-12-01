@@ -8,12 +8,10 @@ import type { LibraryView } from "./view";
 import { ViewsMenu } from "./ViewsMenu";
 
 export interface ToolbarProps {
-  /** The filters on: the Filter button's count. */
   view: LibraryView;
   desktop: boolean;
   mode: ViewMode;
   onModeChange: (mode: ViewMode) => void;
-  /** Which panel is open, for the buttons' expanded state. */
   open: "filter" | "columns" | null;
   onFilter: () => void;
   onColumns: () => void;
@@ -21,19 +19,6 @@ export interface ToolbarProps {
   columnsButton: RefObject<HTMLButtonElement | null>;
 }
 
-/**
- * The Library's controls on the header card (design.md): the view switch,
- * then, at the end behind a thin rule, the list tools as quiet
- * icon-and-text buttons. Desktop, right of the title: Table / Covers |
- * Views, Filter, Columns (in the table). Phone, under the search box:
- * Covers / Table, and "Filter and sort" at the row's end; Views sits at the
- * end of the collection tabs (LibraryPage). Add a book is the top bar's (the
- * tab bar's on a phone) and Export is in the account menu, so neither is
- * here.
- *
- * While books are selected the bulk bar (BulkBar.tsx) stands in this place;
- * on a phone Views stays at the end of the tabs, as it is no part of this row.
- */
 export function Toolbar({
   view,
   desktop,
@@ -104,8 +89,6 @@ export function Toolbar({
     );
   }
 
-  // The phone keeps one quiet row: Columns is a row inside "Filter and sort"
-  // (LibraryPage), so its sheet is open for either panel.
   return (
     <>
       <SegmentedControl

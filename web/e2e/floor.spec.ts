@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { firstBookId, setTheme, signIn, stubLookup, type Theme } from "./helpers";
 
-// The redesign's floor, on every screen: a focus ring on every stop, no running motion under reduced motion,
-// no sideways overflow and 44 px targets at 390, and the theme switch (light first, then dark and system).
-
 const SCREENS = ["", "add", "wishlist", "books/@first", "import", "stats"] as const;
 
 async function open(page: Page, route: string, theme?: Theme): Promise<void> {
@@ -23,7 +20,6 @@ test.describe("focus ring", () => {
       const missing: string[] = [];
       for (let stop = 0; stop < 14; stop++) {
         await page.keyboard.press("Tab");
-        // Past the last stop the focus leaves the page for the browser.
         if (await page.evaluate(() => document.activeElement === document.body)) break;
         const ring = await page.evaluate(() => {
           const visible = (el: Element | null) => {
@@ -36,7 +32,6 @@ test.describe("focus ring", () => {
           };
           let el: Element | null = document.activeElement;
           const label = `${el?.tagName.toLowerCase()} ${el?.getAttribute("aria-label") ?? el?.textContent?.slice(0, 24) ?? ""}`;
-          // The ring may sit on the element, its row, its label or its track (a hidden radio, a table row).
           for (let up = 0; up < 4 && el; up++, el = el.parentElement) if (visible(el)) return { ok: true, label };
           return { ok: false, label };
         });
@@ -79,11 +74,9 @@ test.describe("390 px", () => {
           const style = getComputedStyle(el);
           if (box.width === 0 || box.height === 0 || style.visibility === "hidden") continue;
           if (el.closest("[hidden], .sr-only, [aria-hidden='true']") || style.clip !== "auto") continue;
-          // A link inside running text is not a target of its own.
           if (el.tagName === "A" && el.closest("p, li") && style.display === "inline") continue;
           const pad = getComputedStyle(el, "::before");
           const expanded = pad.position === "absolute" && pad.content !== "none";
-          // A box inside a label is tapped through the label.
           const host = el.closest("label") ?? el;
           const hb = host.getBoundingClientRect();
           if (!expanded && (hb.height < 43.5 || hb.width < 43.5)) {

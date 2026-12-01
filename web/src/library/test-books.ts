@@ -1,11 +1,5 @@
 import type { Book } from "@shelfmark/shared";
 
-/**
- * Books for the Library's tests: `book()` with only the fields a test cares
- * about, and `syntheticLibrary()` for the 3,000-book timing. Test-only; the
- * app never imports this file.
- */
-
 let nextId = 1;
 
 export function book(fields: Partial<Book> = {}): Book {
@@ -88,7 +82,6 @@ const SHELVES = [
 const STATUSES = ["unread", "reading", "read", "abandoned"] as const;
 const TAGS = ["Romanian", "Gift", "Signed copy", "Poetry", "History", "Classics"];
 
-/** `count` owned books, the same every run, with diacritics, notes and shelves like a real library's. */
 export function syntheticLibrary(count = 3000): Book[] {
   let seed = 42;
   const random = () => {

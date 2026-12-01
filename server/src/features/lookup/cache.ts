@@ -1,28 +1,16 @@
 import type { LookupSource } from "@shelfmark/shared";
 import type { Db } from "../../db/open.js";
 
-/**
- * The lookup cache (`lookup_cache`, migration 2): each source's raw answer
- * for an ISBN, so looking an ISBN up again costs no request. A found answer
- * is reused forever; a not-found one for 7 days (the book may be added to the
- * source meanwhile); an error is never stored, so the next lookup asks again.
- */
-
-/** The outcomes worth keeping. An error has no answer to keep. */
 export type CachedOutcome = "found" | "not_found";
 
 export interface CachedAnswer {
   outcome: CachedOutcome;
-  /** The source's raw answer, as its client's `fetch` returned it. */
   response: unknown;
-  /** UTC ISO timestamp. */
   fetchedAt: string;
 }
 
 export interface LookupCache {
-  /** The stored answer; `undefined` when there is none, or it is a not-found one older than 7 days. */
   get(isbn13: string, source: LookupSource): CachedAnswer | undefined;
-  /** Stores a source's answer, replacing the one before. */
   put(isbn13: string, source: LookupSource, answer: { outcome: CachedOutcome; response: unknown }): void;
 }
 

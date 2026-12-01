@@ -2,14 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readCipBlock, tidyOcr, type CipFields } from "./block";
 
-/*
- * fixtures/: five CIP blocks with the real descriptions of five books from the
- * national library's lists (server/src/cip/fixtures), set as a book prints them
- * and photographed-looking (tilt, perspective, blur, noise, a shadow, heavy
- * JPEG), with what Tesseract read from each in `<name>.txt` (fixtures/record.ts,
- * the app's settings). The brief's acceptance: title, author and publisher right
- * on at least four of five, the ISBN on all five.
- */
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}.txt`, import.meta.url), "utf8");
 
 const EXPECTED: Record<string, Omit<CipFields, "year"> & { year: number }> = {
@@ -29,7 +21,6 @@ const EXPECTED: Record<string, Omit<CipFields, "year"> & { year: number }> = {
     year: 2026,
     isbn13: "9786303143477",
   },
-  // "coord.:" names editors, not authors.
   "3-jurnalismul": {
     title: "Jurnalismul tradițional și noile media",
     subtitle: "delimitări, practici și controverse",
@@ -119,7 +110,6 @@ describe("readCipBlock, on OCR's usual faults", () => {
       `Descrierea CIP a Bibliotecii Naţionale a României\nCe ne facem / Theodor Paleologu. - Bucureşti : Editura Trei, 2026\n${isbn}`;
     expect(readCipBlock(text("lSBN 978-606-40-3136-5"))).toMatchObject({ fields: { isbn13: "9786064031365" } });
     expect(readCipBlock(text("ISBN 978-606-40-\n3136-5"))).toMatchObject({ fields: { isbn13: "9786064031365" } });
-    // An ISBN-10 (books before 2007) is filled as its ISBN-13.
     expect(readCipBlock(text("ISBN 973-50-0478-X"))).toMatchObject({ fields: { isbn13: "9789735004781" } });
   });
 

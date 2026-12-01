@@ -4,29 +4,14 @@ import { ApiError, booksApi, isApiError } from "../api";
 import { authClient } from "../auth/session";
 import { clearLibraryCopy, saveLibraryCopy } from "../offline/library";
 
-/**
- * The books client: `GET /api/books` once per session, the whole list kept in
- * memory (a home library is hundreds to a few thousand books, and the Library
- * sorts, filters and searches it in the browser), and every change made
- * through here applied to that list in place, so no screen refetches after a
- * save. `refresh` fetches again on purpose.
- */
-
-/**
- * - `loading`: no list yet (the first fetch, or a retry after it failed).
- * - `ready`: `books` is the list. A refresh that fails keeps it and sets `error`.
- * - `error`: the first fetch failed; `error` says why and `refresh` retries.
- */
 export type BooksStatus = "loading" | "ready" | "error";
 
 export interface BooksState {
-  /** In the server's order (oldest first); new books join at the end. */
   readonly books: readonly Book[];
   readonly status: BooksStatus;
   readonly error: ApiError | null;
 }
 
-/** The calls the store makes; `booksApi` in the app, a fake in tests. */
 export interface BooksSource {
   list(): Promise<Book[]>;
   create(body: BookCreate): Promise<Book>;
@@ -39,23 +24,17 @@ type Update = (books: readonly Book[]) => readonly Book[];
 
 const INITIAL: BooksState = { books: [], status: "loading", error: null };
 
-/** Hooks for what lives beside the list: the device's offline copy of it. */
 export interface BooksHooks {
-  /** The list as it now stands, once a fetch has succeeded: after the fetch and after every change. */
   persist?: (books: readonly Book[]) => void;
-  /** The store was reset (signed out). */
   forget?: () => void;
 }
 
 export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
   let state = INITIAL;
-  let loaded = false; // a fetch has succeeded since the last reset
+  let loaded = false;
   let started = false;
   let inFlight: Promise<void> | null = null;
-  // Changes saved while a fetch is in flight, replayed onto its answer: the
-  // server may have read the list before the change landed.
   let pending: Update[] = [];
-  // Bumped by `reset`, so the answer to a fetch from before it is dropped.
   let generation = 0;
   const listeners = new Set<() => void>();
 
@@ -90,7 +69,7 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       },
     );
     const tracked: Promise<void> = request.finally(() => {
-      if (inFlight !== tracked) return; // a reset already let go of it
+      if (inFlight !== tracked) return;
       inFlight = null;
       pending = [];
     });
@@ -108,12 +87,10 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       };
     },
 
-    /** Fetch the list unless this session already has (or is fetching it). */
     ensureLoaded(): void {
       if (!started) void load();
     },
 
-    /** Fetch the list again. Concurrent calls share one request. */
     refresh: load,
 
     async create(body: BookCreate): Promise<Book> {
@@ -128,7 +105,6 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       return book;
     },
 
-    /** A book that is already gone (a 404) counts as deleted. */
     async remove(id: number): Promise<void> {
       try {
         await source.remove(id);
@@ -138,23 +114,12 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       apply((books) => books.filter((b) => b.id !== id));
     },
 
-    /**
-     * One change to many books (`POST /api/books/bulk`): the books
-     * it answers replace theirs in place, the ids it deleted leave the list.
-     * The server changes all of them or none, so a failure leaves the list
-     * alone.
-     */
     async bulk(body: BookBulk): Promise<BookBulkResult> {
       const result = await source.bulk(body);
       if (result.books.length > 0 || result.deleted.length > 0) apply((books) => applyBulk(books, result));
       return result;
     },
 
-    /**
-     * A cover was stored (`updatedAt`, its `CoverInfo`'s) or removed (`null`)
-     * outside these calls (the cover routes): the book's `hasCover` and
-     * `coverUpdatedAt` follow, as the next fetch would say.
-     */
     setCover(id: number, updatedAt: string | null): void {
       const hasCover = updatedAt !== null;
       apply((books) =>
@@ -166,7 +131,6 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       );
     },
 
-    /** Forget the list (signed out): the next `ensureLoaded` fetches it afresh. */
     reset(): void {
       generation += 1;
       loaded = false;
@@ -181,20 +145,11 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
 
 export type BooksStore = ReturnType<typeof createBooksStore>;
 
-/** What `resetWhenSignedOut` reads of the session; the vendored auth client fits. */
 export interface SessionSource {
   getState(): { status: string };
   subscribe(listener: () => void): () => void;
 }
 
-/**
- * The list belongs to a session: reset the store when the session turns
- * signed out, so the next one fetches its own. On the session's word, not on
- * any 401: a 401 makes session.ts ask the server again, and when the answer
- * is still "signed in" the shell stays mounted and nothing would refetch a
- * list reset there, leaving the Library loading for good. Returns the
- * unsubscribe function.
- */
 export function resetWhenSignedOut(store: Pick<BooksStore, "reset">, session: SessionSource): () => void {
   let previous = session.getState().status;
   return session.subscribe(() => {
@@ -208,7 +163,6 @@ function replace(books: readonly Book[], book: Book): readonly Book[] {
   return books.map((b) => (b.id === book.id ? book : b));
 }
 
-/** A bulk change's answer applied to the list: its books in their places, its deleted ids gone, the rest untouched. */
 function applyBulk(books: readonly Book[], result: BookBulkResult): readonly Book[] {
   const changed = new Map(result.books.map((book) => [book.id, book]));
   const deleted = new Set(result.deleted);
@@ -220,9 +174,6 @@ function toApiError(error: unknown): ApiError {
   return new ApiError(0, "bad_response", "The books couldn't be loaded.", { cause: error });
 }
 
-// --- The app's store ------------------------------------------------------------
-
-// The device keeps a copy of the list for the offline "do I own this?" (offline/library.ts).
 const store = createBooksStore(booksApi, {
   persist: (books) => void saveLibraryCopy(books),
   forget: () => void clearLibraryCopy(),
@@ -231,57 +182,41 @@ const store = createBooksStore(booksApi, {
 resetWhenSignedOut(store, authClient());
 
 export interface BooksView extends BooksState {
-  /** Fetch the list again; resolves when the answer is in (it never rejects). */
   refresh: () => Promise<void>;
 }
 
-/** Every book, loaded on first use. Re-renders when the list changes. */
 export function useBooks(): BooksView {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   useEffect(() => store.ensureLoaded(), []);
   return useMemo(() => ({ ...state, refresh: store.refresh }), [state]);
 }
 
-/** One book from the list: `undefined` while it loads, and once loaded when there is no such book. */
 export function useBook(id: number): { book: Book | undefined; status: BooksStatus; error: ApiError | null } {
   const { books, status, error } = useBooks();
   const book = useMemo(() => books.find((b) => b.id === id), [books, id]);
   return { book, status, error };
 }
 
-/** Save a new book (`POST /api/books`) and add it to the list. Rejects with an `ApiError`. */
 export function createBook(body: BookCreate): Promise<Book> {
   return store.create(body);
 }
 
-/** Change a book (`PATCH`), sending only the fields in `patch`, and update it in the list. */
 export function patchBook(id: number, patch: BookPatch): Promise<Book> {
   return store.patch(id, patch);
 }
 
-/** Delete a book and take it out of the list. */
 export function deleteBook(id: number): Promise<void> {
   return store.remove(id);
 }
 
-/** One change to many books (`POST /api/books/bulk`), applied to the list. Rejects with an `ApiError`; then nothing changed. */
 export function bulkChangeBooks(body: BookBulk): Promise<BookBulkResult> {
   return store.bulk(body);
 }
 
-/** Fetch the list again, outside a component. */
 export function refreshBooks(): Promise<void> {
   return store.refresh();
 }
 
-// --- Covers ---------------------------------------------------------------------
-
-/**
- * Tell the app a book's cover changed: after `PUT` or `POST …/cover/fetch`
- * (pass the `CoverInfo` they answer) or `DELETE …/cover` (pass `null`). The
- * book's `hasCover` and `coverUpdatedAt` follow in the list, so every
- * `CoverImage` of it gets the new image's address.
- */
 export function coverChanged(id: number, cover: { updatedAt: string } | null): void {
   store.setCover(id, cover?.updatedAt ?? null);
 }

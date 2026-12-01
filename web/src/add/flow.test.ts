@@ -106,7 +106,6 @@ function book(extra: Partial<Book> = {}): Book {
   };
 }
 
-/** Run events in order from a fresh flow. */
 function run(mode: Mode, ...events: FlowEvent[]): FlowState {
   return events.reduce(flowReducer, initialFlow(mode));
 }
@@ -118,7 +117,6 @@ function expectStep<K extends Step["kind"]>(state: FlowState, kind: K): Extract<
 
 const scanIsbn = (isbn13: string): FlowEvent => ({ type: "scanned", code: { kind: "isbn", isbn13 } });
 
-/** Scan an ISBN and answer its lookup. */
 function scanAndAnswer(answer: LookupResponse, mode: Mode = "scan"): FlowState {
   const first =
     mode === "scan" ? run("scan", scanIsbn(answer.isbn13)) : run(mode, { type: "submit-isbn", isbn13: answer.isbn13 });
@@ -137,7 +135,6 @@ describe("the scan flow", () => {
   it("scan → found → save → scanning again with no extra tap", () => {
     let state = run("scan", scanIsbn(HOBBIT));
     expect(expectStep(state, "looking").isbn13).toBe(HOBBIT);
-    // The result is the owner's: the camera reads again only once they act on it.
     expect(scannerPaused(state)).toBe(true);
 
     state = flowReducer(state, { type: "looked-up", id: state.step.id, lookup: lookup() });
@@ -249,7 +246,6 @@ describe("the scan flow", () => {
     state = flowReducer(state, { type: "another-copy", proposal: proposalFromBook(book(), OWNED.draft) });
     const found = expectStep(state, "found");
     expect(found.proposal.origin).toBe("copy");
-    // With the first copy's cover version, so the copy is of the cover it has now.
     expect(found.proposal.cover).toEqual({ kind: "copy", fromId: 7, coverUpdatedAt: "2026-03-04T08:00:00.000Z" });
 
     state = flowReducer(state, { type: "save" });
@@ -376,7 +372,6 @@ describe("lookup failures", () => {
     expect(again.isbn13).toBe(HOBBIT);
     expect(again.id).not.toBe(first);
 
-    // The first request's late answer is not this one's.
     expect(flowReducer(state, { type: "looked-up", id: first, lookup: lookup() })).toBe(state);
     state = flowReducer(state, { type: "looked-up", id: again.id, lookup: lookup() });
     expect(state.step.kind).toBe("found");
@@ -446,7 +441,7 @@ describe("saving", () => {
     const id = state.step.id;
     state = flowReducer(state, { type: "save-failed", failure: { message: "Not saved: offline", network: true } });
     const found = expectStep(state, "found");
-    expect(found.id).toBe(id); // the same sheet, so the owner's choices stay
+    expect(found.id).toBe(id);
     expect(found.save).toEqual({ saving: false, failure: { message: "Not saved: offline", network: true } });
     expect(state.added).toBe(0);
 
@@ -467,7 +462,7 @@ describe("saving", () => {
     const form = expectStep(state, "form");
     state = flowReducer(state, { type: "saved", book: { id: 16, title: "The Hobbit", shelf: null } });
     expect(state.added).toBe(1);
-    expect(state.step).toBe(form); // the blank form the owner moved to stays
+    expect(state.step).toBe(form);
   });
 
   it("reports a cover that didn't download without undoing the save", () => {
@@ -692,7 +687,6 @@ describe("the scan queue", () => {
     const id = expectStep(looking, "looking").id;
     const offline = flowReducer(looking, { type: "lookup-failed", id, failure: { message: "x", network: true } });
     expect(flowReducer(offline, { type: "queued", isbn13: HOBBIT, outcome: "queued" }).step.kind).toBe("ready");
-    // Another ISBN's answer leaves the sheet alone.
     expect(flowReducer(offline, { type: "queued", isbn13: ISIDOR, outcome: "queued" }).step.kind).toBe("failed");
   });
 
@@ -720,7 +714,6 @@ describe("the scan queue", () => {
     expect(found.shelf).toBe("Study");
     expect(found.proposal.details.title).toBe("The Hobbit");
     expect(found.save.saving).toBe(false);
-    // Nothing is saved until the owner confirms: opening alone moves no count.
     expect(state.added).toBe(0);
   });
 

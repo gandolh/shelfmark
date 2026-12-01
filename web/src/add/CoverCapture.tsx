@@ -5,19 +5,16 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 import { AlertIcon, CameraIcon } from "./icons";
 import { ImageReadError, resizeImage } from "./resize";
 
-/** A cover photo ready to upload: already resized, with a `data:` URL to show it before it is stored. */
 export interface CoverPhoto {
   blob: Blob;
   width: number;
   height: number;
-  /** A `data:` URL: nothing to revoke when the photo is dropped. */
   preview: string;
 }
 
 export interface CoverCaptureProps {
   photo: CoverPhoto | null;
   onChange: (photo: CoverPhoto | null) => void;
-  /** What the box says while there is no photo. Default "No cover found. Take a photo of the front." */
   prompt?: ReactNode;
   disabled?: boolean;
   className?: string;
@@ -32,13 +29,6 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/**
- * "Take a photo of the front": a file input that opens the rear camera on a
- * phone (`capture="environment"`) and a file picker elsewhere. The image is
- * resized to 900 px on the long side, as a JPEG, before it reaches the
- * parent, which uploads it whenever it likes (after the save on Add a book,
- * at once on the book page). Uploading is not this component's job.
- */
 export function CoverCapture({
   photo,
   onChange,
@@ -52,7 +42,6 @@ export function CoverCapture({
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    // Cleared at once, so taking the same file again still counts as a change.
     input.value = "";
     if (!file) return;
     setWorking(true);

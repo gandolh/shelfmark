@@ -7,16 +7,11 @@ export interface TagsFieldProps {
   label: string;
   value: readonly string[];
   onChange: (next: string[]) => void;
-  /** Entries already in use elsewhere, offered as the owner types. */
   suggestions?: readonly string[];
   hint?: string;
   disabled?: boolean;
 }
 
-/**
- * Tags, subjects: entries as chips with a field to add more. Enter, comma or
- * leaving the field adds what is typed; each chip's button takes it away.
- */
 export function TagsField({ label, value, onChange, suggestions = [], hint, disabled }: TagsFieldProps) {
   const id = useId();
   const [text, setText] = useState("");
@@ -30,9 +25,7 @@ export function TagsField({ label, value, onChange, suggestions = [], hint, disa
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
-      // The keyboard owns an Enter that picks or ends a composed word.
       if (isComposingKey(event)) return;
-      // Enter here adds the chip; it must not save the form.
       event.preventDefault();
       commit(text);
     } else if (event.key === "Backspace" && text === "" && value.length > 0) {

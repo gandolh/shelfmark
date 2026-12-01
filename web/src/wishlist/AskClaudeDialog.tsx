@@ -10,7 +10,6 @@ const TEXT = "text-meta leading-meta text-ink-2";
 const FIELD =
   "w-full rounded-field border border-outline bg-field px-3 py-2.5 text-meta leading-meta text-ink max-md:text-input-phone";
 
-/** One numbered step: the order is the point (the file and the prompt go to Claude before its answer comes back). */
 function Step({ n, title, children }: { n: number; title: ReactNode; children: ReactNode }) {
   return (
     <li className="grid grid-cols-[1.5rem_1fr] gap-x-3">
@@ -28,12 +27,6 @@ function Step({ n, title, children }: { n: number; title: ReactNode; children: R
   );
 }
 
-/**
- * Ask Claude, in three steps: download the library, copy the prompt, paste
- * (or choose) Claude's answer. Nothing leaves the device except the file the
- * owner hands Claude. Each book is looked up in Open Library before it is
- * shown; the check's progress and outcome show here and on the tab.
- */
 export function AskClaudeDialog({
   recs,
   onClose,
@@ -60,7 +53,6 @@ export function AskClaudeDialog({
     }
   };
 
-  // The export's code loads only when the button is pressed.
   const download = async () => {
     try {
       const { exportLibrary } = await import("../export/exportLibrary");

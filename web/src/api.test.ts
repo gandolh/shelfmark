@@ -213,7 +213,7 @@ describe("a 401", () => {
     const error = await failure(booksApi.list());
     expect(error).toMatchObject({ status: 401, code: "signed_out" });
     expect(signedOutCount).toBe(1);
-    expect(calls).toHaveLength(1); // no retry
+    expect(calls).toHaveLength(1);
   });
 
   it("tells every listener until it unsubscribes", async () => {

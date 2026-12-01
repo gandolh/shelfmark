@@ -4,11 +4,6 @@ import { FailureLine } from "../add/ManualForm";
 import { Button } from "../components/Button";
 import { saveFailure } from "../add/words";
 
-/**
- * Delete, at the foot of the page and apart from Edit and Save. It asks first,
- * naming the book; the confirm button says what it does. There is no danger
- * colour in this world, so the weight is in the words and the distance.
- */
 export function DeleteBook({ book, onDelete }: { book: Book; onDelete: () => Promise<void> }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,7 +11,6 @@ export function DeleteBook({ book, onDelete }: { book: Book; onDelete: () => Pro
   const heading = useRef<HTMLParagraphElement>(null);
   const wasAsking = useRef(false);
 
-  // Focus follows the question, and comes back to its button when it is dismissed.
   useEffect(() => {
     if (asking) heading.current?.focus();
     else if (wasAsking.current) document.getElementById("book-delete-open")?.focus();

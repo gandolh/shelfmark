@@ -11,27 +11,17 @@ import {
 } from "../merge.js";
 import { languageOf } from "../openlibrary.js";
 
-/**
- * ISO 2709 records in UNIMARC, as the Romanian library catalogs send them,
- * and the draft fields in one. The servers send UTF-8 whatever field 100
- * says about the character set (the Academy's records say 01 and are UTF-8),
- * so the text is read as UTF-8. BCU Cluj labels its records USMARC; the
- * content is UNIMARC all the same.
- */
-
 const FIELD_END = 0x1e;
 const SUBFIELD = 0x1f;
 const RECORD_END = 0x1d;
 
 export interface Field {
   tag: string;
-  /** Control fields (001-009) have `data` and no subfields. */
   data?: string;
   indicators?: string;
   subfields?: [code: string, value: string][];
 }
 
-/** The fields of one ISO 2709 record; `null` when it isn't one. */
 export function parseRecord(record: Buffer): Field[] | null {
   if (record.length < 25) return null;
   const leader = record.subarray(0, 24).toString("latin1");
@@ -90,28 +80,19 @@ function subs(field: Field, code: string): string[] {
   return (field.subfields ?? []).filter(([c]) => c === code).map(([, value]) => value);
 }
 
-/**
- * Catalog text as a person writes it: no non-sorting marks (`<<Un>> an` →
- * `Un an`, or the NSB/NSE control characters), no trailing ISBD punctuation,
- * and in a Romanian record ș and ț with the comma below rather than the
- * cedilla the catalogs still type.
- */
 export function clean(value: string | undefined, romanian: boolean): string | undefined {
   if (value === undefined) return undefined;
   let out = value.replace(/<<|>>|[\u0088\u0089\u0098\u009c]/g, "").replace(/[\s/:;,=]+$/u, "");
-  // A closing full stop goes, but not an ellipsis's or an initial's ("Emil M.").
   if (/[^.]\.$/u.test(out) && !/(^|[\s.])\p{L}\.$/u.test(out)) out = out.slice(0, -1);
   if (romanian) out = out.replace(/ş/g, "ș").replace(/Ş/g, "Ș").replace(/ţ/g, "ț").replace(/Ţ/g, "Ț");
   return out.trim();
 }
 
-/** "543 p", "184, [8] p.", "251p. ; 18 cm" → the first page count; none for "vol." alone. */
 function pagesIn(extent: string | undefined): number | null {
   const match = extent ? /(\d+)\s*(?:,\s*\[\d+\]\s*)?p\b/.exec(extent) : null;
   return match ? pagesOf(match[1]) : null;
 }
 
-/** 700/701 "$a Riordan $b Rick" → "Rick Riordan"; 710/711 → $a. */
 function personName(field: Field, romanian: boolean): string | undefined {
   const surname = clean(sub(field, "a"), romanian);
   const forename = clean(sub(field, "b"), romanian);
@@ -119,21 +100,18 @@ function personName(field: Field, romanian: boolean): string | undefined {
   return forename ? `${forename} ${surname}` : surname;
 }
 
-/** The ISBNs in a record's 010 fields, digits only (an ISBN-10 keeps its X). */
 function isbnsOf(fields: readonly Field[]): string[] {
   return all(fields, "010")
     .flatMap((field) => subs(field, "a"))
     .map((value) => value.replace(/[^0-9Xx]/g, "").toUpperCase());
 }
 
-/** The record for this ISBN among those a search returned: the one whose 010 carries it, else the first. */
 export function recordFor(isbn13: string, records: readonly Buffer[]): Field[] | undefined {
   const parsed = records.map(parseRecord).filter((fields): fields is Field[] => fields !== null);
   const isbn10 = to10(isbn13);
   return parsed.find((fields) => isbnsOf(fields).some((id) => id === isbn13 || id === isbn10)) ?? parsed[0];
 }
 
-/** The draft fields in a UNIMARC record. */
 export function readUnimarc(fields: readonly Field[]): SourceDraft {
   const language = languageOf(sub(all(fields, "101")[0], "a"));
   const romanian = language === "ro" || language === null;
@@ -141,7 +119,6 @@ export function readUnimarc(fields: readonly Field[]): SourceDraft {
 
   const title = all(fields, "200")[0];
   const draft = emptySourceDraft();
-  // A volume of a series: $a is the series, $i the volume's own title.
   draft.title = text(c(sub(title, "i")) ?? c(sub(title, "a")));
   draft.subtitle = text(c(sub(title, "e")));
 

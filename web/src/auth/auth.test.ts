@@ -8,14 +8,6 @@ import { LoginView, type LoginViewProps } from "./LoginPage";
 import { accountMessage, loginMessage, sessionReasonMessage, waitText, wardSignInMessage } from "./messages";
 import { AUTH_BASE_PATH, afterSignIn, forgetReturnPath, rememberReturnPath, wardReturnTo } from "./session";
 
-/**
- * The sign-in screens without a browser: the login page's words and controls,
- * the gate's own screens, where signing in goes back to, and the 401 that
- * sends the app back to the login page. The session state itself is the
- * vendored hooks'.
- */
-
-/** The markup, with the apostrophes React escapes put back, so the copy reads as written. */
 function render(element: Parameters<typeof renderToStaticMarkup>[0]): string {
   return renderToStaticMarkup(element).replaceAll("&#x27;", "'");
 }

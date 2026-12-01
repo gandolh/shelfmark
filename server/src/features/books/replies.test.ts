@@ -17,13 +17,10 @@ afterEach(() => {
   db.close();
 });
 
-/** The account every book is written as. */
 const ME = "user-ana";
 
-/** A book as the form sends it, through the request schema, then stored: the way a row is really made. */
 const create = (input: Record<string, unknown>) => store.create(bookCreateSchema.parse(input), ME);
 
-/** The serialised reply holds the same JSON as the body it was made from. */
 const sameJson = (serialized: string, body: unknown) =>
   isDeepStrictEqual(JSON.parse(serialized), JSON.parse(JSON.stringify(body)));
 
@@ -40,8 +37,6 @@ describe("the book replies through their response schemas", () => {
       collection: "owned",
     });
     const bare = create({ title: "Untitled" });
-    // The schema's key order is what goes out (`tags` before the cover's facts and the times), so the
-    // comparison is of the JSON, not of the bytes.
     expect(sameJson(serialize(bookSchema, full), full)).toBe(true);
     expect(sameJson(serialize(bookSchema, bare), bare)).toBe(true);
     expect(sameJson(serialize(bookListSchema, { books: store.list() }), { books: store.list() })).toBe(true);

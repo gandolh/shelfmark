@@ -11,7 +11,6 @@ import { surname, titleKey } from "./keys.js";
 import { createCatalog, matchPick, readWorks } from "./openlibrary.js";
 import { cachedWorkKey, createRecommendationStore } from "./store.js";
 
-// The two answers are shaped from Open Library's documented /search.json fields (not recorded from the live service).
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), "utf8"));
 
@@ -149,7 +148,6 @@ describe("store", () => {
     expect(store.dismiss("OL4W")).toBe(true);
     expect(store.dismiss("OL4W")).toBe(false);
     expect(store.list(30).map((r) => r.key)).toEqual(["OL3W"]);
-    // The join the brief asks for: no listed row shares an ISBN or title with a book.
     const clash = db
       .prepare(
         `SELECT r.key FROM recommendations r JOIN books b ON b.isbn13 = r.isbn13 OR lower(b.title) = lower(r.title)`,

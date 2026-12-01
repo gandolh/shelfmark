@@ -9,8 +9,6 @@
 let audio: AudioContext | null = null;
 let armed = false;
 
-// Events that count as user activation: `pointerdown` from a finger does not,
-// `pointerup` and `touchend` do.
 const GESTURES = ["pointerup", "touchend", "keydown"] as const;
 
 function hasUserActivation(): boolean {
@@ -29,11 +27,6 @@ function unlock(): void {
   }
 }
 
-/**
- * Listen for the first gesture anywhere on the page. Idempotent; call it as
- * early as possible (app start), since the tap that opened the scanner has
- * already happened by the time the scanner mounts.
- */
 export function armFeedback(): void {
   if (armed || typeof window === "undefined") return;
   armed = true;
@@ -42,13 +35,10 @@ export function armFeedback(): void {
   }
 }
 
-/** A short high beep. Silent until a gesture has unlocked audio. */
 export function beep(): void {
-  // Chrome allows a new context once the page has had any gesture.
   if (audio === null && hasUserActivation()) unlock();
   if (audio === null) return;
   if (audio.state !== "running") {
-    // A beep queued on a suspended context would play late, in a burst; drop it.
     void audio.resume().catch(() => {});
     return;
   }
@@ -57,7 +47,6 @@ export function beep(): void {
   const level = audio.createGain();
   tone.type = "sine";
   tone.frequency.value = 1320;
-  // A 5 ms attack and a fast decay: no click at either end.
   level.gain.setValueAtTime(0.0001, start);
   level.gain.exponentialRampToValueAtTime(0.25, start + 0.005);
   level.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
@@ -68,12 +57,10 @@ export function beep(): void {
 
 /** A short buzz where the browser has `navigator.vibrate` (Android; not iOS). */
 export function vibrate(): void {
-  // Chrome refuses, with a console warning, before the first gesture.
   if (typeof navigator.vibrate !== "function" || !hasUserActivation()) return;
   navigator.vibrate(60);
 }
 
-/** What a read code sounds and feels like. */
 export function signalScan(): void {
   beep();
   vibrate();

@@ -1,12 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The stylesheet the app ships. (A `?raw` import is empty: Vitest leaves CSS unprocessed.)
 const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
 
 type Theme = "light" | "dark";
 
-/** `--color-ink: light-dark(#1b1b1d, #ececee);` → the colour for one theme. A plain alias (`var(--color-x)`) follows. */
 function colour(name: string, theme: Theme): string {
   const line = new RegExp(`--color-${name}:\\s*([^;]+);`).exec(css)?.[1] ?? "";
   const pair = /light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/i.exec(line);
@@ -30,7 +28,6 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// [text or icon, ground]: 4.5:1 for text.
 const TEXT: readonly (readonly [string, string])[] = [
   ["ink", "ground"],
   ["ink", "surface"],
@@ -60,7 +57,6 @@ const TEXT: readonly (readonly [string, string])[] = [
   ["camera-ink", "camera"],
 ];
 
-// UI parts (a control's edge, a ring): 3:1.
 const PARTS: readonly (readonly [string, string])[] = [
   ["muted", "surface"],
   ["accent", "surface"],

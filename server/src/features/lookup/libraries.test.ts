@@ -10,7 +10,7 @@ describe("createLibrarySource", () => {
     const response = await source.fetch("9789735761868");
     expect(libraries.calls[0]?.isbns).toEqual(["9789735761868", "9735761866"]);
     expect(response).toMatchObject({ hits: 1, records: [expect.stringMatching(/^[A-Za-z0-9+/]+=*$/)] });
-    expect(JSON.parse(JSON.stringify(response))).toEqual(response); // what the cache stores
+    expect(JSON.parse(JSON.stringify(response))).toEqual(response);
     expect(source.read("9789735761868", response)).toMatchObject({ title: "Un an în Provence", pages: 251 });
   });
 

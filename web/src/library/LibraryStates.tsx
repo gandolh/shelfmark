@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
 import type { ViewMode } from "./prefs";
 
-/**
- * What the Library shows when it has no rows to show: the books on their
- * way (a still skeleton of the view, after a beat so a fast load never
- * flickers), and a short message with the one way forward.
- */
-
 export function LibrarySkeleton({ mode }: { mode: ViewMode }) {
   if (mode === "covers") {
     return (

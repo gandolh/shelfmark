@@ -64,7 +64,6 @@ describe("diffDraft", () => {
     expect(diffDraft(bare, draft({ publisher: "Polirom" })).map((r) => [r.field, r.current])).toEqual([
       ["publisher", ""],
     ]);
-    // The draft says nothing about the publisher: the stored one stays.
     expect(diffDraft(stored, draft({ publisher: null, authors: [], pages: null }))).toEqual([]);
   });
 });

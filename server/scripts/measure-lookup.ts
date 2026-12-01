@@ -1,24 +1,3 @@
-/**
- * How often each metadata source finds a book: per ISBN list, per source,
- * how many ISBNs it found, how many came with a cover and with a page count
- * (the tables in corpus/wiki/metadata-lookup.md).
- *
- *     npx tsx server/scripts/measure-lookup.ts [--google] samples/ro-2019.txt samples/ro-2026.txt
- *
- * Each file holds ISBNs, one per line, in any spelling `parseIsbn` accepts;
- * blank lines and lines starting with `#` are skipped, anything else that
- * isn't an ISBN is counted and reported. Every source is asked about every
- * ISBN (not only when Open Library misses), through the app's own clients and
- * queues, with no cache, so the numbers are each source's own. The library
- * catalogs keep their 5-10 s pause, so 40 ISBNs take about five minutes.
- * Google Books is asked only with `--google`, since the owner wants the key
- * spared, and only if `GOOGLE_BOOKS_API_KEY` is set (the repo's `.env` is
- * read). Prints Markdown.
- *
- * Never point it at the national library's catalog: its CIP search sits
- * behind a CAPTCHA, and the app does not work around it. ISBN lists from its
- * published CIP bibliography PDFs are fine.
- */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { parseIsbn, type LookupSource } from "@shelfmark/shared";
@@ -91,7 +70,6 @@ for (const file of files) {
 
   for (const [i, isbn13] of isbns.entries()) {
     process.stderr.write(`\r${basename(file)}: ${i + 1}/${n}`);
-    // The sources at once: each has its own queue, so no server sees two requests at a time.
     const drafts = await Promise.all(
       asked.map(async (source): Promise<SourceDraft | null> => {
         const tally = tallies.get(source.source) ?? empty();
@@ -106,7 +84,6 @@ for (const file of files) {
       }),
     );
     const found = drafts.filter((draft) => draft !== null);
-    // "Any": found by at least one; a cover or pages from at least one.
     if (found.length > 0) any.found++;
     if (found.some((draft) => draft.coverCandidates.length > 0)) any.cover++;
     if (found.some((draft) => draft.pages !== null)) any.pages++;

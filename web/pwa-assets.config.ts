@@ -1,10 +1,5 @@
 import { defineConfig, minimal2023Preset } from "@vite-pwa/assets-generator/config";
 
-/**
- * `npm run icons -w @shelfmark/web` redraws public/icons/ from public/icon.svg;
- * the PNGs are committed. The SVG carries its own ground and keeps its mark
- * inside the maskable safe zone, so no padding or background is added here.
- */
 export default defineConfig({
   headLinkOptions: { preset: "2023" },
   preset: {

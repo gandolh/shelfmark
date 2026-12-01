@@ -1,15 +1,7 @@
-/*
- * Shelfmark's one stylesheet (base-ui rule 5): the layer order, Tailwind, the
- * tokens as `@theme`, and the page's own defaults. The tokens are DESIGN.md's
- * names, in Tailwind's namespaces (`bg-ground`, `text-ink-2`, `text-body`,
- * `rounded-control`, `h-control`). Each colour is light-dark(light, dark); the theme switch sets `color-scheme`.
- */
-
 @layer theme, base, components, utilities;
 
 @import "tailwindcss";
 
-/* dark: follows the theme switch, never the system alone: Dark always, System only while the system is dark. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
     @slot;
@@ -21,7 +13,6 @@
   }
 }
 
-/* Only Shelfmark's own scales exist: no Tailwind palette, text scale, radii or shadows. */
 @theme {
   --color-*: initial;
   --font-*: initial;
@@ -37,101 +28,92 @@
   --animate-*: initial;
 }
 
-/*
- * The tokens. Static, so every one is in the page whether or not a utility
- * reads it. The values are DESIGN.md's front matter, value for value.
- */
 @theme static {
-  /* Colour: warm neutrals and one teal accent */
-  --color-ground: light-dark(#eceef1, #111316); /* the page, the top bar, the tab bar */
-  --color-surface: light-dark(#ffffff, #1d2024); /* the islands: header card, table box, fact cards, draft, menus */
-  --color-control: light-dark(#e4e7ea, #2c2e31); /* secondary buttons, segmented tracks, chips */
-  --color-control-hover: light-dark(#dadde0, #36383b); /* was a color-mix */
-  --color-control-raised: light-dark(#ffffff, #45474b); /* NEW: the current segment, a raised tile on its track */
-  --color-field: light-dark(#e7eaed, #16171a); /* inputs and the search field */
-  --color-row-hover: light-dark(#f0f3f6, #27292c); /* NEW: a table row under the pointer, inside the table box */
-  --color-hairline: light-dark(#d5d9df, #34383e); /* the board's rule: dividers, the bars' edges */
-  --color-divider: light-dark(#d5d9df, #34383e); /* the same rule; table row dividers */
-  --color-outline: light-dark(#797b7f, #7e8184); /* NEW: fields, checkboxes, the new-shelf chip */
+  --color-ground: light-dark(#eceef1, #111316);
+  --color-surface: light-dark(#ffffff, #1d2024);
+  --color-control: light-dark(#e4e7ea, #2c2e31);
+  --color-control-hover: light-dark(#dadde0, #36383b);
+  --color-control-raised: light-dark(#ffffff, #45474b);
+  --color-field: light-dark(#e7eaed, #16171a);
+  --color-row-hover: light-dark(#f0f3f6, #27292c);
+  --color-hairline: light-dark(#d5d9df, #34383e);
+  --color-divider: light-dark(#d5d9df, #34383e);
+  --color-outline: light-dark(#797b7f, #7e8184);
   --color-ink: light-dark(#1d1c18, #ebe9e5);
-  --color-ink-2: light-dark(#44423e, #c9c7c2); /* secondary text, table cells */
-  --color-muted: light-dark(#63605b, #a7a49f); /* captions, counts, column heads, hints */
-  --color-accent: light-dark(#0a6b84, #79c5d8); /* the one colour that means press this */
-  --color-accent-press: light-dark(#005368, #a0dcec); /* the board's accent-hover */
-  --color-on-accent: light-dark(#fefdfb, #0b181d); /* was var(--color-surface); dark now differs */
-  --color-accent-tint: light-dark(#d8eef6, #173b46); /* the current selection, a chip, a selected row */
-  --color-accent-tint-soft: light-dark(#edf5f8, #172a31); /* unused: kept until nothing reads it */
-  --color-on-accent-tint: light-dark(#004b5f, #b2e5f2); /* text on the wash */
-  --color-cover-edge: light-dark(#1d1c18, #4b4e51); /* a cover's dark edge */
+  --color-ink-2: light-dark(#44423e, #c9c7c2);
+  --color-muted: light-dark(#63605b, #a7a49f);
+  --color-accent: light-dark(#0a6b84, #79c5d8);
+  --color-accent-press: light-dark(#005368, #a0dcec);
+  --color-on-accent: light-dark(#fefdfb, #0b181d);
+  --color-accent-tint: light-dark(#d8eef6, #173b46);
+  --color-accent-tint-soft: light-dark(#edf5f8, #172a31);
+  --color-on-accent-tint: light-dark(#004b5f, #b2e5f2);
+  --color-cover-edge: light-dark(#1d1c18, #4b4e51);
 
-  /* Derived: mixes and aliases of the above, never a new hue */
   --color-bar: color-mix(in srgb, var(--color-surface) 40%, var(--color-ground));
   --color-control-press: color-mix(in srgb, var(--color-control) 84%, var(--color-ink));
   --color-segment-hover: color-mix(in srgb, var(--color-control-raised) 45%, var(--color-control));
   --color-accent-tint-hover: color-mix(in srgb, var(--color-accent) 16%, var(--color-accent-tint));
   --color-field-placeholder: var(--color-muted);
-  --color-focus-ring: var(--color-accent); /* the board's focus equals the accent in both themes */
+  --color-focus-ring: var(--color-accent);
   --color-selection: var(--color-accent-tint);
   --color-scrollbar-thumb: color-mix(in srgb, var(--color-muted) 40%, var(--color-ground));
   --color-scrim: light-dark(color-mix(in srgb, var(--color-ink) 32%, transparent), rgb(0 0 0 / 0.6));
   --color-camera: #1b1b1d;
   --color-camera-ink: #ffffff;
 
-  /* The eight no-cover tints, each with its text (components/cover.test.ts reads these lines); dark calmed a step */
-  --color-cover-1-bg: light-dark(#7b2d35, #7f3439); /* oxblood */
+  --color-cover-1-bg: light-dark(#7b2d35, #7f3439);
   --color-cover-1-ink: light-dark(#f7eee6, #fbf1ea);
-  --color-cover-2-bg: light-dark(#d4a23a, #836329); /* ochre */
+  --color-cover-2-bg: light-dark(#d4a23a, #836329);
   --color-cover-2-ink: light-dark(#2a1f10, #fff4dc);
-  --color-cover-3-bg: light-dark(#33503e, #395844); /* forest */
+  --color-cover-3-bg: light-dark(#33503e, #395844);
   --color-cover-3-ink: light-dark(#eef0e2, #f1f4e6);
-  --color-cover-4-bg: light-dark(#2c3e57, #384e6b); /* slate */
+  --color-cover-4-bg: light-dark(#2c3e57, #384e6b);
   --color-cover-4-ink: light-dark(#eaeff5, #eef3f9);
-  --color-cover-5-bg: light-dark(#5c3f78, #5e457a); /* plum */
+  --color-cover-5-bg: light-dark(#5c3f78, #5e457a);
   --color-cover-5-ink: light-dark(#f2ecf7, #f6f0fa);
-  --color-cover-6-bg: light-dark(#dccdb0, #564c3b); /* sand */
+  --color-cover-6-bg: light-dark(#dccdb0, #564c3b);
   --color-cover-6-ink: light-dark(#3a2e22, #f0e6d2);
-  --color-cover-7-bg: light-dark(#b9c3a5, #49543d); /* sage */
+  --color-cover-7-bg: light-dark(#b9c3a5, #49543d);
   --color-cover-7-ink: light-dark(#26301f, #e9eedf);
-  --color-cover-8-bg: light-dark(#2e2e30, #323335); /* charcoal, gold letters */
+  --color-cover-8-bg: light-dark(#2e2e30, #323335);
   --color-cover-8-ink: light-dark(#e8c66c, #efd27a);
 
-  /* Type: Literata for what a book says (titles, heads, the wordmark), Public Sans for the rest. Sizes: 12 14 16 20 32 */
   --font-sans: "Public Sans Variable", "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-book: "Literata Variable", Literata, Georgia, "Times New Roman", serif; /* NEW */
+  --font-book: "Literata Variable", Literata, Georgia, "Times New Roman", serif;
 
-  --text-title: 32px; /* page title, Literata 600, 32/40 */
-  --text-title-phone: 28px; /* 28/36 */
-  --text-wordmark: 20px; /* "Shelfmark" in the top bar, Literata 600 (was 17) */
-  --text-heading: 20px; /* NEW: section heads, a draft's title, Literata 600, 20/28 */
-  --text-row-title: 16px; /* a book's title wherever it is listed, Literata 600, 16/22 */
-  --text-action-large: 16px; /* a sheet's primary action, 600 */
+  --text-title: 32px;
+  --text-title-phone: 28px;
+  --text-wordmark: 20px;
+  --text-heading: 20px;
+  --text-row-title: 16px;
+  --text-action-large: 16px;
   --text-input-phone: 16px;
-  --text-body: 16px; /* Public Sans 400, 16/24 (was 15) */
-  --text-meta: 14px; /* table cells, controls, 14/20; figures tabular */
-  --text-small: 14px; /* the board has one 14; small segmented controls, grid titles */
-  --text-label: 12px; /* column heads, legends, tab labels, 600, 12/16, sentence case */
-  --text-tab: 12px; /* was 11 */
+  --text-body: 16px;
+  --text-meta: 14px;
+  --text-small: 14px;
+  --text-label: 12px;
+  --text-tab: 12px;
 
   --font-weight-regular: 400;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  --tracking-title: 0; /* the board's titles are untracked; was -0.02em */
+  --tracking-title: 0;
   --tracking-wordmark: 0;
 
-  --leading-body: 1.5; /* 24/16, was 1.45 */
+  --leading-body: 1.5;
   --leading-phone: 1.5;
   --leading-tight: 1.25;
-  --leading-title: 1.25; /* NEW: 40/32 */
-  --leading-heading: 1.4; /* NEW: 28/20 */
-  --leading-row-title: 1.375; /* NEW: 22/16 */
-  --leading-meta: 1.43; /* NEW: 20/14 */
-  --leading-label: 1.33; /* NEW: 16/12 */
+  --leading-title: 1.25;
+  --leading-heading: 1.4;
+  --leading-row-title: 1.375;
+  --leading-meta: 1.43;
+  --leading-label: 1.33;
 
-  /* Radii: cover 3, control 8, panel 16, full 999 */
   --radius-cover: 3px;
   --radius-control: 8px;
-  --radius-container: 16px; /* the board's panel: the table box, the island cards */
+  --radius-container: 16px;
   --radius-pill: 999px;
   --radius-segment: 6px;
   --radius-menu-item: 7px;
@@ -140,35 +122,29 @@
   --radius-menu: 12px;
   --radius-sheet: 20px;
 
-  /* Elevation: the cover, and what floats; light shadows, dark a lighter card with a hairline and an edged cover */
   --shadow-cover:
     0 6px 14px light-dark(rgb(17 19 22 / 0.2), transparent), 0 1px 2px light-dark(rgb(17 19 22 / 0.18), transparent),
     0 0 0 1px light-dark(transparent, var(--color-cover-edge));
-  --shadow-float:
-    0 12px 32px light-dark(rgb(17 19 22 / 0.16), transparent), 0 0 0 1px var(--color-hairline); /* menus and the scan sheet */
+  --shadow-float: 0 12px 32px light-dark(rgb(17 19 22 / 0.16), transparent), 0 0 0 1px var(--color-hairline);
 
-  /* Sizes: every width, height and gap in the app is a pixel value */
   --spacing: 4px;
-  --spacing-touch: 44px; /* the smallest target on a phone */
-  --spacing-control: 36px; /* buttons and the search field on the desktop */
-  --spacing-control-large: 48px; /* a sheet's primary action */
+  --spacing-touch: 44px;
+  --spacing-control: 36px;
+  --spacing-control-large: 48px;
   --spacing-segment: 32px;
   --spacing-segment-small: 30px;
-  --spacing-topbar: 64px; /* the bar, hairline included: sticky things sit under it */
-  --spacing-tabbar: 76px; /* 66 of targets + 10 at the bottom, before the safe area */
+  --spacing-topbar: 64px;
+  --spacing-tabbar: 76px;
   --spacing-gutter-desktop: 40px;
   --spacing-gutter-phone: 16px;
   --container-page: 1180px;
 
-  /* Motion: state changes only, short, ease-out */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Layers */
   --z-index-bar: 10;
   --z-index-float: 100;
 }
 
-/* Enter animations (state changes only, short, ease-out). There are no exit animations. */
 @theme {
   --animate-sheet-in: sheet-in var(--duration-sheet) var(--ease-out);
   --animate-dialog-in: dialog-in var(--duration) var(--ease-out);
@@ -220,22 +196,13 @@
   }
 }
 
-/* Variables no utility namespace owns. */
 :root {
   --duration-fast: 120ms;
   --duration: 180ms;
   --duration-sheet: 240ms;
 }
 
-/*
- * The page itself and the parts of the browser nobody draws: Tailwind's
- * preflight is the reset, and this puts back what the app relied on beyond
- * it: the app's type on body, selection, the caret, one focus ring, accent
- * links, tabular numerals and thin scrollbars.
- */
 @layer base {
-  /* Light on a first visit; the switch sets data-theme on <html> (theme/theme.ts). light-dark() picks the value
-     by this declaration, which lightningcss rewrites in this one stylesheet, so it stays here. */
   :root {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
@@ -252,7 +219,6 @@
     color-scheme: light dark;
   }
 
-  /* The app's 16 px lives on body; html keeps the reader's own size. */
   body {
     min-height: 100dvh;
     background: var(--color-ground);
@@ -274,7 +240,6 @@
     text-wrap: pretty;
   }
 
-  /* Preflight leaves the cursor alone; a button is a pointer unless it is off. */
   button {
     cursor: pointer;
   }
@@ -288,7 +253,6 @@
     caret-color: var(--color-accent);
   }
 
-  /* Preflight fades the placeholder to half the text colour; the app's is a token. */
   ::placeholder {
     color: var(--color-field-placeholder);
     opacity: 1;
@@ -299,7 +263,6 @@
     color: var(--color-ink);
   }
 
-  /* One focus ring everywhere, in the accent, only for the keyboard. */
   :focus {
     outline: none;
   }
@@ -309,7 +272,6 @@
     outline-offset: 2px;
   }
 
-  /* Preflight makes a link its parent's colour with no underline; the app's are accent and underlined. */
   a {
     color: var(--color-accent);
     text-decoration-line: underline;
@@ -321,7 +283,6 @@
     color: var(--color-accent-press);
   }
 
-  /* A checkbox is drawn, so its edge passes 3:1 in both themes (native ones follow the platform). */
   input[type="checkbox"] {
     display: inline-grid;
     flex: none;
@@ -363,7 +324,6 @@
     opacity: 0.55;
   }
 
-  /* Years, counts, ISBNs and prices line up in columns. */
   time {
     font-variant-numeric: tabular-nums;
   }
@@ -385,7 +345,6 @@
     background: var(--color-scrollbar-thumb) padding-box;
   }
 
-  /* The one place !important is the point: it must beat every utility's transition and animation. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

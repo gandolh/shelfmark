@@ -4,12 +4,6 @@ import { ClearIcon, SearchIcon } from "../components/icons";
 import { LIBRARY, navigate, useRoute } from "../router";
 import { setSearchQuery, useSearchQuery } from "./search";
 
-/**
- * The Library's search box. In the top bar on the desktop (where it searches
- * from any page: typing takes you to the Library), and under the title of a
- * phone page that asks for it. `/` focuses it from anywhere but a field;
- * Escape clears it, then leaves it.
- */
 export function SearchField({
   placement,
   placeholder = "Search",

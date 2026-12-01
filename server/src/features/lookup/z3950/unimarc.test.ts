@@ -19,7 +19,7 @@ describe("readUnimarc, on the recorded records", () => {
     expect(draftOf("biblacad-piramida")).toEqual({
       title: "Piramida roșie",
       subtitle: null,
-      authors: ["Rick Riordan"], // 700 "Riordan," with ISBD's comma; 702 is the translator
+      authors: ["Rick Riordan"],
       publisher: "Editura Arthur",
       publishedYear: 2014,
       pages: 542,
@@ -32,7 +32,7 @@ describe("readUnimarc, on the recorded records", () => {
 
   it("BCU Cluj's: the volume's own title over the series, and its subjects", () => {
     expect(draftOf("bcucluj-piramida")).toMatchObject({
-      title: "Piramida roșie", // 200 $a is "Cronicile familiei Kane", $i the volume
+      title: "Piramida roșie",
       pages: 543,
       subjects: ["Literatură americană", "Roman fantastic"],
     });
@@ -40,11 +40,11 @@ describe("readUnimarc, on the recorded records", () => {
 
   it("a book catalogued under its ISBN-10: non-sorting marks and brackets", () => {
     expect(draftOf("biblacad-provence-isbn10")).toMatchObject({
-      title: "Un an în Provence", // "<<Un>> an în Provence"
+      title: "Un an în Provence",
       authors: ["Peter Mayle"],
       publisher: "RAO",
-      publishedYear: 1998, // "[1998]"
-      pages: 251, // "251 p. ; 18 cm"
+      publishedYear: 1998,
+      pages: 251,
     });
   });
 
@@ -53,7 +53,7 @@ describe("readUnimarc, on the recorded records", () => {
       title: "Ce ne facem cu atîția proști?",
       authors: ["Theodor Paleologu"],
       publisher: "Editura Trei",
-      publishedYear: 2026, // 210 $e, and 100's date is "----"
+      publishedYear: 2026,
       pages: 151,
       subjects: ["Prostie", "Atitudine (Psihologie)", "Literatură română"],
     });
@@ -81,7 +81,7 @@ describe("parseRecord", () => {
     expect(parseRecord(Buffer.from("short"))).toBeNull();
     expect(parseRecord(Buffer.from("x".repeat(40)))).toBeNull();
     const record = Buffer.from(recordsOf("biblacad-piramida")[0]!);
-    record.write("ZZZZZ", 12, "latin1"); // base address of data
+    record.write("ZZZZZ", 12, "latin1");
     expect(parseRecord(record)).toBeNull();
   });
 });

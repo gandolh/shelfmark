@@ -20,55 +20,27 @@ import type { Layout } from "./prefs";
 import { rememberScroll } from "./scroll";
 import { isSelected, type Selection } from "./selection";
 
-/**
- * The Covers view (the `Covers-Library` mock-up): a grid of covers, each
- * with a two-line title and the author, three across on a phone and as
- * many as fit on a desktop. It shows one page of the list (`rows`); the
- * pager under it turns the page (LibraryPage). Rows of covers are virtual,
- * so a page of 200 scrolls as lightly as thirty. Tab reaches one cover;
- * arrows move around the page's grid and stop at its first and last cover,
- * never turning the page; Enter opens the book.
- *
- * Selecting: a long press on a cover selects it, as a phone's
- * photo grid does (a finger or a pen anywhere; the mouse too on a phone's
- * layout). While books are selected (`selecting`, the bulk bar is up) each
- * cover is a toggle with a mark in its corner: a tap, Enter or Space ticks
- * or unticks it, and nothing opens until the bar's Clear. The ticks are the
- * page's, as in the table; LibraryPage keeps them and offers the rest of
- * the page, then every page, in the line above the grid.
- */
-
-/** How long a press lasts before it selects, and how far the finger may wander meanwhile. */
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 
 const PHONE_COLUMNS = 3;
-const DESKTOP_MIN_WIDTH = 132; // a cover's narrowest on the desktop
+const DESKTOP_MIN_WIDTH = 132;
 const DESKTOP_GAP = 24;
 const PHONE_GAP = 14;
 const ROW_GAP = { desktop: 28, phone: 18 };
-// Under the cover: the gap, two lines of title and one of author.
 const CAPTION = { desktop: 8 + 2 * 17.5 + 2 + 18, phone: 8 + 2 * 16.25 + 2 + 16.8 };
 
 export interface CoversGridProps {
-  /** The page's rows: what the grid renders. */
   rows: readonly Book[];
-  /** How many books come before this page, and how many the whole list holds: each cover's position in it. */
   pageStart: number;
   total: number;
   layout: Layout;
-  /** Books are selected: a cover ticks instead of opening. */
   selecting: boolean;
-  /** The ticked books (LibraryPage keeps them, with what they cover). */
   selection: Selection;
-  /** A long press: tick this book. */
   onPress: (book: Book) => void;
-  /** A tap while selecting: tick or untick this book. */
   onToggle: (book: Book) => void;
 }
 
-// A cover cell: a link, or a button while books are selected. A long press selects: no link callout, no text
-// selection. The cover (its first child) lifts under a pointer that hovers, and is ringed in the accent once ticked.
 const COVER = [
   "relative flex w-full min-w-0 flex-col rounded-cover text-start text-ink no-underline select-none [-webkit-touch-callout:none] hover:text-ink focus-visible:outline-offset-4",
   "[&>:first-child]:mb-2 [&>:first-child]:transition-[transform] [&>:first-child]:duration-(--duration) [&>:first-child]:ease-out",
@@ -119,15 +91,11 @@ export function CoversGrid({
     initialOffset: () => window.scrollY,
   });
 
-  // Measured rows keep their old heights when the width changes; start over.
   useLayoutEffect(() => {
     virtualizer.measure();
   }, [virtualizer, rowHeight, columns]);
 
-  // --- Keyboard: one cover in the Tab order, arrows around the grid -----------------
-
   const [active, setActive] = useState(0);
-  // The cover an arrow moved to, for the page's rows it was pressed on: a turned page drops it.
   const pendingFocus = useRef<{ index: number; rows: readonly Book[] } | null>(null);
   const items = virtualizer.getVirtualItems();
   const firstShown = (items[0]?.index ?? 0) * columns;
@@ -166,17 +134,13 @@ export function CoversGrid({
     if (target === undefined) return;
     event.preventDefault();
     const next = Math.max(0, Math.min(rows.length - 1, target));
-    // At the page's first or last cover the arrow stops; it never turns the page.
     if (next === index) return;
     setActive(next);
     pendingFocus.current = { index: next, rows };
     virtualizer.scrollToIndex(Math.floor(next / columns), { align: "auto" });
   };
 
-  // --- A long press selects ------------------------------------------------------------
-
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
-  // The click that ends a long press must not open the book (or untick it).
   const pressed = useRef(false);
   const lastPointer = useRef<string>("mouse");
 
@@ -256,7 +220,7 @@ export function CoversGrid({
                 tabIndex: index === tabbable ? 0 : -1,
                 onFocus: () => setActive(index),
                 onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-                  pressed.current = false; // a key's click is never a long press's
+                  pressed.current = false;
                   onKeyDown(event, index);
                 },
                 onPointerDown: (event: PointerEvent<HTMLElement>) => onPointerDown(event, book),
@@ -272,7 +236,6 @@ export function CoversGrid({
                   <CoverImage book={book} />
                   {selecting && (
                     <span
-                      // An open ring, or the accent disc with a white check once ticked.
                       className={cn(
                         "absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-pill text-on-accent",
                         selected ? "bg-accent" : "bg-surface/88 shadow-[inset_0_0_0_1.5px_var(--color-ink-2)]",

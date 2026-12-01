@@ -12,47 +12,21 @@ import {
 import type { Db } from "../../db/open.js";
 import { createReadingStore, OWN_READING, saysSomething, settleReading } from "./readings.js";
 
-/**
- * The books store: the only module that runs SQL on `books`, `tags` and
- * `book_tags` (it reads `covers` only to say whether a book has one, and
- * since when; the readings are `readings.ts`'s). Other
- * features read books through it.
- *
- * Inputs are already parsed with the shared schemas; the store applies the
- * defaults, the tag rules and the author-sort rule, and sets the times.
- *
- * A book is read as `reader` (an account's id) sees it: their own status and
- * rating, everyone else's in `readers` (`readings.ts`). Read as nobody (another
- * feature asking whether a book exists), every reader is in `readers`. Writing
- * a status or rating changes the reader's own only, never the book's row.
- */
 export interface BookStore {
-  /** Every book, both collections, by id. Three statements: the books, all their tags, all their readers. */
   list(reader?: string): Book[];
   get(id: number, reader?: string): Book | undefined;
-  /** A `status` or `rating` in `input` is the reader's; without a reader, one that isn't the default throws. */
   create(input: BookCreate, reader?: string): Book;
-  /** `undefined` when there is no such book. */
   patch(id: number, patch: BookPatch, reader: string): Book | undefined;
-  /** `false` when there is no such book. The cover, the tag links and the readings go with it (cascade). */
   remove(id: number): boolean;
-  /** Every copy with this ISBN-13, owned and wishlist alike, by id. */
   findByIsbn(isbn13: string, reader?: string): Book[];
-  /**
-   * One change to many books, in one transaction. `ids` are
-   * distinct. When any of them names no book, nothing changes and the answer
-   * is `{ unknown }`, those ids in order. A status change is the reader's own.
-   */
   bulk(ids: readonly number[], change: BulkChange, reader: string): { done: BookBulkResult } | { unknown: number[] };
 }
 
-/** The stored fields: everything in `Book` but the id, the tags, the cover's facts, the times and the readings. */
 type BookFields = Omit<
   Book,
   "id" | "tags" | "hasCover" | "coverUpdatedAt" | "createdAt" | "updatedAt" | "status" | "rating" | "readers"
 >;
 
-/** Each field's column. Typed against `Book`, so a field the shared schema gains fails here until it has one. */
 const COLUMNS: Record<keyof BookFields, string> = {
   isbn13: "isbn13",
   barcode: "barcode",
@@ -83,7 +57,6 @@ const COLUMNS: Record<keyof BookFields, string> = {
 
 const FIELDS = Object.keys(COLUMNS) as (keyof BookFields)[];
 
-/** What a field is when a create leaves it out, and what a patch's `null` turns it back into. */
 const DEFAULTS: Omit<BookFields, "title"> = {
   isbn13: null,
   barcode: null,
@@ -111,7 +84,6 @@ const DEFAULTS: Omit<BookFields, "title"> = {
   metadataSource: "manual",
 };
 
-/** A `books` row as the select below returns it: camelCase aliases, JSON and 0/1 still raw. */
 type BookRow = Omit<Book, "authors" | "subjects" | "signed" | "hasCover" | "tags" | "readers"> & {
   authors: string;
   subjects: string;
@@ -124,14 +96,12 @@ interface TagRow {
   name: string;
 }
 
-/** The reader's own status and rating come with the book; `@reader` is `null` to read as nobody. */
 const SELECT_BOOKS = `
   SELECT b.id AS id, ${FIELDS.map((key) => `b.${COLUMNS[key]} AS ${key}`).join(", ")}, ${OWN_READING.columns},
          b.created_at AS createdAt, b.updated_at AS updatedAt,
          c.book_id IS NOT NULL AS hasCover, c.updated_at AS coverUpdatedAt
   FROM books b LEFT JOIN covers c ON c.book_id = b.id ${OWN_READING.join}`;
 
-// book_tags.rowid is insertion order, which keeps a book's tags in the order they were given.
 const SELECT_TAGS = `
   SELECT bt.book_id AS bookId, t.name AS name
   FROM book_tags bt JOIN tags t ON t.id = bt.tag_id`;
@@ -152,7 +122,6 @@ function fieldsOf(book: Book): BookFields {
   return Object.fromEntries(FIELDS.map((key) => [key, book[key]])) as BookFields;
 }
 
-/** The named parameters for the insert and the update: JSON for lists, 0/1 for `signed`. */
 function toParams(fields: BookFields): Record<string, unknown> {
   return {
     ...fields,
@@ -162,7 +131,6 @@ function toParams(fields: BookFields): Record<string, unknown> {
   };
 }
 
-/** The fields a create or patch sets, with each `null` turned into the field's default. Tags are not fields. */
 function settle(values: BookCreate | BookPatch): Partial<BookFields> {
   const out: Record<string, unknown> = {};
   for (const key of FIELDS) {
@@ -173,11 +141,6 @@ function settle(values: BookCreate | BookPatch): Partial<BookFields> {
   return out;
 }
 
-/**
- * Trimmed, de-duplicated case-insensitively (the first spelling wins), blanks
- * dropped. `key` is what tags match on; NFC so a composed and a decomposed "ș"
- * are one tag.
- */
 function normalizeTags(tags: readonly string[]): { name: string; key: string }[] {
   const seen = new Map<string, string>();
   for (const raw of tags) {
@@ -216,7 +179,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
     "DELETE FROM tags WHERE NOT EXISTS (SELECT 1 FROM book_tags WHERE tag_id = tags.id)",
   );
 
-  // A bulk change names its books as one JSON array parameter, read with json_each.
   const IDS = "SELECT value FROM json_each(@ids)";
   const knownBooks = db.prepare<[{ ids: string }], { id: number; collection: Collection }>(
     `SELECT id, collection FROM books WHERE id IN (${IDS})`,
@@ -225,7 +187,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
     `${SELECT_BOOKS} WHERE b.id IN (${IDS}) ORDER BY b.id`,
   );
   const tagsOf = db.prepare<[{ ids: string }], TagRow>(`${SELECT_TAGS} WHERE bt.book_id IN (${IDS}) ORDER BY bt.rowid`);
-  // Only the books whose value changes are written, so the others keep their updatedAt.
   const setShelves = db.prepare<[{ ids: string; shelf: string | null; at: string }]>(
     `UPDATE books SET shelf = @shelf, updated_at = @at WHERE id IN (${IDS}) AND shelf IS NOT @shelf`,
   );
@@ -238,7 +199,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
 
   const readings = createReadingStore(db);
 
-  /** The books, each with its tags and its readers (by book, `ReadingStore.readers`). */
   function assemble(rows: BookRow[], tagRows: TagRow[], readers: Map<number, Reader[]>): Book[] {
     const byBook = new Map<number, string[]>();
     for (const { bookId, name } of tagRows) {
@@ -254,19 +214,16 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
     return row && assemble([row], getTags.all(id), readings.readers(reader, [id]))[0];
   }
 
-  /** The tag's id, made if no tag has its key yet. */
   function tagId({ name, key }: { name: string; key: string }): number {
     return findTag.get(key)?.id ?? Number(insertTag.run(name, key).lastInsertRowid);
   }
 
-  /** Replaces a book's tags. An existing tag is matched case-insensitively and keeps its spelling. */
   function setTags(bookId: number, tags: readonly string[]): void {
     unlinkTags.run(bookId);
     for (const tag of normalizeTags(tags)) linkTag.run(bookId, tagId(tag));
     dropUnusedTags.run();
   }
 
-  /** `get` for a row that was just written in the same transaction. */
   function reread(id: number, reader: string | undefined): Book {
     const book = get(id, reader);
     if (!book) throw new Error(`Book ${id} vanished inside its own transaction.`);
@@ -298,8 +255,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
 
     if (bookChanges) {
       const next: BookFields = { ...fieldsOf(current), ...set };
-      // "Derived" means the stored key is what the stored authors give: no flag
-      // to keep in step. A key the owner typed differs, and survives new authors.
       const wasDerived = current.authorSort === deriveAuthorSort(current.authors);
       if (
         changes.authorSort === null ||
@@ -320,7 +275,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
     return removed;
   });
 
-  /** The books with these ids, by id: three statements, however many there are. */
   function listOf(ids: readonly number[], reader: string): Book[] {
     const param = { ids: JSON.stringify(ids) };
     return assemble(rowsOf.all({ ...param, reader }), tagsOf.all(param), readings.readers(reader, ids));
@@ -341,7 +295,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
         return { done: { books: [], deleted: [...ids].sort((a, b) => a - b), skipped: [] } };
       }
 
-      // A shelf is where an owned copy sits: a wishlist book has none to change.
       const skipped = new Set(
         change.kind === "shelf" ? known.filter((book) => book.collection !== "owned").map((book) => book.id) : [],
       );
@@ -353,7 +306,6 @@ export function createBookStore(db: Db, now: () => Date = () => new Date()): Boo
           setShelves.run({ ids: param, shelf: change.shelf, at });
           break;
         case "status":
-          // The reader's own rows only, and never the books' updatedAt: the books didn't change.
           readings.setStatuses(applied, reader, change.status, at);
           break;
         case "addTags": {

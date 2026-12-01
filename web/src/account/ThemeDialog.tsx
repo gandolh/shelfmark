@@ -4,21 +4,12 @@ import { useIsDesktop } from "../layout/viewport";
 import { setTheme, THEMES, useTheme } from "../theme/theme";
 import { dialogSwitch } from "./dialogSwitch";
 
-/**
- * The account menu's "Theme": Light, Dark or System, in a dialog on the shared
- * `Dialog` wrapper. The choice is kept on this device only (theme/theme.ts), so
- * it is a `RadioGroup`: one Tab stop, the arrows move and choose, and the page
- * changes as it does. Light is the choice on a first visit.
- */
-
 const themeDialog = dialogSwitch();
 
-/** Show the dialog (the account menu's action). Focus goes back to the account button on close. */
 export function openTheme(): void {
   themeDialog.show();
 }
 
-/** Mount once inside the auth gate (`App.tsx`). Renders nothing while closed. */
 export function ThemeDialog() {
   if (!themeDialog.useOpen()) return null;
   return <ThemePicker onClose={() => themeDialog.set(false)} />;

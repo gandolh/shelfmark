@@ -10,21 +10,15 @@ import { AlertIcon } from "./icons";
 import { ShelfPicker } from "./ShelfPicker";
 import { StatusPicker } from "./StatusPicker";
 
-// --- Field pieces ----------------------------------------------------------------
-
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
-  /** A muted "optional" beside the label. */
   optional?: boolean;
-  /** What is wrong; the field is marked invalid and the message read with it. */
   error?: string;
-  /** A line under the field while nothing is wrong. */
   hint?: ReactNode;
   ref?: Ref<HTMLInputElement>;
   className?: string;
 }
 
-/** A labelled text field in the world's look: the `field` fill, 42 px (44 on a phone), 16 px text. */
 export function TextField({ label, optional, error, hint, ref, className, ...input }: TextFieldProps) {
   const id = useId();
   const noteId = `${id}-note`;
@@ -62,7 +56,6 @@ export function TextField({ label, optional, error, hint, ref, className, ...inp
   );
 }
 
-/** A failure under a sheet's fields, beside its primary action: "Not saved: …". */
 export function FailureLine({ children }: { children: ReactNode }) {
   return (
     <p
@@ -75,42 +68,20 @@ export function FailureLine({ children }: { children: ReactNode }) {
   );
 }
 
-// --- The form ----------------------------------------------------------------------
-
 export interface ManualFormProps {
-  /** The starting values. The form keeps its own state after; give it a new `key` to start over. */
   initial: FormValues;
-  /** The shelves in use, most recent first (`shelvesInUse`). */
   shelves: readonly string[];
-  /** Called with checked fields; the photo, when one was taken, is the owner's cover. */
   onSubmit: (fields: FormFields, photo: CoverPhoto | null) => void;
-  /** "Save and scan the next one". */
   submitLabel: string;
-  /** A save is in flight: everything waits. */
   saving?: boolean;
-  /** Why the last save failed. */
   failure?: string | null;
-  /** Above the fields: the not-found notice. */
   intro?: ReactNode;
-  /** Offer "Take a photo of the front" with this prompt; `null` when a cover is coming from elsewhere. */
   coverPrompt?: ReactNode | null;
-  /** Under the primary action, apart from it: "Discard this scan". */
   secondary?: ReactNode;
-  /** Put the cursor in the title on mount (the mock-up's focused field). */
   autoFocus?: boolean;
-  /**
-   * Show the ISBN field. Off when the ISBN came from a scan or a lookup and
-   * the intro already names it: the value is kept and saved all the same.
-   */
   showIsbn?: boolean;
 }
 
-/**
- * Add by hand: title (required), subtitle, author, publisher, year, ISBN, shelf and
- * status, and a photo of the front when no cover is coming. Errors are
- * checked on submit, said under each field, and the first one takes focus.
- * The same form serves a miss, Edit details on a found book, and By hand.
- */
 export function ManualForm({
   initial,
   shelves,
@@ -127,7 +98,6 @@ export function ManualForm({
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [photo, setPhoto] = useState<CoverPhoto | null>(null);
-  /** What "Read the CIP block" put in each field; a field stands out while it still holds that. */
   const [filled, setFilled] = useState<CipValues>({});
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
@@ -160,7 +130,6 @@ export function ManualForm({
     };
   };
 
-  // The read fills only empty fields (cip.ts); a hidden ISBN came from the scan and stays.
   const fillFromBlock = (fields: CipFields): FormField[] => {
     const { isbn, ...rest } = cipValues(fields);
     const read = showIsbn && isbn !== undefined ? { ...rest, isbn } : rest;

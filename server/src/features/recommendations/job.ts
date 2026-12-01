@@ -5,19 +5,9 @@ import { mergeEditions, withoutKnown } from "./dedup.js";
 import { titleKey } from "./keys.js";
 import type { RecommendationStore, StoredRecommendation } from "./store.js";
 
-/**
- * The import's check (brief 04, step 2): each pick Claude named is looked up
- * in Open Library, by ISBN when it gave one, else by title and author. A pick
- * not found is listed as "not found" and never shown; the found ones go through
- * the dedup, and what is left is stored. One pick at a time (the catalog's
- * queue paces the requests), progress kept for the page to poll.
- */
-
 export interface ImportJobRunner {
-  /** Starts a check. Throws while another is running: one at a time. */
   start(picks: RecommendationImport): void;
   state(): ImportJob;
-  /** Resolves when the running check ends. For tests. */
   settled(): Promise<void>;
 }
 
@@ -29,7 +19,6 @@ export class ImportBusy extends Error {
   }
 }
 
-/** The pick's work from Open Library, or `null`. Two requests at most: the ISBN, then the title. */
 async function resolve(catalog: Catalog, pick: RecommendationImport[number]): Promise<CatalogWork | null> {
   if (pick.isbn13) {
     const [first] = await catalog.byIsbn(pick.isbn13);
@@ -49,7 +38,6 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
       try {
         work = await resolve(catalog, pick);
       } catch {
-        // Open Library did not answer for this pick: it is not shown, and the owner can import it again.
         work = null;
       }
       if (work === null) {

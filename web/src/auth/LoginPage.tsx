@@ -8,21 +8,13 @@ import { loginMessage, sessionReasonMessage, wardSignInMessage } from "./message
 import { wardReturnTo } from "./session";
 
 export interface LoginViewProps {
-  /** The server has Ward configured: "Sign in with Ward" shows only then. */
   wardEnabled: boolean;
-  /** Why the last session ended (`ward_unavailable`, `ward_session_ended`), when the server said. */
   reason?: string;
-  /** A password sign-in is on its way. */
   pending?: boolean;
-  /** The last password sign-in failed. */
   error?: AuthError | null;
-  /** On its way to Ward. */
   wardPending?: boolean;
-  /** "Sign in with Ward" failed: from the button, or from Ward sending the browser back. */
   wardError?: AuthError | null;
-  /** Focus the username field when the page opens (the desktop: a phone would raise its keyboard over the page). */
   autoFocus?: boolean;
-  /** Resolves true when signed in. On false the password is cleared and focused for another try. */
   onLogin?: (username: string, password: string) => Promise<boolean>;
   onWard?: () => void;
   onDismissWard?: () => void;
@@ -30,12 +22,6 @@ export interface LoginViewProps {
 
 type Missing = "username" | "password" | null;
 
-/**
- * The login page without the hooks, so a test can render it: the wordmark,
- * username, password, the "Sign in" pill and, when the server has Ward,
- * "Sign in with Ward" under it. No register link: the one user comes from
- * the seed (`npm run seed`).
- */
 export function LoginView({
   wardEnabled,
   reason,
@@ -174,7 +160,6 @@ export function LoginView({
   );
 }
 
-/** The auth gate's signed-out screen: `LoginView` on the vendored hooks. */
 export function LoginPage() {
   const session = useSession();
   const { login, pending, error } = useLogin();
@@ -197,7 +182,6 @@ export function LoginPage() {
       autoFocus={desktop}
       onLogin={async (username, password) => {
         const signedIn = await login(username, password);
-        // A Ward failure the page was showing is moot now; it must not follow into the app's account notice.
         if (signedIn) ward.reset();
         return signedIn;
       }}

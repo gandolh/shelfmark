@@ -7,7 +7,6 @@ import { mapError } from "./errors.js";
 
 const internal = { error: { code: "internal", message: "Something went wrong on the server." } };
 
-/** The error Fastify raises when a request fails its route schema: the provider's issues in `validation`. */
 function schemaFailure(schema: z.ZodType, value: unknown): Error {
   const validate = validatorCompiler({ schema, method: "POST", url: "/api/x", httpStatus: "" });
   const result = validate(value);
@@ -31,7 +30,6 @@ describe("mapError", () => {
       status: 400,
       body: { error: { code: "validation", message: "rating: must be 1 to 5" } },
     });
-    // A nested path reads with dots, and a root issue has no field.
     expect(
       mapError(schemaFailure(z.object({ ids: z.array(z.number()) }), { ids: [1, "x"] })).body.error.message,
     ).toMatch(/^ids\.1: /);
@@ -80,13 +78,11 @@ describe("mapError", () => {
     expect(mapped).toEqual({ status: 500, body: internal, fault: "unhandled" });
     expect(JSON.stringify(mapped)).not.toContain("SQLITE");
     expect(mapError("a string")).toEqual({ status: 500, body: internal, fault: "unhandled" });
-    // Not a reply fault: an error that only has a `method` property (the provider's own check would say it is).
     expect(mapError(Object.assign(new Error("boom"), { method: "GET", url: "/x" }))).toEqual({
       status: 500,
       body: internal,
       fault: "unhandled",
     });
-    // A 5xx a library raised is a 500 here too, not its own message.
     expect(mapError(Object.assign(new Error("secret detail"), { statusCode: 503 })).body).toEqual(internal);
   });
 });

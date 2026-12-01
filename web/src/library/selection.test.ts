@@ -46,7 +46,6 @@ const library = [
 const titles = (books: readonly { title: string }[]) => books.map((b) => b.title);
 const onShelfA1 = state({ filters: { shelf: { kind: "pick", values: ["Living room · A1"] } } });
 
-// 23 owned books, "Shelf 01" to "Shelf 23" in title order: three pages of 10, 10 and 3.
 const shelf = Array.from({ length: 23 }, (_, i) => book({ title: `Shelf ${String(i + 1).padStart(2, "0")}` }));
 const paged = state({ pageSize: 10 });
 
@@ -89,7 +88,6 @@ describe("what a bulk change reaches", () => {
   it("is the ticked books on the page, never one off it", () => {
     const page1 = deriveView(shelf, paged);
     const page2 = deriveView(shelf, { ...paged, page: 2 });
-    // Ticks left over from page 1 (however they got there) don't come along on page 2.
     const selection = withBooks(withBooks(NO_SELECTION, page1.pageRows, true), page2.pageRows.slice(0, 2), true);
     expect(titles(reachedBooks(selection, "page", page2))).toEqual(["Shelf 11", "Shelf 12"]);
     expect(titles(selectedBooks(pageTicks(selection, page2.pageRows), shelf))).toEqual(["Shelf 11", "Shelf 12"]);
@@ -140,7 +138,6 @@ describe("the selection", () => {
     setSelection(toggleAll(NO_SELECTION, view.pageRows), view.pageBasis, view.page);
     const choice = getSelection();
     expect(selectionFor(choice, view.pageBasis, 2)).toBe(choice);
-    // Back from a book: the same list, the same page.
     expect(selectionFor(choice, deriveView(shelf, { ...paged, page: 2 }).pageBasis, 2)).toBe(choice);
 
     expect(selectionFor(choice, view.pageBasis, 3)).toBeNull();

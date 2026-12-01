@@ -2,12 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { CameraReadout, CameraScanner, type CameraInfo, type ScannerHandle, type ScannerState } from "./CameraScanner";
 import { getEngine, type Engine, type ScannedCode } from "./detector";
 
-/**
- * Dev only (`/dev/scanner`): the scanner with every control, a Read button
- * (Stop while it reads), the camera readout, and a list of what each read came to. It also lists what the page fetched, so a phone without a
- * network panel can still show the .wasm came from our own origin.
- */
-
 interface Read {
   id: number;
   at: string;
@@ -22,7 +16,6 @@ interface Fetched {
 function fetched(): Fetched {
   const urls = performance.getEntriesByType("resource").map((entry) => new URL(entry.name));
   return {
-    // In dev, `…wasm?import&url` is the module that exports the URL, not the file.
     wasm: urls.filter((url) => url.pathname.endsWith(".wasm") && !url.search.includes("import")).map(String),
     foreign: urls.filter((url) => url.origin !== window.location.origin).map(String),
   };
@@ -43,7 +36,6 @@ export function ScannerDemo() {
   const [decodeMs, setDecodeMs] = useState<number | null>(null);
 
   useEffect(() => {
-    // The same cached choice the scanner uses; this only reads it.
     getEngine().then(
       (choice) => {
         setEngine(choice.engine);
@@ -143,5 +135,4 @@ export function ScannerDemo() {
   );
 }
 
-// Default too, so the dev route can be `lazy(() => import("../scanner/ScannerDemo"))`.
 export default ScannerDemo;

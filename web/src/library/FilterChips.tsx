@@ -7,22 +7,13 @@ import { clearFilters, setFilter } from "./state";
 
 export interface FilterChipsProps {
   filters: Filters;
-  /** A chip's text was pressed: open that column's filter, under the chip. */
   onEdit: (id: ColumnId, chip: HTMLElement) => void;
-  /** Where focus goes when the last chip is gone. */
   filterButton: RefObject<HTMLElement | null>;
 }
 
-/**
- * The active filters as chips under the toolbar, each with its own ×, and
- * "Clear all". Pressing a chip's words opens its filter. Nothing shows while
- * no filter is on.
- */
 export function FilterChips({ filters, onEdit, filterButton }: FilterChipsProps) {
   const active = activeFilters(filters);
   const root = useRef<HTMLDivElement>(null);
-  // After a chip goes, focus the one that took its place (or the one before);
-  // with none left, the Filter button.
   const pendingFocus = useRef<number | null>(null);
   useLayoutEffect(() => {
     const index = pendingFocus.current;

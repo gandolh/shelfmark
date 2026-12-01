@@ -1,36 +1,25 @@
 import type { Book } from "@shelfmark/shared";
 import { collectionCounts } from "../library/view";
 
-/**
- * The numbers behind the Stats screen: pure functions of the books
- * already in the browser. Owned books only; the wishlist is one count.
- */
-
-/** One row of a ranked list. `key` is what a link filters on; `""` is "none". */
 export interface Tally {
   key: string;
   count: number;
 }
 
 export interface Room {
-  /** The part of the shelf before " · ", or the whole shelf name when it has none; `""` for books with no shelf. */
   room: string;
   count: number;
-  /** The shelves inside the room, fullest first; empty for a room that is itself the shelf. */
   shelves: Tally[];
 }
 
 export interface YearSpend {
   year: string;
-  /** In minor units (bani, cents). */
   totalMinor: number;
-  /** Books that had both a price and this date. */
   books: number;
 }
 
 export interface CurrencySpend {
   currency: string;
-  /** Newest year first. */
   years: YearSpend[];
 }
 
@@ -45,11 +34,9 @@ export interface Stats {
   statuses: Tally[];
   decades: Tally[];
   spending: CurrencySpend[];
-  /** Owned books with no price or no acquired date: left out of the money lists, not guessed. */
   unpriced: number;
 }
 
-/** The key of the decade bucket for books with no year. */
 export const UNKNOWN_YEAR = "";
 
 const ROOM_SEPARATOR = " · ";
@@ -59,12 +46,10 @@ export function roomOf(shelf: string): string {
   return at === -1 ? shelf : shelf.slice(0, at);
 }
 
-/** Decade of a year: 1994 → 1990. */
 export function decadeOf(year: number): number {
   return Math.floor(year / 10) * 10;
 }
 
-/** Most books first; equal counts in the key's alphabetical order, "none" last. */
 function rank(counts: Map<string, number>): Tally[] {
   return [...counts]
     .map(([key, count]) => ({ key, count }))
@@ -91,7 +76,6 @@ export function computeStats(books: readonly Book[]): Stats {
   let unpriced = 0;
 
   for (const book of owned) {
-    // Each author of a multi-author book counts once for that book, even when listed twice.
     for (const name of new Set(book.authors.map((author) => author.trim()).filter((author) => author !== "")))
       bump(authors, name);
     bump(languages, book.language ?? "");
@@ -131,7 +115,6 @@ export function computeStats(books: readonly Book[]): Stats {
       .map(([room, inside]) => ({
         room,
         count: [...inside.values()].reduce((sum, n) => sum + n, 0),
-        // A room with one shelf named as the room itself has nothing to list inside it.
         shelves: room === "" || (inside.size === 1 && inside.has(room)) ? [] : rank(inside),
       }))
       .sort(
@@ -151,7 +134,6 @@ export function computeStats(books: readonly Book[]): Stats {
   };
 }
 
-/** The first `limit` rows and how many were left out: "and 12 more". */
 export function top<T>(rows: readonly T[], limit = 10): { shown: readonly T[]; more: number } {
   return { shown: rows.slice(0, limit), more: Math.max(0, rows.length - limit) };
 }

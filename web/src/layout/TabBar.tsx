@@ -2,11 +2,6 @@ import { AddIcon, LibraryIcon, WishlistIcon } from "../components/icons";
 import { Link } from "../components/Link";
 import { ADD_BOOK, LIBRARY, WISHLIST, type Place } from "../router";
 
-/**
- * The phone's three tabs at the bottom (the `Covers-Library` mock-up): Library,
- * Add a book and Wishlist, nothing else. 76 px tall plus the home-indicator area.
- */
-// A tab: the icon over its label; the chosen one is accent and semibold, and the icon dips a little when pressed.
 const ITEM =
   "flex flex-1 flex-col items-center justify-center gap-1 min-h-15 text-tab leading-meta font-regular text-muted no-underline transition-[color] duration-(--duration-fast) ease-out hover:text-ink-2 focus-visible:rounded-track focus-visible:outline-offset-[-6px] aria-[current]:font-semibold aria-[current]:text-accent hover:aria-[current]:font-semibold hover:aria-[current]:text-accent [&_svg]:transition-[transform] [&_svg]:duration-(--duration-fast) [&_svg]:ease-out active:[&_svg]:[transform:scale(0.92)]";
 

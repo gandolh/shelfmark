@@ -1,15 +1,3 @@
-/**
- * Records the library catalogs' Z39.50 answers as test fixtures
- * (server/src/features/lookup/z3950/fixtures/<name>.json): each fixture is the
- * target, the ISBNs asked, and every PDU the server sent, in base64, which
- * the fake server in testing/fakeLibraries.ts replays.
- *
- *     npx tsx server/scripts/record-z3950.ts [<fixture name> ...]
- *
- * With names, only those cases are recorded again.
- * It asks the real servers, one request at a time per library with the
- * lookup's own 5-10 s pause, so run it only to refresh the fixtures.
- */
 import { writeFileSync } from "node:fs";
 import { connect as netConnect } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -26,7 +14,6 @@ interface Case {
   name: string;
   library: LibrarySource;
   isbn13: string;
-  /** Override the target's record syntax, to record a diagnostic. */
   syntax?: Target["syntax"];
 }
 
@@ -39,7 +26,6 @@ const CASES: Case[] = [
   { name: "bcutimisoara-paleologu", library: "bcutimisoara", isbn13: "9786064031365" },
 ];
 
-/** Splits what a server sent into its PDUs. */
 function pdus(stream: Buffer): Buffer[] {
   const out: Buffer[] = [];
   for (let rest = stream; rest.length > 0;) {

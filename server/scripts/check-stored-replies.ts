@@ -1,15 +1,3 @@
-/**
- * Runs every stored row through the response schemas the server now sends it through, and prints the ones that
- * would answer 500 (a time that isn't ISO, a rating out of range, an ISBN that doesn't match): the library
- * and the saved views and recommendations. Read-only on your file: it works on a copy in a temporary folder.
- *
- *     npx tsx server/scripts/check-stored-replies.ts <a downloaded backup of shelfmark.db> [username]
- *
- * The username, when given, is `SHELFMARK_READINGS_TO`'s: the account the per-reader migration gives the books'
- * statuses and ratings to, so a dry run on an older backup moves them as the server will.
- *
- * It prints each failing row's id and the field and the rule that failed, never the value. Exit 0: no row fails.
- */
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

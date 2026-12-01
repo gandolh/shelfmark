@@ -18,7 +18,6 @@ afterEach(() => {
   db.close();
 });
 
-/** What `PUT` and `POST …/fetch` send: the stored cover's facts, from a real row. */
 function stored() {
   const book = createBookStore(db).create({ title: "A" });
   return createCoverStore(db).put(book.id, {

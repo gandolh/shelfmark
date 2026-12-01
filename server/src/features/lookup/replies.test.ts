@@ -12,9 +12,9 @@ import { createLookup } from "./merge.js";
 import { createOpenLibrarySource } from "./openlibrary.js";
 import { createQueue } from "./queue.js";
 
-const HOBBIT = "9780547928227"; // Open Library and Google Books: a complete draft
-const PIRAMIDA = "9786068044873"; // the library catalogs only
-const UNKNOWN = "9786063205583"; // nowhere: no draft
+const HOBBIT = "9780547928227";
+const PIRAMIDA = "9786068044873";
+const UNKNOWN = "9786063205583";
 
 let db: Db;
 
@@ -26,7 +26,6 @@ afterEach(() => {
   db.close();
 });
 
-/** What `POST /api/lookup` sends for an ISBN: the real merge over the recorded sources, nothing owned. */
 async function reply(isbn13: string): Promise<LookupResponse> {
   const fetch = fakeFetch(recordedInternet);
   const catalogs = fakeLibraries(["biblacad-piramida"]);

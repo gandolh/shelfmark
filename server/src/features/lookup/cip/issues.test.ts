@@ -4,7 +4,6 @@ import { createQueue } from "../queue.js";
 import { fakeFetch, json } from "../../../testing/fakeFetch.js";
 import { issueMonth, issuesIn, listIssues } from "./issues.js";
 
-/** Eleven entries of the real media listing, 2026-10-17: issues in every spelling, and documents that aren't. */
 const MEDIA = JSON.parse(readFileSync(new URL("./fixtures/media-page.json", import.meta.url), "utf8")) as unknown[];
 
 describe("issueMonth", () => {
@@ -26,8 +25,8 @@ describe("issueMonth", () => {
     "https://bibnat.ro/wp-content/uploads/2026/07/Info-GDPR-CIP.pdf",
     "https://bibnat.ro/wp-content/uploads/2025/05/CIP-Actualizari-site-2025.doc",
     "https://bibnat.ro/wp-content/uploads/2023/09/Declaratie-aderare-principii-SNA-2021-2025_mai-2023.pdf",
-    "https://example.com/wp-content/uploads/2026/08/CIP_februarie-2026.pdf", // not the library's site
-    "http://bibnat.ro/wp-content/uploads/2026/08/CIP_februarie-2026.pdf", // not https
+    "https://example.com/wp-content/uploads/2026/08/CIP_februarie-2026.pdf",
+    "http://bibnat.ro/wp-content/uploads/2026/08/CIP_februarie-2026.pdf",
     "https://bibnat.ro/elsewhere/CIP_februarie-2026.pdf",
     "not a url",
   ])("refuses %s", (url) => {
@@ -58,7 +57,6 @@ describe("issuesIn", () => {
         url: "https://bibnat.ro/wp-content/uploads/2025/10/CIP-martie_2025.pdf",
         uploaded: "2025-10-27T10:15:54",
       },
-      // Uploaded twice; the later one.
       {
         month: "2024-09",
         url: "https://bibnat.ro/wp-content/uploads/2025/04/CIP-septembrie_2024.pdf",

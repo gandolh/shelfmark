@@ -2,7 +2,6 @@ import { COVER_MAX_BYTES, COVER_MIME_TYPES, type CoverMime, type CoverSource } f
 import { ApiError } from "../../lib/api-error.js";
 import { USER_AGENT } from "../lookup/index.js";
 
-/** The image type the bytes start with; `null` for anything but JPEG, PNG or WebP. */
 export function sniffImage(bytes: Uint8Array): CoverMime | null {
   const starts = (offset: number, ...values: number[]) => values.every((value, i) => bytes[offset + i] === value);
   if (starts(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
@@ -11,13 +10,6 @@ export function sniffImage(bytes: Uint8Array): CoverMime | null {
   return null;
 }
 
-// The SSRF guard. A candidate URL must be https on one of the cover hosts, on
-// the default port, with no user info; so must every redirect, except that
-// Open Library's covers are served by the Internet Archive:
-// covers.openlibrary.org answers 302 to archive.org, which answers 302 to an
-// iaNNNNNN.us.archive.org node (seen 2026-10-15). Those are allowed as
-// redirect targets only. The hosts are a Map, not an object: `"constructor"
-// in {}` is true, and `constructor` is a valid hostname.
 export const COVER_HOSTS: ReadonlyMap<string, Exclude<CoverSource, "upload">> = new Map([
   ["covers.openlibrary.org", "openlibrary"],
   ["books.google.com", "googlebooks"],
@@ -29,7 +21,6 @@ export const COVER_TIMEOUT_MS = 10_000;
 
 const refused = (message: string) => new ApiError("validation", `url: ${message}`);
 
-/** The URL if the guard lets it through; a 400 `validation` otherwise. */
 export function checkCoverUrl(raw: string | URL, { redirect }: { redirect: boolean }): URL {
   if (typeof raw === "string" && !URL.canParse(raw)) throw refused("this is not a URL.");
   const url = new URL(raw);
@@ -77,7 +68,6 @@ async function readCapped(response: Response, maxBytes: number): Promise<Buffer>
 
 export interface DownloadOptions {
   fetch: typeof globalThis.fetch;
-  /** The whole download, redirects and body included. Default 10 s. */
   timeoutMs?: number;
   maxBytes?: number;
 }
@@ -88,12 +78,6 @@ export interface DownloadedCover {
   source: Exclude<CoverSource, "upload">;
 }
 
-/**
- * Download a cover candidate through the guard. A URL the guard refuses, an
- * image over 2 MB, or something that isn't a JPEG, PNG or WebP is a 400
- * `validation`; a host that fails, answers non-2xx or takes more than 10 s is
- * a 502 `upstream`.
- */
 export async function downloadCover(raw: string, options: DownloadOptions): Promise<DownloadedCover> {
   const { fetch, timeoutMs = COVER_TIMEOUT_MS, maxBytes = COVER_MAX_BYTES } = options;
   let url = checkCoverUrl(raw, { redirect: false });

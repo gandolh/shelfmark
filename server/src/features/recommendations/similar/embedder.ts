@@ -1,30 +1,18 @@
 import { fork } from "node:child_process";
 import type { EmbedReply, EmbedRequest } from "./protocol.js";
 
-/**
- * Turns texts into vectors. The real one forks `embed-child` for each call
- * and ends it with the answer; tests pass a fake. Nothing loads the model
- * until a refresh asks, so a model that can't run fails that refresh, never
- * the server's start.
- */
 export interface Embedder {
-  /** One unit vector per text, in order. `onProgress` counts the texts done. Rejects when `signal` aborts. */
   embed(texts: readonly string[], onProgress: (done: number) => void, signal: AbortSignal): Promise<Float32Array[]>;
 }
 
 export interface ModelEmbedderOptions {
-  /** Where the model's files are cached, `<dataDir>/models`: they outlive a deploy. */
   modelDir: string;
-  /** The longest one call may take, the first download included. */
   timeoutMs?: number;
 }
 
-/** Ten minutes: the first run downloads 23 MB; a refresh after that takes seconds. */
 const TIMEOUT_MS = 10 * 60 * 1000;
-/** The child's last words on stderr, kept for the error the server logs. */
 const STDERR_MAX = 4000;
 
-// The child's own file: `.ts` when the server runs from source (tsx), `.js` when built.
 const CHILD = new URL(import.meta.url.endsWith(".ts") ? "./embed-child.ts" : "./embed-child.js", import.meta.url);
 
 export function createModelEmbedder({ modelDir, timeoutMs = TIMEOUT_MS }: ModelEmbedderOptions): Embedder {

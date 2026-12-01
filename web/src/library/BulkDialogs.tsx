@@ -6,22 +6,12 @@ import { bookCount, parseTags, type Choice } from "./bulk";
 import { Dialog, DialogActions } from "../components/ui/Dialog";
 import { DialogFailure, messageOf } from "./ViewDialog";
 
-/**
- * The bulk bar's dialogs: move to a shelf, add tags, remove tags,
- * and the delete that asks first. Each is the Views dialogs' frame (a panel
- * in the middle of the window on the desktop, the floating sheet on a
- * phone). Each saves through `onSubmit`, stays open with the reason if that
- * fails, and closes once it is saved.
- */
-
 interface DialogProps {
   desktop: boolean;
-  /** Where focus goes back to on close: the bar's button. */
   returnFocus: HTMLElement | null;
   onClose: () => void;
 }
 
-/** A dialog's save: pending while it runs, its failure kept to show, closing once it is done. */
 function useSave(onClose: () => void, fallback: string) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -44,17 +34,12 @@ const NEW_SHELF = "\u0000new";
 const NO_SHELF = "\u0000none";
 
 export interface ShelfDialogProps extends DialogProps {
-  /** How many owned books are selected: the ones that move. */
   owned: number;
-  /** How many selected books are on the wishlist, and stay as they are. */
   wishlist: number;
-  /** The shelves in use (`shelfChoices`). */
   shelves: readonly Choice[];
-  /** `null` takes the books off their shelf. */
   onSubmit: (shelf: string | null) => Promise<void>;
 }
 
-/** "Move to shelf…": a shelf in use, a new one, or none. */
 export function ShelfDialog({ owned, wishlist, shelves, desktop, returnFocus, onClose, onSubmit }: ShelfDialogProps) {
   const id = useId();
   const [choice, setChoice] = useState<string | null>(null);
@@ -117,7 +102,6 @@ export function ShelfDialog({ owned, wishlist, shelves, desktop, returnFocus, on
                 data-autofocus={index === 0 ? "" : undefined}
               />
               <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{shelf.name}</span>
-              {/* Heard as "Bedroom · B1, 5 books", not "Bedroom · B1 5". */}
               <span className="ml-auto pl-2 text-small text-muted tabular-nums">
                 <span className="sr-only">, </span>
                 {shelf.count}
@@ -132,7 +116,6 @@ export function ShelfDialog({ owned, wishlist, shelves, desktop, returnFocus, on
               checked={choice === NEW_SHELF}
               onChange={() => {
                 pick(NEW_SHELF);
-                // After the re-render that shows the field.
                 requestAnimationFrame(() => input.current?.focus());
               }}
               data-autofocus={shelves.length === 0 ? "" : undefined}
@@ -189,12 +172,10 @@ export function ShelfDialog({ owned, wishlist, shelves, desktop, returnFocus, on
 
 export interface AddTagsDialogProps extends DialogProps {
   count: number;
-  /** Every tag the library uses, offered as the owner types. */
   suggestions: readonly string[];
   onSubmit: (tags: string[]) => Promise<void>;
 }
 
-/** "Add tags…": one line, tags separated by commas. */
 export function AddTagsDialog({ count, suggestions, desktop, returnFocus, onClose, onSubmit }: AddTagsDialogProps) {
   const id = useId();
   const [text, setText] = useState("");
@@ -257,12 +238,10 @@ export function AddTagsDialog({ count, suggestions, desktop, returnFocus, onClos
 
 export interface RemoveTagsDialogProps extends DialogProps {
   count: number;
-  /** The tags the selected books carry (`tagChoices`). */
   tags: readonly Choice[];
   onSubmit: (tags: string[]) => Promise<void>;
 }
 
-/** "Remove tags…": the tags the selected books carry, each with how many of them have it. */
 export function RemoveTagsDialog({ count, tags, desktop, returnFocus, onClose, onSubmit }: RemoveTagsDialogProps) {
   const id = useId();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -345,12 +324,10 @@ export function RemoveTagsDialog({ count, tags, desktop, returnFocus, onClose, o
 
 export interface DeleteBooksDialogProps extends DialogProps {
   count: number;
-  /** The owner chose "Select all": the books run past the page on show. */
   everyPage: boolean;
   onConfirm: () => Promise<void>;
 }
 
-/** "Delete…": asks first, naming the count, and says there is no undo. Focus starts on "Keep them". */
 export function DeleteBooksDialog({
   count,
   everyPage,

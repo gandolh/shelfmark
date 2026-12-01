@@ -18,20 +18,12 @@ import { useIsDesktop } from "./viewport";
 
 type PageComponent<N extends RouteName> = ComponentType<{ params: RouteParams<N> }>;
 
-/** A page loaded on its first visit, from its own chunk. */
 const lazyPage = <P,>(load: () => Promise<ComponentType<P>>) => lazy(async () => ({ default: await load() }));
 
 const AddBookPage = lazyPage(() => import("../add/AddBookPage").then((m) => m.AddBookPage));
 const AddPage = () => <AddBookPage />;
 const AddWishlistPage = () => <AddBookPage target="wishlist" />;
 
-/**
- * Each route's page, one line per route in router.ts's table (the typecheck
- * wants them all). `null` renders nothing: `/login` is the auth gate's,
- * so a signed-in visit there goes on to the Library. A dev-only
- * screen is `import.meta.env.DEV ? lazy(() => import(…)) : null`, which a
- * build drops along with its chunk.
- */
 const PAGES: { [N in RouteName]: PageComponent<N> | null } = {
   library: LibraryPage,
   add: AddPage,
@@ -44,21 +36,13 @@ const PAGES: { [N in RouteName]: PageComponent<N> | null } = {
   devScanner: import.meta.env.DEV ? lazy(() => import("../scanner/ScannerDemo")) : null,
 };
 
-/**
- * The signed-in app. Desktop (768 px and up): the top bar over the page.
- * Phone: the page, with its large title, over the three-tab bar. Exactly three
- * places, Library, Add a book and Wishlist; the account menu holds the rest.
- */
 export function AppShell() {
   const route = useRoute();
   const pathname = usePathname();
   const desktop = useIsDesktop();
 
-  // Unknown paths are the Library, and stray slashes are tidied, in place;
-  // `/login` while signed in moves on to the Library.
   useEffect(() => {
     if (route.name === "login") navigate(LIBRARY, { replace: true });
-    // A link from before the Wishlist became a place of its own.
     else if (route.name === "library" && new URLSearchParams(window.location.search).get("collection") === "wishlist") {
       navigate(WISHLIST, { replace: true });
     } else if (pathname !== pathFor(route)) replaceWithCanonical(route);

@@ -43,7 +43,6 @@ function makeBook(id: number, title: string, extra: Partial<Book> = {}): Book {
   };
 }
 
-/** A promise the test settles by hand. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -54,7 +53,6 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** A fake server: `list` answers what each test queues, the rest act on `rows`. */
 function fakeSource(initial: Book[] = []) {
   let rows = [...initial];
   let nextId = Math.max(0, ...initial.map((b) => b.id)) + 1;
@@ -81,7 +79,6 @@ function fakeSource(initial: Book[] = []) {
       if (!rows.some((b) => b.id === id)) throw new ApiError(404, "not_found", "There is no such book.");
       rows = rows.filter((b) => b.id !== id);
     }),
-    // As the server: all or nothing, wishlist books skipped by a shelf change.
     bulk: vi.fn(async ({ ids, change }: BookBulk) => {
       const named = ids.map((id) => rows.find((b) => b.id === id));
       if (named.some((b) => b === undefined))
@@ -107,7 +104,6 @@ function fakeSource(initial: Book[] = []) {
   } satisfies BooksSource;
   return {
     source,
-    /** Answer the oldest unanswered `list` with the rows as they are now (or as given). */
     answerList: async (books: Book[] = rows) => {
       lists.shift()?.resolve([...books]);
       await flush();
@@ -148,7 +144,6 @@ describe("loading", () => {
     const first = store.refresh();
     const second = store.refresh();
     expect(first).toBe(second);
-    // The list stays on screen while it refreshes.
     expect(store.getState().status).toBe("ready");
     await server.answerList([makeBook(1, "Solenoid"), makeBook(2, "Orbitor")]);
     await first;
@@ -235,7 +230,7 @@ describe("changes", () => {
       [1, "reading"],
       [2, "unread"],
     ]);
-    expect(after[1]).toBe(before[1]); // untouched rows keep their identity
+    expect(after[1]).toBe(before[1]);
   });
 
   it("takes a deleted book out, and counts one already gone as deleted", async () => {
@@ -243,7 +238,7 @@ describe("changes", () => {
     await store.remove(1);
     expect(titles(store.getState().books)).toEqual(["Orbitor"]);
 
-    await server.source.remove(2); // gone behind the store's back
+    await server.source.remove(2);
     await expect(store.remove(2)).resolves.toBeUndefined();
     expect(store.getState().books).toEqual([]);
   });
@@ -258,9 +253,8 @@ describe("changes", () => {
       [true, "2026-10-15T08:00:00.000Z"],
       [false, null],
     ]);
-    expect(store.getState().books[1]).toBe(before[1]); // untouched rows keep their identity
+    expect(store.getState().books[1]).toBe(before[1]);
 
-    // A replaced cover is a new version: a new image address everywhere the book shows.
     store.setCover(1, "2026-10-15T08:05:00.000Z");
     expect(cover(store.getState().books[0])).toEqual([true, "2026-10-15T08:05:00.000Z"]);
 
@@ -274,7 +268,7 @@ describe("changes", () => {
     const store = createBooksStore(server.source);
     store.ensureLoaded();
     store.setCover(1, "2026-10-15T08:00:00.000Z");
-    await server.answerList([makeBook(1, "Solenoid")]); // read before the cover landed
+    await server.answerList([makeBook(1, "Solenoid")]);
     expect(store.getState().books[0]).toMatchObject({ hasCover: true, coverUpdatedAt: "2026-10-15T08:00:00.000Z" });
   });
 
@@ -288,7 +282,7 @@ describe("changes", () => {
     const server = fakeSource([makeBook(1, "Solenoid")]);
     const store = createBooksStore(server.source);
     store.ensureLoaded();
-    const stale = [makeBook(1, "Solenoid")]; // what the server read before the changes landed
+    const stale = [makeBook(1, "Solenoid")];
 
     await store.create({ title: "Orbitor" });
     await store.patch(1, { status: "read" });
@@ -354,7 +348,7 @@ describe("changes", () => {
     const store = createBooksStore(server.source);
     store.ensureLoaded();
     await store.create({ title: "Orbitor" });
-    await server.answerList(); // read after the create: it has Orbitor already
+    await server.answerList();
     expect(titles(store.getState().books)).toEqual(["Solenoid", "Orbitor"]);
   });
 });
@@ -365,7 +359,7 @@ describe("reset (signed out)", () => {
     const store = createBooksStore(server.source);
     store.ensureLoaded();
     store.reset();
-    await server.answerList(); // the old session's answer arrives late
+    await server.answerList();
     expect(store.getState()).toMatchObject({ status: "loading", books: [] });
 
     store.ensureLoaded();
@@ -376,7 +370,6 @@ describe("reset (signed out)", () => {
 });
 
 describe("resetWhenSignedOut", () => {
-  /** A session the test moves by hand, shaped like the auth client. */
   function fakeSession(status: string) {
     const listeners = new Set<() => void>();
     return {
@@ -402,7 +395,6 @@ describe("resetWhenSignedOut", () => {
     store.ensureLoaded();
     await server.answerList();
 
-    // A 401 makes session.ts ask again; the answer is still "signed in".
     session.move("signed_in");
     expect(store.getState()).toMatchObject({ status: "ready" });
     expect(titles(store.getState().books)).toEqual(["Solenoid"]);
@@ -420,7 +412,7 @@ describe("resetWhenSignedOut", () => {
     expect(store.getState()).toMatchObject({ status: "loading", books: [] });
 
     session.move("signed_in");
-    store.ensureLoaded(); // the shell mounts again
+    store.ensureLoaded();
     await server.answerList();
     expect(store.getState().status).toBe("ready");
     expect(server.source.list).toHaveBeenCalledTimes(2);

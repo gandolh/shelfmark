@@ -26,7 +26,6 @@ function view(id: number, name: string, state: SavedViewState, position = id - 1
   return { id, name, state, position, createdAt: "2026-10-23T09:00:00.000Z", updatedAt: "2026-10-23T09:00:00.000Z" };
 }
 
-/** What the server keeps and answers: checked on the way in, read back leniently. */
 function throughServer(state: SavedViewState): SavedViewState {
   return readSavedViewState(JSON.parse(JSON.stringify(savedViewStateSchema.parse(state))));
 }
@@ -46,8 +45,8 @@ describe("currentViewState", () => {
     const prefs: LibraryPrefs = { ...desktop, collection: "wishlist", sorting: [{ id: "year", desc: true }] };
     const state = currentViewState(prefs, {
       ...UNREAD_LIVING_ROOM,
-      notes: { kind: "text", op: "contains", text: "   " }, // narrows nothing
-      year: { kind: "text", op: "contains", text: "1990" }, // a filter for another kind of column
+      notes: { kind: "text", op: "contains", text: "   " },
+      year: { kind: "text", op: "contains", text: "1990" },
     });
     expect(state).toEqual({
       collection: "wishlist",
@@ -172,7 +171,6 @@ describe("applyView", () => {
     expect(onDesktop).toEqual(["Orbitor", "Solenoid"]);
     const saved = view(7, "Unread, living room", throughServer(currentStateOf("desktop")));
 
-    // The phone: its own prefs (covers, newest first), and a session with no filters yet.
     clearFilters();
     expect(rowsOf("phone")).toHaveLength(4);
     applyView("phone", saved);
@@ -214,7 +212,7 @@ describe("the view the page was last on", () => {
     expect(getLastViewId()).toBe(5);
     rememberView(9);
     expect(getLastViewId()).toBe(9);
-    forgetView(8); // another view: nothing changes
+    forgetView(8);
     expect(getLastViewId()).toBe(9);
     forgetView(9);
     expect(getLastViewId()).toBeNull();

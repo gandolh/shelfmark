@@ -10,10 +10,10 @@ import { createLookup, emptySourceDraft, mergeDrafts, text, yearOf, type SourceD
 import { createOpenLibrarySource } from "./openlibrary.js";
 import { createQueue } from "./queue.js";
 
-const HOBBIT = "9780547928227"; // Open Library: complete
-const OMUL = "9789735066109"; // Open Library: no cover; Google: a cover
-const UNKNOWN = "9786063205583"; // nowhere
-const PIRAMIDA = "9786068044873"; // the library catalogs only
+const HOBBIT = "9780547928227";
+const OMUL = "9789735066109";
+const UNKNOWN = "9786063205583";
+const PIRAMIDA = "9786068044873";
 
 let db: Db;
 let clock: Date;
@@ -27,11 +27,6 @@ afterEach(() => {
   db.close();
 });
 
-/**
- * The lookup as the route builds it, over a fake fetch and instant queues.
- * The library catalogs are in it only when `libraries` is given: the fixtures
- * they answer from, every other ISBN being "0 hits".
- */
 function setup(
   handler: FakeHandler = recordedInternet,
   { withKey = true, libraries }: { withKey?: boolean; libraries?: FixtureName[] } = {},
@@ -112,14 +107,12 @@ describe("mergeDrafts", () => {
         { source: "googlebooks", draft: google },
       ])?.sources,
     ).toEqual(["googlebooks"]);
-    // Google found the book but had nothing Open Library lacked.
     expect(
       mergeDrafts("9789735054694", [
         { source: "openlibrary", draft: ol },
         { source: "googlebooks", draft: source({ title: "Inocenții", pages: 1 }) },
       ])?.sources,
     ).toEqual(["openlibrary"]);
-    // A source that found the book with nothing at all still names it.
     expect(mergeDrafts("9789735054694", [{ source: "biblacad", draft: source({}) }])?.sources).toEqual(["biblacad"]);
   });
 
@@ -194,7 +187,6 @@ describe("createLookup", () => {
   });
 
   it("asks Google when nothing earlier found a title, and merges", async () => {
-    // Open Library knows the ISBN but has no title for it.
     const { lookup, hosts } = setup((url, init) =>
       url.host === "openlibrary.org" && url.searchParams.get("jscmd") === "data"
         ? json({ [`ISBN:${OMUL}`]: { number_of_pages: 258 } })
@@ -209,9 +201,9 @@ describe("createLookup", () => {
     ]);
     expect(hosts()).toEqual(["openlibrary.org", "openlibrary.org", "www.googleapis.com"]);
     expect(draft).toMatchObject({
-      title: "Omul care mută norii", // Google's: Open Library had none
-      pages: 258, // Open Library's 258, not Google's 260
-      description: "Șapte povestiri despre oameni obișnuiți.", // Google's
+      title: "Omul care mută norii",
+      pages: 258,
+      description: "Șapte povestiri despre oameni obișnuiți.",
       sources: ["openlibrary", "googlebooks"],
     });
     expect(draft?.coverCandidates).toEqual([
@@ -231,7 +223,7 @@ describe("createLookup", () => {
       { source: "bcucluj", outcome: "found" },
     ]);
     expect(catalogs.calls.map((call) => call.library)).toEqual(["biblacad", "bcucluj"]);
-    expect(hosts()).toEqual(["openlibrary.org"]); // Google is never asked
+    expect(hosts()).toEqual(["openlibrary.org"]);
     expect(draft).toMatchObject({ title: "Piramida roșie", pages: 543, sources: ["bcucluj"] });
   });
 
@@ -251,7 +243,7 @@ describe("createLookup", () => {
       onError: (source) => errors.push(source),
     });
     const { draft, tried } = await lookup.lookup(HOBBIT);
-    expect(tried.map((t) => t.outcome)).toEqual(["found"]); // Open Library had it: nobody else asked
+    expect(tried.map((t) => t.outcome)).toEqual(["found"]);
     expect(draft?.title).toBe("The Hobbit");
 
     const missing = await lookup.lookup(UNKNOWN);
@@ -263,7 +255,6 @@ describe("createLookup", () => {
       { source: "googlebooks", outcome: "not_found" },
     ]);
     expect(errors).toEqual(["biblacad", "bcucluj", "bcutimisoara"]);
-    // The errors aren't cached; the not-found answers are.
     expect(db.prepare("SELECT source FROM lookup_cache WHERE isbn13 = ? ORDER BY source").all(UNKNOWN)).toEqual([
       { source: "googlebooks" },
       { source: "openlibrary" },
@@ -310,11 +301,9 @@ describe("createLookup", () => {
     const [first, second] = await Promise.all([lookup.lookup(PIRAMIDA), lookup.lookup(PIRAMIDA)]);
     expect(second).toEqual(first);
     expect(first.draft?.sources).toEqual(["biblacad"]);
-    // One call to Open Library (it doesn't know the book), one search of the first library.
     expect(fetch.calls).toHaveLength(1);
     expect(catalogs.calls.map((call) => call.library)).toEqual(["biblacad"]);
 
-    // Once it has ended, the next lookup is a new one, answered from the cache.
     await lookup.lookup(PIRAMIDA);
     expect(fetch.calls).toHaveLength(1);
     expect(catalogs.calls).toHaveLength(1);
@@ -339,7 +328,7 @@ describe("createLookup", () => {
   it("asks again about a not-found ISBN after 7 days", async () => {
     const { lookup, fetch } = setup();
     await lookup.lookup(UNKNOWN);
-    expect(fetch.calls).toHaveLength(2); // Open Library's data call, Google's search
+    expect(fetch.calls).toHaveLength(2);
 
     clock = new Date(clock.getTime() + NOT_FOUND_TTL_MS - 60_000);
     await lookup.lookup(UNKNOWN);

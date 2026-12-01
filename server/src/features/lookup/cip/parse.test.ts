@@ -19,8 +19,8 @@ describe("parseIssue, on excerpts of real issues", () => {
       entry: 28,
       title: "Roz",
       subtitle: "istoria unei culori diafane",
-      authors: ["Michel Pastoureau"], // "; trad. din lb. franceză de Ana-Maria Datcu" left out
-      publisher: "For You", // "For\nYou" across the line
+      authors: ["Michel Pastoureau"],
+      publisher: "For You",
       city: "București",
       year: 2026,
     });
@@ -66,11 +66,11 @@ describe("parseIssue, on excerpts of real issues", () => {
   });
 
   it("a 2019 volume with its own imprint, and titles before a name", () => {
-    expect(byIsbn(mar2019, "9786066231084")?.authors).toEqual(["Cristiana Sîrbu"]); // "assoc. prof. PhD. eng."
+    expect(byIsbn(mar2019, "9786066231084")?.authors).toEqual(["Cristiana Sîrbu"]);
     expect(byIsbn(mar2019, "9789731088754")).toMatchObject({
       title: "Valea Almăjului - oameni și fapte",
       subtitle: "Cartea 4 : Valea Almăjului - oameni și fapte",
-      publisher: "Artpress", // the volume's, not the set's Excelsior Art
+      publisher: "Artpress",
       city: "Timișoara",
       year: 2019,
     });

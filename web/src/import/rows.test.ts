@@ -131,7 +131,7 @@ describe("a Libib file with only ISBNs", () => {
       order.push(isbn);
       await Promise.resolve();
       active--;
-      controller.abort(); // Stop pressed during the first lookup
+      controller.abort();
       return response(isbn);
     };
     const seen: number[] = [];

@@ -29,7 +29,6 @@ type TextKey =
 
 const STATUSES = ["unread", "reading", "read", "abandoned"] as const;
 
-/** Radio chips with a "Not set" choice: format and condition may be left unknown. */
 function OptionalChoice<T extends string>({
   label,
   value,
@@ -72,7 +71,6 @@ function OptionalChoice<T extends string>({
   );
 }
 
-/** A labelled multi-line field in the same fill as `TextField`. */
 function AreaField({
   label,
   hint,
@@ -110,16 +108,10 @@ function AreaField({
 
 export interface EditFormProps {
   book: Book;
-  /** Sends the one patch; rejects with a ready sentence for the failure line. */
   onSave: (patch: BookPatch) => Promise<void>;
   onCancel: () => void;
 }
 
-/**
- * Edit in place: the right control for each field, one Save that sends only
- * what changed, Cancel that drops it all. The values start from the book as
- * it is now and stay the form's own until Save.
- */
 export function EditForm({ book, onSave, onCancel }: EditFormProps) {
   const { books } = useBooks();
   const [baseline] = useState(() => valuesOf(book));

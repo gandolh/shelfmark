@@ -15,17 +15,14 @@
  * generic names (`tidy`, `squash`, `AREA`, `ISBN`).
  */
 
-/** Spaces and hyphens inside, never a line break. Global: use it with `matchAll`, never `test` or `exec`. */
 export const ISBN = /ISBN[ \t]+((?:97[89][- ]?)?\d[\d -]{8,16}[\dXx])/g;
 
-/** Romanian with the comma-below ș and ț the lists still type with a cedilla, NFC. */
 export function romanian(text: string): string {
   return text.replace(/ş/g, "ș").replace(/Ş/g, "Ș").replace(/ţ/g, "ț").replace(/Ţ/g, "Ț").normalize("NFC");
 }
 
 export const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** Strips what ISBD leaves at the end of a part: " /", " :", ".". Keeps "?" and "!". */
 export function tidy(text: string | undefined): string | null {
   if (text === undefined) return null;
   const out = squash(text)
@@ -34,17 +31,14 @@ export function tidy(text: string | undefined): string | null {
   return out === "" ? null : out;
 }
 
-/** Roles that start a statement of someone who isn't an author: translators, editors, illustrators. */
 const ROLE =
   /^\[?(trad|il|ilustr|ed|coord|pref|postf|cuv|red|sel|antol|adapt|prez|note|introd|ref|tr|transl|comp|îngr|ingr|cop|foto|desene|lb|vol)\b/iu;
-/** Academic and church titles before a name: "prof. univ. dr.", "assoc. prof. PhD. eng.", "pr.". */
 const HONORIFICS =
   /(^|,\s+|\s(?:și|şi|cu)\s+)(?:(?:prof|conf|lect|asist|univ|dr|ing|ec|pr|arhim|assoc|phd|eng|acad|av|col|gen|ș\.l|sl)\.?\s+)+/giu;
 
 function namesIn(statement: string): string[] {
   let first = squash((statement.split(" ; ")[0] ?? "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").replace(HONORIFICS, "$1"));
   if (ROLE.test(first)) return [];
-  // "prezentate de Dan-Silviu Boerescu", "text de ...": a phrase before the names; one with no "de" names nobody.
   if (/^\p{Ll}/u.test(first)) {
     const after = /\bde\s+(\p{Lu}.*)$/u.exec(first);
     if (!after) return [];
@@ -56,7 +50,6 @@ function namesIn(statement: string): string[] {
     .filter((name) => name.length > 1 && /^\p{Lu}/u.test(name) && !ROLE.test(name));
 }
 
-/** "PALEOLOGU, THEODOR" → "Theodor Paleologu"; "PLATO" → "Plato". Cased word by word. */
 function fromHeading(heading: string): string {
   const cased = (part: string) =>
     part
@@ -76,17 +69,8 @@ export interface Description {
   year: number | null;
 }
 
-/**
- * ISBD's area separator ". - ", and " - " after a number, where the lists
- * drop the full stop ("Herculane 2019 - Bucureşti : Shambala"), but only when
- * a place and a colon follow, so "1918 - 2018 : centenar" stays whole.
- */
 export const AREA = /\.\s+-\s+|(?<=\d)\s+-\s+(?=\p{Lu}[^:]{0,60}\s:\s)/u;
 
-/**
- * "Bucureşti : Editura Trei, 2026", "Roman : Serafica", "Bârlad : Universul
- * academic ; Bucureşti", and with no place, "Editura Andromeda, 2019".
- */
 export function readImprint(area: string): Pick<Description, "publisher" | "city" | "year"> {
   const parts = area.split(/\s:\s/u);
   const [place, publisher] = parts.length > 1 ? parts : [undefined, parts[0]];
@@ -101,11 +85,8 @@ export function readImprint(area: string): Pick<Description, "publisher" | "city
 export const isImprint = (area: string) =>
   /^\[?\p{Lu}[^:]{0,60}\s:\s\S/u.test(area.trim()) || /^\p{Lu}[^:]{1,80},\s*\[?[12]\d{3}\]?-?$/u.test(area.trim());
 
-/** "PALEOLOGU, THEODOR. Ce ne facem ... / Theodor Paleologu. - Bucureşti : Editura Trei, 2026". */
 export function readDescription(text: string): Description {
   let rest = squash(text);
-  // An upper-case main heading, then ". ": a person ("SURNAME, FORENAME", "THEOPHYLACT, sfânt"),
-  // one name ("PLATO"), or a body or event ("SALONUL NAŢIONAL DE PLASTICĂ MICĂ (2019 ; Brăila)").
   const heading = /^([\p{Lu}][\p{Lu}\p{M}'’\- ]*(?:\s*\([^)]*\))?(?:,\s*[^.,]{1,40})?)\.\s+(.*)$/u.exec(rest);
   const headingText = heading?.[1];
   const headingName = headingText && /^\p{Lu}[\p{Lu}\p{M}'’\- ]*\p{Lu}/u.test(headingText) ? headingText : null;
@@ -123,7 +104,6 @@ export function readDescription(text: string): Description {
   const subtitle = colon >= 0 ? tidy(titlePart.slice(colon + 3)) : null;
 
   let authors = namesIn(statement);
-  // The heading names the author only when it is a person ("SURNAME, FORENAME") or one name.
   if (authors.length === 0 && headingName && (headingName.includes(",") || !/\s/.test(headingName.trim()))) {
     authors = [fromHeading(headingName.replace(/\s*\([^)]*\)/, ""))];
   }

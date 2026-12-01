@@ -1,27 +1,13 @@
 import type { Database } from "better-sqlite3";
 import { foldUsername } from "../../vendor/ward/ward-auth.js";
 
-/** What a migration may be told from the server's settings. */
 export interface MigrateOptions {
-  /** The username the per-reader migration gives the books' statuses and ratings to (`SHELFMARK_READINGS_TO`). */
   readingsTo?: string | undefined;
 }
 
-/** One migration: SQL, or a step that needs code (a check that can refuse, data moved by a rule). */
 type Migration = string | ((db: Database, options: MigrateOptions) => void);
 
-/**
- * Applied in order on boot, each in its own transaction, tracked in
- * `PRAGMA user_version`. Never edit a shipped entry; append a new one with a
- * comment naming its brief.
- *
- * CHECKs hold the settled vocabularies (glossary.md). `metadata_source` and
- * `currency` have none on purpose: SQLite can't alter a CHECK without
- * rebuilding the table, and those lists may grow. The shared schemas guard
- * them on the way in.
- */
 export const migrations: readonly Migration[] = [
-  // 1: books, tags and covers.
   `
   CREATE TABLE books (
     id               INTEGER PRIMARY KEY,
@@ -82,10 +68,6 @@ export const migrations: readonly Migration[] = [
   );
   `,
 
-  // 2: the lookup cache, one raw answer per ISBN and source.
-  // `outcome` is what expiry needs (lookup/cache.ts: found kept forever,
-  // not_found 7 days) without parsing each source's format; errors are never
-  // stored. `source` has no CHECK, as the list of sources may grow.
   `
   CREATE TABLE lookup_cache (
     isbn13      TEXT NOT NULL,
@@ -97,12 +79,6 @@ export const migrations: readonly Migration[] = [
   ) WITHOUT ROWID;
   `,
 
-  // 3: saved views, the Library's filters, sort, columns and tab
-  // under a name. `state` is the shared SavedViewState as JSON, checked by
-  // the shared schema on the way in and read leniently on the way out
-  // (features/views/store.ts). `name_key` is the name folded to lower case in JS, as
-  // tags' is, so "Unread" and "unread" can't be two views. `position` is the
-  // view's place in the Views menu, 0 first, kept dense by the store.
   `
   CREATE TABLE saved_views (
     id          INTEGER PRIMARY KEY,
@@ -115,12 +91,6 @@ export const migrations: readonly Migration[] = [
   );
   `,
 
-  // 4: recommendations (brief 04). `recommendations` is the last list only:
-  // a refresh replaces the list of its source in one transaction, an import
-  // appends. `key` is the work's Open Library key, else the title key.
-  // `recommendation_dismissals` keeps a "Not interested" for good, by work
-  // key and by title key (one row each, `kind` says which). `catalog_query_cache`
-  // keeps each catalog answer by its URL for 30 days (features/recommendations/cache.ts).
   `
   CREATE TABLE recommendations (
     key           TEXT PRIMARY KEY,
@@ -152,14 +122,6 @@ export const migrations: readonly Migration[] = [
   ) WITHOUT ROWID;
   `,
 
-  // 5: each reader their own status and rating. A `readings` row is
-  // one person's status and rating on one book, kept only while it says
-  // something: `unread` with no rating is no row. `user_id` is an `auth_users`
-  // id with no foreign key: that table is the accounts library's, made after
-  // these migrations on a fresh database, and no user is ever deleted.
-  // The statuses and ratings stored on `books` move to the account named by
-  // `SHELFMARK_READINGS_TO`, or else the earliest-created owner account, then
-  // their columns go.
   (db, { readingsTo }) => {
     db.exec(`
       CREATE TABLE readings (
@@ -176,7 +138,6 @@ export const migrations: readonly Migration[] = [
       db.prepare<[], { n: number }>(`SELECT count(*) AS n FROM books WHERE ${SAYS_SOMETHING}`).get()?.n ?? 0;
     if (toMove > 0) {
       const owner = readingsTo === undefined ? earliestOwner(db, toMove) : namedAccount(db, toMove, readingsTo);
-      // The book's updated_at is the latest the status can have been set: the migration's own time would be a guess.
       db.prepare(
         `INSERT INTO readings (book_id, user_id, status, rating, updated_at)
          SELECT id, ?, status, rating, updated_at FROM books WHERE ${SAYS_SOMETHING}`,
@@ -186,13 +147,6 @@ export const migrations: readonly Migration[] = [
   },
 ];
 
-/**
- * The id of the account the books' statuses and ratings move to: the
- * earliest-created with the `owner` role (Shelfmark's only role, the seed's
- * and Sign in with Ward's), ties by id. The role is written out, not imported:
- * a shipped migration never changes. Throws, naming the problem, when there is
- * none, so a status is never dropped.
- */
 function earliestOwner(db: Database, books: number): string {
   const what = `${books} ${books === 1 ? "book has" : "books have"} a status or a rating to move to the owner's account`;
   const accounts = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'auth_users'").get();
@@ -208,11 +162,6 @@ function earliestOwner(db: Database, books: number): string {
   return owner.id;
 }
 
-/**
- * The id of the account named `username` (compared folded, as sign-in does).
- * Throws, naming the problem, when there is none: a typo must not hand the
- * statuses to somebody else, or drop them.
- */
 function namedAccount(db: Database, books: number, username: string): string {
   const what = `${books} ${books === 1 ? "book has" : "books have"} a status or a rating to move to "${username}"`;
   const accounts = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'auth_users'").get();
@@ -228,7 +177,6 @@ function namedAccount(db: Database, books: number, username: string): string {
   return account.id;
 }
 
-/** Brings the schema up to `list.length`, tracked in `PRAGMA user_version`. */
 export function migrate(db: Database, list: readonly Migration[] = migrations, options: MigrateOptions = {}): void {
   const current = db.pragma("user_version", { simple: true }) as number;
   if (current > list.length) {

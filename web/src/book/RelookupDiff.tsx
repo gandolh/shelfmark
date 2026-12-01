@@ -9,23 +9,16 @@ import type { BookLookup } from "./useLookup";
 export interface RelookupDiffProps {
   book: Book;
   lookup: BookLookup;
-  /** Save the ticked fields as one patch. */
   onApply: (patch: BookPatch, fields: string[]) => Promise<void>;
   onClose: () => void;
 }
 
-/**
- * Re-run lookup: what the sources say now, field by field, beside what is
- * stored. Nothing is ticked at the start and nothing is applied until the
- * owner presses the button, so a lookup never overwrites silently.
- */
 const NONE: ReadonlySet<RelookupField> = new Set();
 
 export function RelookupDiff({ book, lookup, onApply, onClose }: RelookupDiffProps) {
   const { state } = lookup;
   const draft = state.kind === "done" ? state.response.draft : null;
   const rows = useMemo(() => (draft ? diffDraft(book, draft) : []), [book, draft]);
-  // Ticks belong to one answer: a new draft starts with nothing ticked.
   const [choice, setChoice] = useState<{ draft: unknown; set: ReadonlySet<RelookupField> }>({
     draft: null,
     set: new Set(),

@@ -12,31 +12,19 @@ import type { CatalogCache } from "./cache.js";
 import type { Candidate } from "./dedup.js";
 import { fold, surname, titleKey, workKeyOf } from "./keys.js";
 
-/**
- * Open Library's search (`/search.json`), the one catalog a pick is checked
- * against and the Similar refresh finds its books in. One request at a time
- * with Shelfmark's User-Agent, every answer through the 30-day cache. A
- * request names one pick, one author or one subject, never the library.
- */
-
 export interface CatalogWork extends Candidate {
   workKey: string;
   year: number | null;
   language: string | null;
   coverUrl: string | null;
-  /** Open Library's subjects, when the search asked for them. */
   subjects: readonly string[];
-  /** Every language an edition is in, ISO 639-1. `language` is the first of them. */
   languages: readonly string[];
 }
 
 const FIELDS = "key,title,author_name,first_publish_year,language,isbn,cover_i";
-/** The Similar refresh also reads the subjects, which the model compares. */
 const FIELDS_WITH_SUBJECTS = `${FIELDS},subject`;
-/** Works a Similar search asks for: enough to rank, few enough to stay polite. */
 const SIMILAR_LIMIT = "20";
 
-/** The search's documents as works. A document with no work key or no title is not a work. */
 export function readWorks(answer: unknown): CatalogWork[] {
   const works: CatalogWork[] = [];
   for (const raw of array(record(answer)?.docs)) {
@@ -69,13 +57,9 @@ export interface CatalogClientOptions {
 }
 
 export interface Catalog {
-  /** Works for an ISBN-13, best first. */
   byIsbn(isbn13: string): Promise<CatalogWork[]>;
-  /** Works for a title and its first author, best first. */
   byTitle(title: string, author: string | undefined): Promise<CatalogWork[]>;
-  /** An author's works with their subjects, the most published first. */
   byAuthor(author: string): Promise<CatalogWork[]>;
-  /** A subject's works with their subjects, the most published first. */
   bySubject(subject: string): Promise<CatalogWork[]>;
 }
 
@@ -85,7 +69,6 @@ export function createCatalog(cache: CatalogCache, options: CatalogClientOptions
   const timeoutMs = options.timeoutMs ?? SOURCE_TIMEOUT_MS;
   const headers = { "User-Agent": USER_AGENT, Accept: "application/json" };
 
-  // The parameters' order is the cache key's: a pick's search keeps the URL it always had.
   async function search(params: Record<string, string>, fields = FIELDS, limit = "5"): Promise<CatalogWork[]> {
     const query = new URLSearchParams({ ...params, fields, limit });
     const url = `${OPEN_LIBRARY_ORIGIN}/search.json?${query.toString()}`;
@@ -104,12 +87,6 @@ export function createCatalog(cache: CatalogCache, options: CatalogClientOptions
   };
 }
 
-/**
- * The work a title-and-author pick means, or `null`: the guard against a
- * language model's invented books. Accepted only when the work's title key
- * equals the pick's, or its folded title does and an author's surname is
- * shared.
- */
 export function matchPick(
   pick: { title: string; authors: readonly string[] },
   works: readonly CatalogWork[],

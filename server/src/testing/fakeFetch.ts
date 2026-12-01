@@ -1,24 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 
-/**
- * A fake `fetch` for tests, so none touches the network. It records each call
- * and answers from a handler; `recordedInternet` is a handler that answers
- * Open Library and Google Books from `features/lookup/fixtures/*.json` and serves the
- * cover hosts as they behaved on 2026-10-15 (Open Library's covers redirect
- * through archive.org).
- *
- *     const fetch = fakeFetch(recordedInternet);
- *     const t = await startTestApp({}, { fetch });
- *     // ... fetch.calls
- */
-
 const FIXTURES = new URL("../features/lookup/fixtures/", import.meta.url);
 
 export function hasFixture(name: string): boolean {
   return existsSync(new URL(`${name}.json`, FIXTURES));
 }
 
-/** `features/lookup/fixtures/<name>.json`, parsed. */
 export function fixture(name: string): unknown {
   return JSON.parse(readFileSync(new URL(`${name}.json`, FIXTURES), "utf8"));
 }
@@ -31,7 +18,6 @@ export function redirect(location: string, status = 302): Response {
   return new Response(null, { status, headers: { location } });
 }
 
-/** Bytes that sniff as the type: the magic number, then filler. */
 export function imageBytes(mime: "image/jpeg" | "image/png" | "image/webp", size = 1024): Buffer {
   const magic = {
     "image/jpeg": [0xff, 0xd8, 0xff, 0xe0],
@@ -62,7 +48,6 @@ export type FakeHandler = (
   init: RequestInit | undefined,
 ) => Response | undefined | Promise<Response | undefined>;
 
-/** Calls `handler` for each request; a request it returns nothing for fails like an unreachable host. */
 export function fakeFetch(handler: FakeHandler): FakeFetch {
   const calls: FetchCall[] = [];
   const fetch = (async (input: Parameters<typeof globalThis.fetch>[0], init?: RequestInit) => {
@@ -77,7 +62,6 @@ export function fakeFetch(handler: FakeHandler): FakeFetch {
   return fetch;
 }
 
-/** A request that never answers until its signal aborts it, as a host that hangs. */
 export function hang(init: RequestInit | undefined): Promise<Response> {
   return new Promise((_resolve, reject) => {
     const signal = init?.signal;
@@ -86,15 +70,8 @@ export function hang(init: RequestInit | undefined): Promise<Response> {
   });
 }
 
-/** The cover each fake cover host serves. */
 export const RECORDED_COVER = imageBytes("image/jpeg", 4096);
 
-/**
- * Open Library and Google Books as recorded: an ISBN with a fixture gets it,
- * any other is unknown to both. Cover URLs on covers.openlibrary.org redirect
- * to archive.org and then to an ia node, as the live host does; Google's
- * cover host answers directly.
- */
 export const recordedInternet: FakeHandler = (url) => {
   if (url.origin === "https://openlibrary.org" && url.pathname === "/api/books") {
     const isbn = (url.searchParams.get("bibkeys") ?? "").replace(/^ISBN:/, "");

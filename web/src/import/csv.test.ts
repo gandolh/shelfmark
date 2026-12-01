@@ -9,7 +9,6 @@ describe("decodeCsv", () => {
   });
 
   it("falls back to windows-1250 when the bytes are not UTF-8, and writes ș and ț with the comma", () => {
-    // ă â î in windows-1250, then ş (cedilla, 0xBA) and ţ (0xFE).
     const bytes = Uint8Array.from([0xe3, 0xe2, 0xee, 0x20, 0xba, 0x20, 0xfe]);
     expect(decodeCsv(bytes)).toEqual({ text: "ăâî ș ț", encoding: "windows-1250" });
   });

@@ -4,13 +4,11 @@ import { fakeFetch, fixture, hang, json, recordedInternet } from "../../testing/
 import { APP_VERSION, createOpenLibrarySource, languageOf, readOpenLibrary, USER_AGENT } from "./openlibrary.js";
 import { createQueue, type Clock } from "./queue.js";
 
-// The fixtures are Open Library's real answers, recorded on 2026-10-15.
 const recorded = (isbn13: string) => ({
   data: fixture(`openlibrary-data-${isbn13}`),
   details: fixture(`openlibrary-details-${isbn13}`),
 });
 
-/** No waiting between requests: the spacing has its own tests (queue.test.ts). */
 const instantQueue = () => createQueue(0);
 
 describe("readOpenLibrary", () => {
@@ -27,13 +25,11 @@ describe("readOpenLibrary", () => {
       coverCandidates: [{ url: "https://covers.openlibrary.org/b/id/12003329-L.jpg", source: "openlibrary" }],
     });
     expect(draft?.description).toMatch(/^Bilbo Baggins is a hobbit/);
-    // The recording lists 93 subjects; a draft keeps the first ten.
     expect(draft?.subjects).toHaveLength(10);
     expect(draft?.subjects.slice(0, 3)).toEqual(["Fantasy", "Arkenstone", "Battle of Five Armies"]);
   });
 
   it("reads the year from any date string and maps the three-letter language code", () => {
-    // publish_date "Apr 07, 2016", languages [{ key: "/languages/rum" }]
     const draft = readOpenLibrary("9789735054694", recorded("9789735054694"));
     expect(draft).toMatchObject({
       title: "Inocentii",
@@ -66,7 +62,6 @@ describe("readOpenLibrary", () => {
     expect(readOpenLibrary("9786063205583", empty)).toBeNull();
     expect(readOpenLibrary("9786063205583", null)).toBeNull();
     expect(readOpenLibrary("9786063205583", "<html>")).toBeNull();
-    // An answer for another ISBN is not an answer for this one.
     expect(readOpenLibrary("9789735054694", recorded("9780547928227"))).toBeNull();
   });
 
@@ -87,7 +82,6 @@ describe("readOpenLibrary", () => {
     expect(languageOf("/languages/ger")).toBe("de");
     expect(languageOf("/languages/hun")).toBe("hu");
     expect(languageOf("/languages/xyz")).toBeNull();
-    // Upstream data, so never an object's built-ins.
     expect(languageOf("/languages/__proto__")).toBeNull();
     expect(languageOf("/languages/constructor")).toBeNull();
     expect(languageOf(undefined)).toBeNull();
@@ -172,8 +166,6 @@ describe("createOpenLibrarySource", () => {
   });
 });
 
-// `appVersion()` reads server/package.json by a path from this folder and falls back to "0.0.0" when it can't:
-// a file that moves a folder deeper would send "Shelfmark/0.0.0" to every catalog and nothing would fail.
 describe("APP_VERSION", () => {
   it("is the server's own version, not the fallback", () => {
     const { version } = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as {

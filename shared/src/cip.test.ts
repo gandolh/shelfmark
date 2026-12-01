@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readDescription, romanian } from "./cip.js";
 
-// Moved from server/src/cip/parse.test.ts with the code, unchanged.
-
 describe("readDescription", () => {
   it("a heading with an epithet, and a statement led by a phrase", () => {
     expect(
@@ -25,7 +23,6 @@ describe("readDescription", () => {
       title: "Anna - biografia",
       authors: ["Amy Odell"],
     });
-    // A body or an event isn't an author.
     expect(
       readDescription(
         "SALONUL NAŢIONAL DE PLASTICĂ MICĂ (2019 ; Brăila). Salonul Naţional : ediţia a XX-a, 2019 - Brăila : Istros, 2019",

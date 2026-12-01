@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyBarcode, clean, isValid10, isValid13, parseIsbn, to10, to13 } from "./isbn.js";
 
-// Romanian 606/973 prefixes (the lookup hit rate is lowest for these) plus a 979.
 const RO = ["9786063205583", "9789731000015", "9786060920014"];
 
 describe("clean", () => {

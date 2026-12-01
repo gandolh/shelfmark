@@ -19,32 +19,19 @@ const REASONS: Record<Extract<ParseIsbnResult, { ok: false }>["reason"], string>
   not_isbn: "this is not an ISBN",
 };
 
-/** What the lookup route takes from the app. */
 export interface LookupRoutesOptions {
   config: Pick<Config, "googleBooksApiKey">;
   db: Db;
-  /** The copies already saved with an ISBN. */
   books: BookStore;
-  /** Every outbound request: Open Library and Google Books. Tests pass a fake. */
   fetch: typeof globalThis.fetch;
-  /** Every outbound TCP connection: the library catalogs' Z39.50. Tests pass a fake. */
   connect: Connect;
-  /** The CIP index, closed with the app. */
   cip: CipStore;
 }
 
-/**
- * `POST /api/lookup { isbn }`: an ISBN to a draft, plus the copies
- * already saved with it. Nothing is saved. The sources' queues live as long as
- * the app, so every lookup and every batch shares them: the library catalogs'
- * pause between requests holds across lookups.
- */
 export const lookupRoutes: FastifyPluginAsyncZod<LookupRoutesOptions> = async (
   app,
   { config, db, books, fetch, connect, cip },
 ) => {
-  // A stop aborts every request in flight, in `preClose`: `app.close()` waits for the requests in
-  // flight before it runs `onClose`, and a lookup can wait on the catalogs for 40 s or more.
   const stopping = new AbortController();
   app.addHook("preClose", async () => {
     stopping.abort(new DOMException("The server is stopping", "AbortError"));
@@ -79,7 +66,6 @@ export const lookupRoutes: FastifyPluginAsyncZod<LookupRoutesOptions> = async (
 
       const copies = books.findByIsbn(isbn13);
       const { draft, tried } = await lookup.lookup(isbn13);
-      // Cut by a stop: the draft would be built from the sources that answered before it.
       if (signal.aborted) throw new ApiError("unavailable", "The server is stopping. Try again in a moment.");
       return {
         isbn13,

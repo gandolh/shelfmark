@@ -6,20 +6,8 @@ import { createQueue, LIBRARY_SPACING, type Queue } from "./queue.js";
 import { netConnection, searchIsbns, type Connect, type Target } from "./z3950/client.js";
 import { readUnimarc, recordFor } from "./z3950/unimarc.js";
 
-/**
- * Three Romanian library catalogs, asked over Z39.50 (metadata-lookup.md,
- * 2026-10-17): they hold most Romanian books more than a year old, which Open
- * Library and Google mostly don't. They publish no limits, so each has its own
- * queue with a random 5-10 s pause after every request, and the lookup asks
- * them only while nothing earlier has a title. A 978 ISBN is asked together
- * with its ISBN-10, because books from before 2007 are catalogued under it.
- * The raw answer, as cached, is `{ hits, records }` with each ISO 2709
- * record in base64.
- */
-
 export type LibrarySource = Extract<LookupSource, "biblacad" | "bcucluj" | "bcutimisoara">;
 
-/** In the order a lookup asks them: the Academy (a legal deposit library) has the most of the last few years. */
 export const LIBRARIES: Readonly<Record<LibrarySource, Target>> = {
   biblacad: {
     label: "The Romanian Academy Library",
@@ -33,7 +21,6 @@ export const LIBRARIES: Readonly<Record<LibrarySource, Target>> = {
     host: "aleph.bcucluj.ro",
     port: 9991,
     database: "CUC01",
-    // It offers only USMARC, OPAC, XML and SUTRS; the USMARC records hold UNIMARC.
     syntax: "usmarc",
   },
   bcutimisoara: {
@@ -47,11 +34,9 @@ export const LIBRARIES: Readonly<Record<LibrarySource, Target>> = {
 
 export const LIBRARY_ORDER: readonly LibrarySource[] = ["biblacad", "bcucluj", "bcutimisoara"];
 
-/** For the whole exchange: connect, Init, Search, Present. */
 export const LIBRARY_TIMEOUT_MS = 10_000;
 const MAX_RECORDS = 5;
 
-/** The draft fields in `{ hits, records }`; `null` when there are none. */
 export function readLibrary(isbn13: string, response: unknown): SourceDraft | null {
   const records = array(record(response)?.records)
     .filter((entry): entry is string => typeof entry === "string")
@@ -61,12 +46,9 @@ export function readLibrary(isbn13: string, response: unknown): SourceDraft | nu
 }
 
 export interface LibrarySourceOptions {
-  /** Default: a real TCP connection. Tests pass one that reaches a fake server. */
   connect?: Connect;
-  /** Default: a fresh queue at the libraries' pace. */
   queue?: Queue;
   timeoutMs?: number;
-  /** Aborts the exchange in flight and every one waiting in the queue. Default: never. */
   signal?: AbortSignal;
 }
 

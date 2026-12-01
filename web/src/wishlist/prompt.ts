@@ -1,10 +1,5 @@
 import { RECOMMENDATIONS_MAX, recommendationImportSchema, type RecommendationImport } from "@shelfmark/shared";
 
-/**
- * The prompt for Claude (brief 04, step 2): what the attached file is, what to
- * return, the schema, and the warning that titles must be real books. It
- * leaves out everything about the library but the file the owner attaches.
- */
 const IMPORT_SCHEMA_EXAMPLE = `[
   { "title": "Orbitor", "authors": ["Mircea Cărtărescu"], "isbn13": "9789735050000", "reason": "One line on why it fits." }
 ]`;
@@ -19,11 +14,9 @@ Reply with only a JSON array and nothing else, in this shape. "isbn13" is option
 
 ${IMPORT_SCHEMA_EXAMPLE}`;
 
-/** The text of a paste or a file, parsed and checked, or a message for the owner. Changes nothing. */
 export function readImportText(
   text: string,
 ): { ok: true; picks: RecommendationImport } | { ok: false; message: string } {
-  // A chat answer often wraps the JSON in a fenced block.
   const body = text
     .trim()
     .replace(/^```(?:json)?\s*/i, "")

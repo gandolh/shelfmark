@@ -8,21 +8,10 @@ import type { Embedder } from "./embedder.js";
 import { bookText, profileOf } from "./profile.js";
 import { rank } from "./rank.js";
 
-/**
- * The Similar refresh: read the library's taste, ask Open Library by its
- * authors and subjects, leave out every book the library has or dismissed
- * and every work Claude already named, run the model over the library and the
- * rest, and keep the closest as the Similar rows. One at a time; progress for
- * the page to poll.
- */
-
 export interface RefreshJobRunner {
-  /** Starts a refresh. Throws `RefreshBusy` while one runs. */
   start(): void;
   state(): RefreshJob;
-  /** Stops a running refresh (the server is closing): its child process ends, nothing is stored. */
   stop(): void;
-  /** Resolves when the running refresh ends. For tests. */
   settled(): Promise<void>;
 }
 
@@ -30,7 +19,6 @@ export interface RefreshJobDeps {
   catalog: Catalog;
   store: RecommendationStore;
   embedder: Embedder;
-  /** Where a failure's cause goes: the page only says the model did not run. */
   log: (error: unknown) => void;
 }
 
@@ -64,7 +52,6 @@ export function createRefreshJob({ catalog, store, embedder, log }: RefreshJobDe
     if (signal.aborted) return;
     const { kept } = withoutKnown(mergeEditions(found), store.known());
     const listed = store.listedSources();
-    // Open Library sometimes keeps one book as several works ("Villette" three times): one each.
     const seen = new Set<string>();
     const candidates = kept.filter((work) => {
       const key = titleKey(work.title, work.authors);
@@ -108,7 +95,6 @@ export function createRefreshJob({ catalog, store, embedder, log }: RefreshJobDe
       score,
     }));
     if (signal.aborted) return;
-    // An import may have finished while the model ran: a work it listed stays Claude's.
     const nowListed = store.listedSources();
     const stillOurs = rows.filter((row) => {
       const source = nowListed.get(row.key) ?? nowListed.get(`t:${titleKey(row.title, row.authors)}`);

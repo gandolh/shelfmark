@@ -1,13 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-/**
- * Back from a book lands where the Library was left (layout/Page.tsx's back
- * link uses the browser's Back for that). The browser restores the scroll
- * before the Library has rendered its rows, so it can't; the Library keeps
- * its own scroll position on its history entry and restores it once the
- * books are in. A fresh visit (a new entry) starts at the top.
- */
-
 const KEY = "shelfmarkLibraryScroll";
 
 function savedScroll(): number | null {
@@ -20,7 +12,6 @@ function savedScroll(): number | null {
   }
 }
 
-/** Write the scroll position to the current history entry; call it before leaving for a book. */
 export function rememberScroll(): void {
   try {
     const state = (window.history.state as Record<string, unknown> | null) ?? {};
@@ -32,7 +23,6 @@ export function rememberScroll(): void {
   }
 }
 
-/** Keeps the position while the page scrolls, and restores it when `ready` first turns true. */
 export function useScrollMemory(ready: boolean): void {
   const restored = useRef(false);
 

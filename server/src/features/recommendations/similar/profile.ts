@@ -1,53 +1,26 @@
 import { fold, looseStem, surname } from "../keys.js";
 import type { LibraryBook } from "../store.js";
 
-/**
- * What the library says about its readers' taste, for the Similar refresh:
- * the books a candidate is compared with (seeds), and the authors and
- * subjects Open Library is asked about. The list is the household's, so every
- * reader's rating counts.
- */
-
-/** A library book candidates are compared with. */
 export interface Seed {
   title: string;
-  /** How much a book close to it counts: 0.5 (unread) to 3 (rated 5). */
   weight: number;
-  /** The highest rating anyone gave it, shown in the reason. */
   rating: number | null;
   collection: "owned" | "wishlist";
-  /** What the model reads: title, authors, subjects and tags. */
   text: string;
 }
 
 export interface Profile {
-  /** Heaviest first, at most `SEEDS_MAX`. */
   seeds: Seed[];
-  /** Every author of a seed, by summed weight, heaviest first. */
   authors: string[];
-  /**
-   * Catalog subjects at least two seeds share, by summed weight, generic ones
-   * left out. Never the owner's own tags: those stay on the server (the model
-   * reads them), since a search must not carry what the owner wrote.
-   */
   subjects: string[];
-  /** The languages the library's books are in. */
   languages: ReadonlySet<string>;
-  /** The languages the library holds each author in, by surname. */
   authorLanguages: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Every book's title stem (`looseStem`), both collections: a candidate repeating one is left out. */
   titleStems: ReadonlySet<string>;
 }
 
-/** Enough books to say what the library likes, few enough to compare in seconds. */
 const SEEDS_MAX = 400;
-/** Words the model reads per book beyond its title and authors. */
 const TOPICS_MAX = 12;
 
-/**
- * Open Library's subjects that name no topic: they would bring back the most
- * published books of all, whatever the library holds.
- */
 const GENERIC = new Set([
   "fiction",
   "general",
@@ -72,7 +45,6 @@ function generic(subject: string): boolean {
   return folded === "" || GENERIC.has(folded) || GENERIC_PART.test(folded);
 }
 
-/** A book's weight: its best rating if anyone gave one, else what its statuses and collection say. 0 leaves it out. */
 export function weightOf(book: LibraryBook): number {
   if (book.bestRating !== null) {
     if (book.bestRating >= 5) return 3;
@@ -85,12 +57,10 @@ export function weightOf(book: LibraryBook): number {
   return 0.5;
 }
 
-/** The text the model reads for a book or a candidate. */
 export function bookText(title: string, authors: readonly string[], topics: readonly string[]): string {
   return [title, authors.join(", "), topics.slice(0, TOPICS_MAX).join(", ")].filter((part) => part !== "").join(". ");
 }
 
-/** Adds `weight` to `key`, keeping the first spelling met. */
 function tally(into: Map<string, { name: string; weight: number; books: number }>, name: string, weight: number) {
   const key = fold(name).trim();
   if (key === "") return;
@@ -109,7 +79,6 @@ export function profileOf(books: readonly LibraryBook[]): Profile {
   const weighed = books
     .map((book) => ({ book, weight: weightOf(book) }))
     .filter((entry) => entry.weight > 0)
-    // Stable: equal weights keep the library's order.
     .sort((a, b) => b.weight - a.weight)
     .slice(0, SEEDS_MAX);
 

@@ -14,16 +14,6 @@ import {
 } from "./merge.js";
 import { createQueue, OPEN_LIBRARY_SPACING_MS, type Queue } from "./queue.js";
 
-/**
- * Open Library's Books API. `jscmd=data` resolves the authors and gives the
- * publishers, subjects and cover; it has no language and no description, so a
- * found ISBN costs a second call with `jscmd=details` (the edition record:
- * `languages`, `description`, the cover IDs). Both calls go through the one
- * Open Library queue. The raw answer, as cached, is `{ data, details }`;
- * `details` is `null` when `data` found nothing.
- */
-
-/** Placeholder until the owner's mail is live (corpus/CLAUDE.md). */
 const CONTACT = "johndoe@example.com";
 
 function appVersion(): string {
@@ -37,10 +27,8 @@ function appVersion(): string {
   }
 }
 
-/** The server's version, from its package.json. The library catalogs see it in the Z39.50 Init. */
 export const APP_VERSION = appVersion();
 
-/** Every outbound request names the app and a contact: Open Library asks for it, and allows 3 req/s with it. */
 export const USER_AGENT = `Shelfmark/${APP_VERSION} (${CONTACT})`;
 
 export const OPEN_LIBRARY_ORIGIN = "https://openlibrary.org";
@@ -48,17 +36,12 @@ export const COVERS_ORIGIN = "https://covers.openlibrary.org";
 export const SOURCE_TIMEOUT_MS = 8000;
 
 export interface SourceClientOptions {
-  /** Default: the global `fetch`. Tests pass a fake that answers from fixtures. */
   fetch?: typeof globalThis.fetch;
-  /** Default: a fresh queue at the source's spacing. */
   queue?: Queue;
-  /** Per request. Default 8 s. */
   timeoutMs?: number;
-  /** Aborts every request in flight and every one waiting in the queue. Default: never. */
   signal?: AbortSignal;
 }
 
-/** GET a JSON answer, or throw with a message that names the source and never the URL. */
 export async function getJson(
   label: string,
   url: string,
@@ -95,13 +78,6 @@ export async function getJson(
   }
 }
 
-/**
- * MARC language codes (ISO 639-2/B, as Open Library's `/languages/<code>`
- * keys use them, plus the 639-2/T spellings) to ISO 639-1. A code missing
- * here leaves the language empty. A Map, not an object, because the code is
- * upstream data: `/languages/constructor` or `__proto__` would find an
- * object's built-ins.
- */
 const MARC_TO_ISO6391: ReadonlyMap<string, string> = new Map(
   Object.entries({
     alb: "sq",
@@ -177,7 +153,6 @@ const MARC_TO_ISO6391: ReadonlyMap<string, string> = new Map(
   }),
 );
 
-/** `/languages/rum` (or `rum`) → `ro`. */
 export function languageOf(key: unknown): string | null {
   if (typeof key !== "string") return null;
   const code = key
@@ -187,7 +162,6 @@ export function languageOf(key: unknown): string | null {
   return MARC_TO_ISO6391.get(code) ?? null;
 }
 
-/** The large cover by cover ID. */
 export function coverUrl(id: number): string {
   return `${COVERS_ORIGIN}/b/id/${id}-L.jpg`;
 }
@@ -196,7 +170,6 @@ const COVER_ID_IN_URL = /\/b\/id\/(\d+)-[SML]\.jpg/;
 const MAX_CANDIDATES = 3;
 
 function coverIds(data: Record<string, unknown>, details: Record<string, unknown> | undefined): number[] {
-  // Open Library marks a deleted cover with -1.
   const ids = array(details?.covers).filter(
     (id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0,
   );
@@ -217,7 +190,6 @@ function names(entries: unknown): unknown[] {
   return array(entries).map((entry) => (typeof entry === "string" ? entry : record(entry)?.name));
 }
 
-/** The draft fields in `{ data, details }`; `null` when `data` has no record for the ISBN. */
 export function readOpenLibrary(isbn13: string, response: unknown): SourceDraft | null {
   const key = `ISBN:${isbn13}`;
   const data = record(record(record(response)?.data)?.[key]);

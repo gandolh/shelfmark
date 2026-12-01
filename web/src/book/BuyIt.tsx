@@ -7,11 +7,6 @@ import { saveFailure } from "../add/words";
 import { useBooks } from "../books/store";
 import { Button } from "../components/Button";
 
-/**
- * "I bought it", on a wishlist book's page: asks for a shelf, then the
- * caller moves this same row to Owned (`collection: "owned"`, the shelf,
- * `acquiredOn` today). The shelf starts on the one used most recently.
- */
 export function BuyIt({
   book,
   onBuy,

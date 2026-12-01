@@ -1,4 +1,3 @@
-// The feature's public surface: what `app.ts`, the entry and the recommendations feature use.
 export { lookupRoutes, type LookupRoutesOptions } from "./routes.js";
 export { cipDatabasePath, openCipStore, type CipStore } from "./cip/store.js";
 export { startCip } from "./cip/start.js";

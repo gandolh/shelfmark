@@ -13,51 +13,28 @@ import type { ScannedCode } from "../scanner/detector";
 import { EMPTY_FORM, joinAuthors, type FormFields, type FormValues } from "./form";
 import type { Failure } from "./words";
 
-/**
- * Add a book as a state machine: which mode the page is in, what the result
- * sheet shows, and the session's count. Pure (no React, no fetch), so every
- * transition is unit-tested; AddBookPage runs the lookups and saves it asks
- * for and reports back with events.
- *
- * The page never navigates while the camera runs (scanning.md): scanning,
- * confirming and saving are steps here, not routes.
- */
-
 export type Mode = "scan" | "isbn" | "manual";
 
-/** Where a new book's cover comes from once it is saved. A photo the owner takes wins over all of these. */
 export type CoverPlan =
   | { kind: "candidates"; urls: readonly string[] }
-  /** Another copy: the first copy's stored cover, copied across; `coverUpdatedAt` is its version. */
   | { kind: "copy"; fromId: number; coverUpdatedAt: string | null }
   | { kind: "none" };
 
-/** The fields a confirm step saves; shelf and status are the owner's to pick. */
 export type Details = Omit<BookCreate, "shelf" | "status" | "collection">;
 
-/** A book ready to confirm: the found sheet's content. */
 export interface Proposal {
   details: Details;
-  /** The sources the details came from, or another copy of a book already saved. */
   origin: readonly LookupSource[] | "copy";
   cover: CoverPlan;
 }
 
-/** The fields the by-hand form doesn't show, kept and saved with it: the rest of a draft, a scanned barcode. */
 export interface FormBase {
   details: Partial<Details>;
   cover: CoverPlan;
 }
 
-/** The form's first values. `shelf` undefined: the page's default (the shelf used last). */
 export type FormInitial = Omit<FormValues, "shelf"> & { shelf?: string | null };
 
-/**
- * Why the form is open: `manual` (By hand), `not-found` (no source knew the
- * ISBN), `untitled` (found without a title), `edit` (Edit details on a
- * found book), `barcode` (a code that isn't an ISBN), `failed` (by hand after
- * a lookup failed), `copy` (another copy with nothing known to copy from).
- */
 export type FormReason = "manual" | "not-found" | "untitled" | "edit" | "barcode" | "failed" | "copy";
 
 export interface SaveState {
@@ -65,26 +42,6 @@ export interface SaveState {
   failure: Failure | null;
 }
 
-/**
- * What the sheet shows. Every step has an `id`, new for each step entered:
- * a lookup's answer carries the id it was asked under (a stale one is
- * dropped), and a form remounts with fresh values for each new id.
- *
- * - `ready`: nothing; the scanner reads (Scan) or the field waits (Type ISBN).
- * - `typing`: Scan mode's sheet asking for the ISBN after a non-ISBN barcode.
- * - `looking`: a lookup in flight.
- * - `other`: a barcode that isn't an ISBN.
- * - `failed`: the lookup didn't answer.
- * - `offline`: the lookup couldn't reach the server, so the device's copy of
- *   the library answered (offline/library.ts). Nothing on it can be saved.
- * - `owned`: the ISBN is already in the library.
- * - `wishlisted`: no copy is owned, but one is on the wishlist: "I bought it"
- *   asks for a shelf and moves that row to Owned (`save` is that call's state).
- * - `found`: a draft (or another copy) to confirm with a shelf and a status.
- * - `queue`: the scans waiting to be looked up (queued offline); opening one
- *   leaves this step for the ordinary sheet of its answer.
- * - `form`: the by-hand form.
- */
 export type Step =
   | { kind: "ready"; id: number }
   | { kind: "typing"; id: number; code: string }
@@ -94,7 +51,6 @@ export type Step =
   | { kind: "offline"; id: number; isbn13: string; answer: OfflineAnswer }
   | { kind: "owned"; id: number; lookup: LookupResponse }
   | { kind: "wishlisted"; id: number; lookup: LookupResponse; save: SaveState }
-  /** `shelf`: the shelf chosen when the scan was queued (offline/queue.ts); left out, the page's default. */
   | {
       kind: "found";
       id: number;
@@ -116,54 +72,35 @@ export type Step =
 
 export type StepKind = Step["kind"];
 
-/** What the top of the page says for a moment after a save. */
 export type Notice =
-  /** `outcome`: `wishlist` (added to the wishlist), `bought` (moved from the wishlist to a shelf); left out for a new owned book. */
   | { id: number; kind: "saved"; bookId: number; title: string; outcome?: SavedOutcome }
   | { id: number; kind: "cover-failed"; bookId: number; title: string }
-  /** An offline scan went (or didn't) onto the queue. */
   | { id: number; kind: "queued"; isbn13: string; outcome: QueueOutcome };
 
-/** `already`: the ISBN was waiting; `failed`: the device wouldn't keep it. */
 export type QueueOutcome = "queued" | "already" | "failed";
 
-/** How a save differs from a new owned book. */
 export type SavedOutcome = "wishlist" | "bought";
 
 export interface FlowState {
   mode: Mode;
   step: Step;
-  /** The next id to hand out, to steps and notices alike. */
   next: number;
-  /** Books saved since the page opened (the session counter). */
   added: number;
-  /** The shelf of the last book saved here; `undefined` until one is. The next book defaults to it. */
   lastShelf: string | null | undefined;
   notice: Notice | null;
-  /**
-   * The queued scan (offline/queue.ts) the sheet came from, while the sheet is
-   * still that scan's: its answer, "Edit details" or "Add another copy" on it.
-   * Saving or discarding there takes the scan out of the queue; leaving the
-   * sheet any other way keeps it queued.
-   */
   queued: number | null;
 }
 
 export type FlowEvent =
   | { type: "mode"; mode: Mode }
-  /** `known`: the answer the page already has for this ISBN (memo.ts), shown without a request. */
   | { type: "scanned"; code: ScannedCode; known?: LookupResponse }
   | { type: "submit-isbn"; isbn13: string; known?: LookupResponse }
   | { type: "looked-up"; id: number; lookup: LookupResponse }
   | { type: "lookup-failed"; id: number; failure: Failure }
-  /** The server couldn't be reached and the device's copy of the library has an answer. */
   | { type: "answered-offline"; id: number; answer: OfflineAnswer }
   | { type: "retry" }
-  /** The page asked the queue to keep an offline scan ("Look it up later"), and this is what came of it. */
   | { type: "queued"; isbn13: string; outcome: QueueOutcome }
-  /** "Waiting to look up (N)": the list of queued scans. */
   | { type: "show-queue" }
-  /** A queued scan's answer (`null`: the lookup was refused, so the form opens) as the ordinary sheet, on the shelf it was queued with. */
   | { type: "open-queued"; id: number; isbn13: string; lookup: LookupResponse | null; shelf: string | null }
   | { type: "type-isbn" }
   | { type: "by-hand" }
@@ -171,7 +108,6 @@ export type FlowEvent =
   | { type: "another-copy"; proposal: Proposal | null }
   | { type: "discard" }
   | { type: "save" }
-  /** `outcome`: `wishlist` leaves the default shelf alone; `bought` (from "I bought it") sets it to the shelf chosen. */
   | { type: "saved"; book: { id: number; title: string; shelf: string | null }; outcome?: SavedOutcome }
   | { type: "save-failed"; failure: Failure }
   | { type: "cover-failed"; book: { id: number; title: string } }
@@ -191,7 +127,6 @@ export function initialFlow(mode: Mode, carried?: Pick<FlowState, "added" | "las
   };
 }
 
-/** The step a mode rests in: a blank form By hand, nothing otherwise. */
 function restingStep(mode: Mode, id: number): Step {
   if (mode !== "manual") return { kind: "ready", id };
   return {
@@ -207,20 +142,14 @@ function restingStep(mode: Mode, id: number): Step {
 
 const NO_BASE: FormBase = { details: {}, cover: { kind: "none" } };
 
-/**
- * The scanner can read only while nothing is on the sheet: a result is the
- * owner's until they act on it, and its buttons bring the camera back.
- */
 export function scannerPaused(state: FlowState): boolean {
   return state.mode !== "scan" || state.step.kind !== "ready";
 }
 
-/** True while a save is in flight: the sheet's buttons wait. */
 export function isSaving(step: Step): boolean {
   return (step.kind === "found" || step.kind === "form" || step.kind === "wishlisted") && step.save.saving;
 }
 
-/** The ISBN the sheet is about, if any: Enter on the same ISBN again does nothing. */
 export function currentIsbn(step: Step): string | null {
   switch (step.kind) {
     case "looking":
@@ -238,9 +167,6 @@ export function currentIsbn(step: Step): string | null {
   }
 }
 
-// --- Proposals ------------------------------------------------------------------
-
-/** A found draft as the details to save: never the draft itself (the create body is strict). */
 export function proposalFromDraft(draft: Draft & { title: string }): Proposal {
   return {
     details: {
@@ -264,11 +190,6 @@ export function proposalFromDraft(draft: Draft & { title: string }): Proposal {
   };
 }
 
-/**
- * Another copy of a saved book: the details as the owner keeps them (they
- * may have corrected the draft), the first copy's cover copied across, or
- * the draft's candidate when the first copy has none.
- */
 export function proposalFromBook(book: Book, draft: Draft | null): Proposal {
   const candidates = draft?.coverCandidates.map((c) => c.url) ?? [];
   return {
@@ -297,7 +218,6 @@ export function proposalFromBook(book: Book, draft: Draft | null): Proposal {
   };
 }
 
-/** The copy saved last, of those a lookup found: the one "Open the book" opens. */
 export function newestCopy(owned: LookupResponse["owned"]): LookupResponse["owned"][number] | null {
   return owned.reduce<LookupResponse["owned"][number] | null>(
     (a, b) => (a === null || b.createdAt > a.createdAt ? b : a),
@@ -305,10 +225,6 @@ export function newestCopy(owned: LookupResponse["owned"]): LookupResponse["owne
   );
 }
 
-/**
- * "Add another copy": the newest saved copy's details when the library has
- * it, else the draft's; `null` when neither is known (the form opens).
- */
 export function copyProposal(lookup: LookupResponse, books: readonly Book[]): Proposal | null {
   const newest = newestCopy(lookup.owned);
   const saved = newest === null ? undefined : books.find((book) => book.id === newest.id);
@@ -318,10 +234,6 @@ export function copyProposal(lookup: LookupResponse, books: readonly Book[]): Pr
   return null;
 }
 
-/**
- * The create body for a confirmed proposal. On the wishlist there is no
- * shelf: the caller passes `null`, and `collection: "wishlist"` is sent.
- */
 export function bodyFromProposal(
   proposal: Proposal,
   shelf: string | null,
@@ -331,18 +243,15 @@ export function bodyFromProposal(
   return { ...proposal.details, shelf, status, ...(collection === "wishlist" ? { collection } : {}) };
 }
 
-/** The wishlisted copy "I bought it" moves: the first one a lookup found. */
 export function wishlistedCopy(lookup: LookupResponse): LookupResponse["wishlisted"][number] | null {
   return lookup.wishlisted[0] ?? null;
 }
 
-/** Today as `YYYY-MM-DD` in the owner's own day: the `acquiredOn` of a book just bought. */
 export function todayIso(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** The create body for the form: its fields over the details it doesn't show. */
 export function bodyFromForm(fields: FormFields, base: FormBase): BookCreate {
   return {
     ...base.details,
@@ -371,7 +280,6 @@ function initialFromDetails(details: Partial<Details>, extra: Partial<FormInitia
   };
 }
 
-/** The details a form keeps but doesn't show: everything but its own fields. */
 function hiddenDetails(details: Partial<Details>): Partial<Details> {
   const {
     title: _title,
@@ -385,9 +293,6 @@ function hiddenDetails(details: Partial<Details>): Partial<Details> {
   return rest;
 }
 
-// --- The machine ----------------------------------------------------------------
-
-/** The step a lookup's answer leads to. Already owned wins over wishlisted, and both win over found. */
 function answered(lookup: LookupResponse, id: number, shelf?: string | null): Step {
   const chosen: Partial<FormInitial> = shelf === undefined ? {} : { shelf };
   if (lookup.owned.length > 0) return { kind: "owned", id, lookup };
@@ -430,7 +335,6 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
   const next = reduce(state, event);
   if (next === state) return state;
   if (event.type === "open-queued") return { ...next, queued: next.step === state.step ? state.queued : event.id };
-  // Still the same sheet (a save in flight, a failure), or one it leads to on the same scan.
   const same = next.step.id === state.step.id || event.type === "edit" || event.type === "another-copy";
   return same || next.queued === null ? next : { ...next, queued: null };
 }
@@ -449,7 +353,6 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
   switch (event.type) {
     case "mode":
       if (event.mode === state.mode) return state;
-      // Leaving a mode drops its unsaved result; a save in flight still lands and counts.
       return go(restingStep(event.mode, id), { mode: event.mode });
 
     case "scanned": {
@@ -462,7 +365,6 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "submit-isbn":
       if (saving || state.mode === "manual") return state;
       if (state.mode === "scan" && step.kind !== "typing") return state;
-      // A double read from a USB scanner, or Enter pressed again: the answer is already here.
       if (currentIsbn(step) === event.isbn13 && step.kind !== "failed" && step.kind !== "offline") return state;
       return go(event.known ? answered(event.known, id) : { kind: "looking", id, isbn13: event.isbn13 });
 
@@ -488,7 +390,6 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "queued": {
       const notice: Notice = { id: id + 1, kind: "queued", isbn13: event.isbn13, outcome: event.outcome };
       const waiting = (step.kind === "offline" || step.kind === "failed") && step.isbn13 === event.isbn13;
-      // Kept (or already kept): the sheet is done and the scanner reads the next book. Not kept: the sheet stays.
       if (event.outcome === "failed" || !waiting) return { ...state, notice: { ...notice, id }, next: id + 1 };
       return { ...state, step: restingStep(state.mode, id), notice, next: id + 2 };
     }
@@ -576,16 +477,13 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
       return { ...state, step: { ...step, save: { saving: true, failure: null } } };
 
     case "saved": {
-      // Counted even when the owner has moved on: the book is in the library.
       const { outcome } = event;
       const counted: Partial<FlowState> = {
         added: state.added + 1,
-        // A wishlist book has no shelf: the next book keeps defaulting to the last real one.
         lastShelf: outcome === "wishlist" ? state.lastShelf : event.book.shelf,
         notice: { id, kind: "saved", bookId: event.book.id, title: event.book.title, outcome },
       };
       if (!saving) return { ...state, ...counted, next: id + 1 };
-      // The resting step and the notice each take an id, the notice's the newer.
       return {
         ...state,
         ...counted,

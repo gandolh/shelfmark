@@ -1,11 +1,5 @@
 import { CONDITIONS, STATUSES, type Condition, type Format, type Status } from "@shelfmark/shared";
 
-/**
- * What a CSV column can become, the known files' headers, and how a cell's
- * text turns into a value. A header is compared by its letters and digits
- * only, in lower case ("Number of Pages" and "number_of_pages" are the same).
- */
-
 export const IMPORT_FIELDS = [
   { id: "title", label: "Title" },
   { id: "authors", label: "Authors, separated by ;" },
@@ -44,7 +38,6 @@ export function headerKey(header: string): string {
 
 type Aliases = Readonly<Record<string, ImportFieldId>>;
 
-/** Goodreads: "Library Export". `Exclusive Shelf` is read / currently-reading / to-read, so it is the status. */
 const GOODREADS: Aliases = {
   title: "title",
   author: "authors",
@@ -61,7 +54,6 @@ const GOODREADS: Aliases = {
   privatenotes: "notes",
 };
 
-/** Libib's export. */
 const LIBIB: Aliases = {
   title: "title",
   creators: "authorsComma",
@@ -79,7 +71,6 @@ const LIBIB: Aliases = {
   status: "status",
 };
 
-/** LibraryThing's export; its author column is "Last, First". */
 const LIBRARYTHING: Aliases = {
   title: "title",
   primaryauthor: "authorsLastFirst",
@@ -99,7 +90,6 @@ const LIBRARYTHING: Aliases = {
   fromwhere: "acquiredFrom",
 };
 
-/** Shelfmark's own export: the column labels of the Library table (library/columns.ts). */
 const SHELFMARK: Aliases = {
   title: "title",
   author: "authors",
@@ -107,7 +97,6 @@ const SHELFMARK: Aliases = {
   publisher: "publisher",
   year: "year",
   shelf: "shelf",
-  // "Your status" and "Your rating" since 2026-11-17; "Status" and "Rating" in an export from before.
   yourstatus: "status",
   status: "status",
   isbn: "isbn",
@@ -130,7 +119,6 @@ const SHELFMARK: Aliases = {
   currency: "currency",
 };
 
-/** Headers a hand-made spreadsheet is likely to have; only a first guess for the mapping step. */
 const GENERIC: Aliases = {
   title: "title",
   name: "title",
@@ -182,12 +170,10 @@ const GENERIC: Aliases = {
 export interface ImportFormat {
   id: "goodreads" | "libib" | "librarything" | "shelfmark";
   name: string;
-  /** The headers that tell this file from the others. */
   signature: readonly string[];
   aliases: Aliases;
 }
 
-/** Most specific first: Shelfmark's labels overlap with the others'. */
 export const FORMATS: readonly ImportFormat[] = [
   { id: "goodreads", name: "Goodreads", signature: ["exclusiveshelf"], aliases: GOODREADS },
   { id: "librarything", name: "LibraryThing", signature: ["primaryauthor"], aliases: LIBRARYTHING },
@@ -201,12 +187,10 @@ export const FORMATS: readonly ImportFormat[] = [
 ];
 
 export interface Guess {
-  /** The recognised export, or `null` for anything else (the mapping step opens). */
   format: ImportFormat | null;
   mapping: Mapping;
 }
 
-/** Which export the headers are, and the mapping that goes with it (or a generic guess). */
 export function guessMapping(headers: readonly string[]): Guess {
   const keys = headers.map(headerKey);
   const format = FORMATS.find((f) => f.signature.some((s) => keys.includes(s))) ?? null;
@@ -214,14 +198,10 @@ export function guessMapping(headers: readonly string[]): Guess {
   return { format, mapping: keys.map((key) => aliases[key] ?? null) };
 }
 
-/** A file can be read when a column gives a title or an ISBN. */
 export function isUsable(mapping: Mapping): boolean {
   return mapping.includes("title") || mapping.includes("isbn");
 }
 
-// --- Cell values ----------------------------------------------------------------
-
-/** Goodreads writes `="0441172717"` and LibraryThing `[0441172717]`: only the digits and a final X are the ISBN. */
 export function isbnText(cell: string): string {
   return cell.replace(/[^0-9Xx]/g, "").toUpperCase();
 }
@@ -233,7 +213,6 @@ export function splitList(cell: string, separator: RegExp): string[] {
     .filter((item) => item !== "");
 }
 
-/** "Herbert, Frank" → "Frank Herbert"; a name without exactly one comma is left alone. */
 export function firstLast(name: string): string {
   const parts = name.split(",").map((part) => part.trim());
   return parts.length === 2 && parts[0] && parts[1] ? `${parts[1]} ${parts[0]}` : name.trim();
@@ -251,13 +230,11 @@ export function parsePages(cell: string): number | undefined {
   return pages >= 1 && pages <= 100_000 ? pages : undefined;
 }
 
-/** 1 to 5, halves rounded; 0 and anything else is "no rating". */
 export function parseRating(cell: string): number | undefined {
   const rating = Math.round(Number(cell.trim().replace(",", ".")));
   return rating >= 1 && rating <= 5 ? rating : undefined;
 }
 
-/** `YYYY-MM-DD`, also written `YYYY/MM/DD` or `YYYY.MM.DD`, if it is a real day. */
 export function parseDate(cell: string): string | undefined {
   const match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(cell.trim());
   if (!match) return undefined;
@@ -267,7 +244,6 @@ export function parseDate(cell: string): string | undefined {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** "49.90", "49,90" or "1.234,50 RON" in bani (minor units); a comma or dot followed by three digits is a thousands mark. */
 export function parsePrice(cell: string): number | undefined {
   const text = cell.replace(/[^\d.,]/g, "");
   if (!/\d/.test(text)) return undefined;
@@ -329,7 +305,6 @@ const LANGUAGE_CODES: Record<string, string> = {
 };
 let languageByName: Map<string, string> | undefined;
 
-/** A two-letter code, a three-letter one, or an English name ("Romanian", as export writes it) to ISO 639-1. */
 export function parseLanguage(cell: string): string | undefined {
   const text = cell.trim().toLowerCase();
   if (/^[a-z]{2}$/.test(text)) return text;

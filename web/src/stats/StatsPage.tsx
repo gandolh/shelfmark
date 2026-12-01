@@ -26,13 +26,6 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/**
- * Stats: reached from the account menu, not a place of its own.
- * Counts of the owned books by author, language, shelf, status and decade,
- * and money spent per year, all worked out here from the books already loaded.
- * A count opens the Library on those books.
- */
-// A table on a white card: left-aligned cells on divider rules, the last column right-aligned, no rule under the last row.
 const TABLE =
   "w-full border-collapse bg-surface rounded-container text-body [&_th]:py-2.5 [&_th]:px-4 [&_th]:border-b [&_th]:border-divider [&_th]:text-left [&_th]:font-regular [&_td]:py-2.5 [&_td]:px-4 [&_td]:border-b [&_td]:border-divider [&_td]:text-left [&_td]:font-regular last:[&_td]:text-right last:[&_td]:tabular-nums [&_tr:last-child>*]:border-b-0";
 
@@ -134,7 +127,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** A count that opens the Library on its books; plain text when there is no filter for it. */
 function Count({ count, filter, label }: { count: number; filter: LibraryFilter | null; label: string }) {
   if (!filter) return <span>{count}</span>;
   return (

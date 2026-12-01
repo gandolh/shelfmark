@@ -35,12 +35,9 @@ import {
   waitingLine,
 } from "./words";
 
-/** What the sheet's buttons ask the page to do. */
 export interface SheetActions {
   saveProposal: (proposal: Proposal, shelf: string | null, status: Status, photo: CoverPhoto | null) => void;
-  /** "Add to wishlist": saves the proposal with `collection: "wishlist"`, no shelf. */
   saveToWishlist: (proposal: Proposal, photo: CoverPhoto | null) => void;
-  /** "I bought it": moves the wishlisted book (`bookId`) to Owned on `shelf`, acquired today. */
   buy: (bookId: number, shelf: string | null) => void;
   saveForm: (fields: FormFields, base: FormBase, photo: CoverPhoto | null) => void;
   discard: () => void;
@@ -49,11 +46,8 @@ export interface SheetActions {
   typeIsbn: () => void;
   byHand: () => void;
   retry: () => void;
-  /** "Look it up later": queue an offline scan's ISBN with the shelf picked, if any. */
   lookLater: (isbn13: string, shelf: string | null) => void;
-  /** A queued scan's answer as the ordinary sheet (or the by-hand form when the lookup was refused). */
   openQueued: (id: number) => void;
-  /** Drop a queued scan. */
   removeQueued: (id: number) => void;
   submitIsbn: (isbn13: string) => void;
 }
@@ -61,34 +55,21 @@ export interface SheetActions {
 export interface ResultSheetProps {
   step: Exclude<Step, { kind: "ready" }>;
   mode: Mode;
-  /** Over the camera (Scan): the floating sheet. Otherwise a white panel in the page. */
   floating: boolean;
-  /** Move focus into the sheet as it appears. Type ISBN keeps it in the field, for the next scan. */
   takeFocus: boolean;
   shelves: readonly string[];
-  /** The shelf a new book starts on: the one used last. */
   defaultShelf: string | null;
-  /** The library, for an already-owned book's details and cover. */
   books: readonly Book[];
-  /** The scans waiting to be looked up (offline/queueStore.ts). */
   queue: readonly QueueItem[];
   on: SheetActions;
 }
 
-/** The primary actions, worded for the mode: the owner's next move is in the label. */
 const WORDS: Record<Mode, { save: string; next: string; discard: string }> = {
   scan: { save: "Save and scan the next one", next: "Scan the next one", discard: "Discard this scan" },
   isbn: { save: "Save and type the next one", next: "Type the next one", discard: "Discard this ISBN" },
   manual: { save: "Save and add the next one", next: "Add the next one", discard: "Discard" },
 };
 
-/**
- * A scan's result, in every state the flow has: looking it up, found,
- * already owned, not found (the by-hand form), a barcode that isn't an ISBN,
- * and a failed lookup. The primary action is a full-width accent pill; the
- * way out ("Not this book", "Discard this scan") sits apart, under it, in
- * plain ink.
- */
 export function ResultSheet({
   step,
   mode,
@@ -190,7 +171,6 @@ interface Shared {
   on: SheetActions;
 }
 
-/** Focus the heading as a step appears, so a screen reader starts there and Tab goes on into the sheet. */
 function useHeadingFocus(takeFocus: boolean) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -199,7 +179,6 @@ function useHeadingFocus(takeFocus: boolean) {
   return heading;
 }
 
-/** The row every result opens with: the cover, then what the book is. */
 function Head({ cover, children }: { cover: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-start gap-4">
@@ -209,7 +188,6 @@ function Head({ cover, children }: { cover: ReactNode; children: ReactNode }) {
   );
 }
 
-/** A plain-ink way out, apart from the primary action. */
 function Leave({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
     <Button variant="quiet" className="text-ink-2 hover:text-ink active:text-ink" onClick={onClick} disabled={disabled}>
@@ -218,11 +196,8 @@ function Leave({ children, onClick, disabled }: { children: ReactNode; onClick: 
   );
 }
 
-// --- Looking it up ---------------------------------------------------------------
-
 function Looking({ isbn13, headingId, takeFocus, on }: Shared & { isbn13: string }) {
   const heading = useHeadingFocus(takeFocus);
-  // Open Library takes two calls per book, 400 ms apart, and is sometimes slow.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 3500);
@@ -256,8 +231,6 @@ function Looking({ isbn13, headingId, takeFocus, on }: Shared & { isbn13: string
   );
 }
 
-// --- Found ------------------------------------------------------------------------
-
 function proposalCover(proposal: Proposal, photo: CoverPhoto | null): { book: CoverBook; src?: string } {
   const { details, cover } = proposal;
   const book: CoverBook = { title: details.title, authors: details.authors ?? [], language: details.language ?? null };
@@ -278,7 +251,6 @@ function Found({
   on,
 }: Shared & { step: Extract<Step, { kind: "found" }>; shelves: readonly string[]; defaultShelf: string | null }) {
   const heading = useHeadingFocus(takeFocus);
-  // A queued scan keeps the shelf chosen when it was scanned.
   const [shelf, setShelf] = useState(step.shelf === undefined ? defaultShelf : step.shelf);
   const [status, setStatus] = useState<Status>("unread");
   const [photo, setPhoto] = useState<CoverPhoto | null>(null);
@@ -346,8 +318,6 @@ function Found({
   );
 }
 
-// --- Already owned ----------------------------------------------------------------
-
 function Owned({
   step,
   books,
@@ -359,13 +329,11 @@ function Owned({
   const heading = useHeadingFocus(takeFocus);
   const [now] = useState(() => new Date());
   const { owned, draft, isbn13 } = step.lookup;
-  // The owned step always has a copy; the fallback only satisfies the type.
   const newest = newestCopy(owned) ?? { id: 0, shelf: null, createdAt: "" };
   const saved = books.find((book) => book.id === newest.id);
   const title = saved?.title ?? draft?.title ?? `ISBN ${isbn13}`;
   const byline = bylineLine(saved ?? draft ?? {});
   const coverBook: CoverBook = saved ?? { title, authors: draft?.authors ?? [], language: draft?.language ?? null };
-  // A copy saved a moment ago may still be fetching its cover: show the draft's meanwhile.
   const src = saved?.hasCover ? undefined : draft?.coverCandidates[0]?.url;
 
   return (
@@ -401,8 +369,6 @@ function Owned({
   );
 }
 
-// --- On the wishlist -------------------------------------------------------------
-
 function Wishlisted({
   step,
   books,
@@ -422,7 +388,6 @@ function Wishlisted({
   const [shelf, setShelf] = useState(defaultShelf);
   const { lookup, save } = step;
   const { draft, isbn13 } = lookup;
-  // The wishlisted step always has a copy; the fallback only satisfies the type.
   const wanted = wishlistedCopy(lookup) ?? { id: 0 };
   const saved = books.find((book) => book.id === wanted.id);
   const title = saved?.title ?? draft?.title ?? `ISBN ${isbn13}`;
@@ -472,13 +437,6 @@ function Wishlisted({
   );
 }
 
-// --- The offline answer -----------------------------------------------------------
-
-/**
- * The device's copy of the library answering when the server can't be
- * reached. It only says where the book is: saving needs the network, so no
- * save action is offered, and "Try again" asks the server once it is back.
- */
 function Offline({
   step,
   later,
@@ -526,12 +484,10 @@ interface LookLaterProps {
   isbn13: string;
   shelves: readonly string[];
   defaultShelf: string | null;
-  /** The ISBN is already in the queue. */
   waiting: boolean;
   on: SheetActions;
 }
 
-/** Offline, a book to add: queue its ISBN (and a shelf) to be looked up once the network is back. */
 function LookLater({ isbn13, shelves, defaultShelf, waiting, on }: LookLaterProps) {
   const [shelf, setShelf] = useState(defaultShelf);
   if (waiting) return <p className="text-meta text-muted tabular-nums">Already waiting to be looked up.</p>;
@@ -544,8 +500,6 @@ function LookLater({ isbn13, shelves, defaultShelf, waiting, on }: LookLaterProp
     </>
   );
 }
-
-// --- A barcode that isn't an ISBN -------------------------------------------------
 
 function Other({ code, headingId, takeFocus, words, on }: Shared & { code: string }) {
   const heading = useHeadingFocus(takeFocus);
@@ -585,7 +539,6 @@ function Other({ code, headingId, takeFocus, words, on }: Shared & { code: strin
   );
 }
 
-/** Scan mode's own ISBN field, after a non-ISBN barcode: the camera stays, paused, behind it. */
 function Typing({ code, headingId, takeFocus, on }: Shared & { code: string }) {
   return (
     <>
@@ -611,8 +564,6 @@ function Typing({ code, headingId, takeFocus, on }: Shared & { code: string }) {
     </>
   );
 }
-
-// --- A failed lookup ----------------------------------------------------------------
 
 function Failed({
   message,
@@ -655,9 +606,6 @@ function Failed({
   );
 }
 
-// --- The queued scans ---------------------------------------------------------------
-
-/** The list behind "Waiting to look up (N)" (or "Ready to confirm (N)"). An answered scan opens as the usual sheet; nothing is saved until it is confirmed there. */
 function Queue({ queue, headingId, takeFocus, on }: Shared & { queue: readonly QueueItem[] }) {
   const heading = useHeadingFocus(takeFocus);
   return (
@@ -711,8 +659,6 @@ function Queue({ queue, headingId, takeFocus, on }: Shared & { queue: readonly Q
     </>
   );
 }
-
-// --- The by-hand form -------------------------------------------------------------
 
 const REST_CAN_WAIT = "Fill in what the cover says; the rest can wait.";
 
@@ -847,9 +793,7 @@ function FormStep({
       intro={<FormIntro step={step} headingId={headingId} onRetry={on.retry} />}
       coverPrompt={step.base.cover.kind === "none" ? COVER_PROMPTS[step.reason] : null}
       onSubmit={(fields, photo) => on.saveForm(fields, step.base, photo)}
-      // Scan: the mock-up's focused title. By hand: the owner just chose to type (unless they came by the tabs' arrows).
       autoFocus={takeFocus && (mode === "scan" || manual)}
-      // The intro names the ISBN a lookup was made with; the field is for one typed by hand or corrected.
       showIsbn={!(step.reason === "not-found" || step.reason === "untitled" || step.reason === "copy")}
       secondary={
         manual ? undefined : (

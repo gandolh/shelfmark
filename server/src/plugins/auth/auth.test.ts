@@ -9,18 +9,11 @@ import { loadConfig } from "../../config.js";
 import { databasePath, openDb } from "../../db/open.js";
 import { openAccounts, seedOwner } from "./accounts.js";
 
-/**
- * Linking and unlinking Ward, and renaming, through the real app: the vendored
- * plugin's `/auth/*` routes as Shelfmark wires them. Ward itself is never
- * reached: the issuer is the discard port on loopback.
- */
-
 interface Owner {
   app: FastifyInstance;
   dataDir: string;
   username: string;
   password: string;
-  /** `app.inject` with the owner's session cookie. */
   inject(options: InjectOptions): Promise<LightMyRequestResponse>;
 }
 
@@ -32,7 +25,6 @@ afterEach(async () => {
   current = undefined;
 });
 
-/** A Ward client key in the shape `createWardClient` reads, made now, for a test only. */
 function testClientKey(): string {
   const { privateKey } = generateKeyPairSync("ed25519");
   return Buffer.from(JSON.stringify({ ...privateKey.export({ format: "jwk" }), kid: "test-key" })).toString(
@@ -49,13 +41,11 @@ function wardSettings(): NodeJS.ProcessEnv {
   };
 }
 
-/** The app on a temporary data folder with the owner signed in. */
 async function signedIn(env: NodeJS.ProcessEnv = {}): Promise<Owner> {
   const dataDir = await mkdtemp(join(tmpdir(), "shelfmark-auth-test-"));
   const app = await buildApp(loadConfig({ DATA_DIR: dataDir, ...env }));
   const username = "owner";
   const password = randomBytes(12).toString("base64url");
-  // A second connection, as the seed script run against a live server would be.
   const db = openDb(databasePath(dataDir));
   try {
     await seedOwner(openAccounts(db), { username, password });
@@ -88,7 +78,6 @@ describe("linking Ward asks for the current password", () => {
     const wrong = await link({ currentPassword: "not the password" });
     expect(wrong.statusCode).toBe(401);
     expect(wrong.json()).toEqual({ error: "invalid_credentials" });
-    // The right one starts the link; only Ward (nothing listens at the issuer) is missing.
     const right = await link({ currentPassword: t.password });
     expect(right.statusCode).toBe(503);
     expect(right.json()).toEqual({ error: "ward_unavailable" });

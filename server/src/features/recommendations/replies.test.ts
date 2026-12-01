@@ -26,7 +26,6 @@ afterEach(() => {
   db.close();
 });
 
-/** The routes' own wiring: a real store and import job over a fake Open Library. */
 function setup() {
   const fetch = fakeFetch((url) => {
     if (url.pathname !== "/search.json") return undefined;

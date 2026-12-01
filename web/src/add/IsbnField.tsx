@@ -5,42 +5,24 @@ import { Button } from "../components/Button";
 import { AlertIcon } from "./icons";
 import { isbnProblem } from "./words";
 
-/** What the page can do to the field: put the cursor back in it after a save. */
 export interface IsbnFieldHandle {
   focus: () => void;
-  /** Empty it, forget its error, and focus it: ready for the next book. */
   reset: () => void;
 }
 
 export interface IsbnFieldProps {
-  /** A valid ISBN, as 13 digits. Called on Enter or the button. */
   onSubmit: (isbn13: string) => void;
   ref?: Ref<IsbnFieldHandle>;
   label?: string;
-  /** Under the field while nothing is wrong. */
   hint?: ReactNode;
   submitLabel?: string;
-  /**
-   * After a submit, keep the cursor in the field with the ISBN selected, so a
-   * USB scanner's next code replaces it (the laptop). False lets go of the
-   * field so the result isn't under the phone's keyboard.
-   */
   keepFocus?: boolean;
-  /** A lookup is running: the button waits. */
   busy?: boolean;
   autoFocus?: boolean;
-  /** A draft is open under the field: Look up turns grey, shares the field's row and the hint goes. */
   draftOpen?: boolean;
-  /** `large` is Type ISBN's own field; `regular` fits a sheet. */
   size?: "large" | "regular";
 }
 
-/**
- * One field for an ISBN-10 or -13, as printed (hyphens, spaces, a final X).
- * `inputmode="numeric"` brings up the number pad, which has no X, so an X key
- * appears once nine digits are in. Enter submits, which is all a USB or
- * Bluetooth scanner needs: it types the digits and presses Enter.
- */
 export function IsbnField({
   onSubmit,
   ref,
@@ -151,7 +133,6 @@ export function IsbnField({
         {submitLabel}
       </Button>
       {problem ? (
-        // A new element each time, so the alert is announced as it appears.
         <p
           key="problem"
           id={describedBy}

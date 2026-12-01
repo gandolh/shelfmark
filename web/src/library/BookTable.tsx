@@ -36,32 +36,6 @@ import { isSelected, selectAllState, type Selection } from "./selection";
 import { directionLabel, toggleSort, type Sorting } from "./sort";
 import { updatePrefs } from "./state";
 
-/**
- * The Table view (design.md, the `Covers-Desktop` mock-up): one white
- * rounded container; the book first (cover, then title over author), then
- * the shown columns. TanStack Table keeps the columns (order, visibility,
- * widths, resizing) and renders the cells; the rows arrive already
- * searched, filtered and sorted (view.ts), so the export takes the same
- * rows. Rows are virtual and the page itself scrolls, so the header sticks
- * under the top bar. A header click sorts, shift-click adds a key.
- *
- * The table shows one page of the list (`rows`); the pager under it turns
- * the page (LibraryPage).
- *
- * Keyboard: Tab reaches one row (the last one used); ↑ ↓ Page Up/Down Home
- * End move between the page's rows and stop at its first and last; they
- * never turn the page. Enter opens the book. Header buttons sort (Shift
- * with Enter adds a key); the handle between headers resizes with ← →.
- *
- * Before the columns, a box per row selects the book for the bulk bar,
- * and the header's box selects the books on this page, or none of them
- * once they all are; every page is the "Select all" line's (LibraryPage).
- * After "Select all" the header's box lets go of every book. The boxes
- * are not a TanStack column: column order,
- * visibility, widths and saved views never see them. In the row, Tab goes
- * from the box to the title; the arrows move between rows in either.
- */
-
 const features = tableFeatures({
   columnVisibilityFeature,
   columnOrderingFeature,
@@ -71,9 +45,7 @@ const features = tableFeatures({
 
 const helper = createColumnHelper<typeof features, Book>();
 
-/** 12 + the 66 px cover + 12, and the divider over it. */
 export const ROW_HEIGHT = 91;
-/** The select boxes' track: the table's edge padding and the box (the select cell). */
 const SELECT_WIDTH = { desktop: 68, phone: 56 } as const;
 const MAX_WIDTH = 1200;
 const EMPTY: Book[] = [];
@@ -96,17 +68,12 @@ function resolve<T>(updater: Updater<T>, current: T): T {
   return typeof updater === "function" ? (updater as (old: T) => T)(current) : updater;
 }
 
-// --- Rows and their keyboard ----------------------------------------------------------
-
-/** What in a row has focus: its select box or its title link. */
 type RowPart = "select" | "title";
 
 interface RowNav {
-  /** The row whose box and title link are in the Tab order. */
   tabbable: number;
   onFocus: (index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number, part: RowPart) => void;
-  /** A row's box pressed. */
   onToggle: (book: Book) => void;
 }
 
@@ -124,13 +91,9 @@ const STATUS: Record<Book["status"], string> = {
   abandoned: "text-muted",
 };
 
-// A cell: the text in ink-2, one line cut short with an ellipsis (but the readers, which wrap). The first and last
-// cell of a row carry the table's edge padding (`EDGES`, on the row).
 const CELL =
   "flex min-w-0 items-center overflow-hidden px-3 text-meta leading-meta text-ink-2 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap";
 const EDGES = "[&>:first-child]:pl-6 [&>:last-child]:pr-6 max-md:[&>:first-child]:pl-4 max-md:[&>:last-child]:pr-4";
-// A body row is placed by the virtualizer (its transform); 94 px is ROW_HEIGHT. The row carries the keyboard ring of
-// its title link, and a selected row wears the selected row's teal wash, hovered or not.
 const ROW =
   "absolute top-0 left-0 grid h-[91px] w-[max(100%,var(--library-width))] cursor-pointer grid-cols-[var(--library-columns)] border-t border-divider transition-[background-color] duration-(--duration-fast) ease-out hover:bg-(--library-row-hover) data-[index=0]:border-t-transparent data-selected:bg-accent-tint has-[a:focus-visible]:bg-(--library-row-hover) has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-focus-ring";
 
@@ -138,9 +101,7 @@ function Cell({ column, book, index }: { column: LibraryColumn; book: Book; inde
   if (column.id === BOOK_COLUMN_ID) return <BookCell book={book} index={index} />;
   const text = column.text(book);
   if (column.id === "status") return <span className={STATUS[book.status]}>{text}</span>;
-  // Names are never cut: the readers wrap, and past the row's height the cell scrolls rather than hide a name.
   if (column.id === "readers") return <p className="max-h-full min-w-0 overflow-y-auto wrap-anywhere">{text}</p>;
-  // Long text gets the whole of it on hover.
   return <span title={text.length > 24 ? text : undefined}>{text}</span>;
 }
 
@@ -167,7 +128,6 @@ function BookCell({ book, index }: { book: Book; index: number }) {
             {author}
           </span>
         )}
-        {/* A phone has no Shelf or Status column: they sit under the author. */}
         <span className="mt-1 flex flex-wrap gap-x-3 text-meta leading-meta md:hidden">
           {shelf && <span className="text-ink-2">{shelf}</span>}
           <span className={STATUS[book.status]}>{columnById("status").text(book)}</span>
@@ -177,7 +137,6 @@ function BookCell({ book, index }: { book: Book; index: number }) {
   );
 }
 
-/** The row's select box, filling its cell so the whole cell ticks it. */
 function SelectCell({ book, index, selected }: { book: Book; index: number; selected: boolean }) {
   const nav = useContext(RowNavContext);
   return (
@@ -197,7 +156,6 @@ function SelectCell({ book, index, selected }: { book: Book; index: number; sele
   );
 }
 
-/** The header's box: all, some (a dash) or none of the books on this page; after "Select all", every book. */
 function SelectAllCell({ rows, everything, selection, onToggle }: SelectAllCellProps) {
   const state = selectAllState(selection, rows);
   const box = useRef<HTMLInputElement>(null);
@@ -225,41 +183,30 @@ function SelectAllCell({ rows, everything, selection, onToggle }: SelectAllCellP
 }
 
 interface SelectAllCellProps {
-  /** The page's rows. */
   rows: readonly Book[];
-  /** After "Select all": how many books that ticked, on every page; 0 otherwise. */
   everything: number;
   selection: Selection;
   onToggle: () => void;
 }
 
-/** A plain click anywhere on a row opens its book, as the title link does. */
 function onRowClick(event: MouseEvent<HTMLDivElement>, book: Book): void {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if ((event.target as HTMLElement).closest("a, button, input, label")) return;
-  if (window.getSelection()?.type === "Range") return; // selecting text, not opening
+  if (window.getSelection()?.type === "Range") return;
   rememberScroll();
   navigate(bookRoute(book.id));
 }
 
-// --- The table ----------------------------------------------------------------------------
-
 export interface BookTableProps {
-  /** The page's rows: what the table renders. */
   rows: readonly Book[];
-  /** How many books the search and filters let through, on every page, and how many come before this page: the rows' positions in the whole list. */
   total: number;
   pageStart: number;
   sorting: Sorting;
   prefs: LibraryPrefs;
   layout: Layout;
-  /** The ticked books (LibraryPage keeps them, with what they cover). */
   selection: Selection;
-  /** After "Select all": how many books that ticked; 0 while the ticks are the page's. */
   everything: number;
-  /** A row's box pressed. */
   onToggle: (book: Book) => void;
-  /** The header's box pressed. */
   onToggleAll: () => void;
 }
 
@@ -288,7 +235,6 @@ export function BookTable({
       columnVisibility: prefs.columnVisibility,
       columnSizing: prefs.columnSizing,
     },
-    // Whatever the table hands back goes through the same checks as stored prefs.
     onColumnOrderChange: (updater) =>
       updatePrefs(layout, (p) => ({
         ...p,
@@ -310,7 +256,6 @@ export function BookTable({
   const headers = table.getHeaderGroups()[0]?.headers ?? [];
   const tableRows = table.getRowModel().rows;
   const totalWidth = selectWidth + headers.reduce((sum, header) => sum + header.getSize(), 0);
-  // The select boxes first; the book column takes what the others leave; the rest keep their widths.
   const template = [
     `${selectWidth}px`,
     ...headers.map((header) =>
@@ -323,9 +268,6 @@ export function BookTable({
   const body = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
 
-  // Where the rows start on the page, and how much of the top the top bar and
-  // the sticky header cover: the virtualizer needs both, and both move when
-  // the chips row comes and goes or a caption wraps.
   const [geometry, setGeometry] = useState({ margin: 0, covered: 0, overflows: false });
   useLayoutEffect(() => {
     const rowsBox = body.current;
@@ -345,7 +287,6 @@ export function BookTable({
     const page = rowsBox.closest(".page") ?? document.body;
     observer.observe(page);
     observer.observe(rowsBox);
-    // The rows widen with the columns while the body's own box stays put.
     if (rowsBox.firstElementChild) observer.observe(rowsBox.firstElementChild);
     window.addEventListener("resize", measure);
     return () => {
@@ -366,14 +307,10 @@ export function BookTable({
   });
   const items = virtualizer.getVirtualItems();
 
-  // --- Keyboard: one row in the Tab order, arrows between rows ---------------------
-
   const [active, setActive] = useState(0);
-  // The row an arrow moved to, for the page's rows it was pressed on: a turned page drops it.
   const pendingFocus = useRef<{ index: number; part: RowPart; rows: readonly Book[] } | null>(null);
   const firstShown = items[0]?.index ?? 0;
   const lastShown = items.at(-1)?.index ?? 0;
-  // The row last used, while it is rendered; otherwise the first one on screen.
   const tabbable = active >= firstShown && active <= lastShown && active < tableRows.length ? active : firstShown;
 
   useLayoutEffect(() => {
@@ -415,13 +352,10 @@ export function BookTable({
       const step = steps[event.key];
       if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      // At the page's first or last row the arrow stops; it never turns the page.
       const next = Math.max(0, Math.min(tableRows.length - 1, step()));
       if (next !== index) moveTo(next, part);
     },
   };
-
-  // --- The header follows the body sideways; the bar at the bottom scrolls both ----------
 
   useEffect(() => {
     const rowsBox = body.current;
@@ -478,7 +412,6 @@ export function BookTable({
               className={cn(
                 "group/head grid w-[max(100%,var(--library-width))] grid-cols-[var(--library-columns)]",
                 EDGES,
-                // Header cells: 12 px labels that sort, and a handle on the right edge that resizes.
                 "[&>*]:relative [&>*]:overflow-visible [&>*]:py-3.5 [&>*]:text-label [&>*]:leading-label [&>*]:font-semibold [&>*]:text-ink-2",
               )}
             >
@@ -548,8 +481,6 @@ function cellClass(column: LibraryColumn): string {
   );
 }
 
-// --- Headers ------------------------------------------------------------------------------
-
 interface HeaderCellProps {
   header: Header<typeof features, Book, unknown>;
   sorting: Sorting;
@@ -574,7 +505,6 @@ function HeaderCell({ header, sorting, onSort, onResize }: HeaderCellProps) {
       aria-sort={rank === 0 && key ? (key.desc ? "descending" : "ascending") : undefined}
       className={cellClass(column)}
     >
-      {/* A column that only shows has a plain label: there is nothing to sort by. */}
       {column.showOnly ? (
         <span>{column.header}</span>
       ) : (
@@ -584,7 +514,6 @@ function HeaderCell({ header, sorting, onSort, onResize }: HeaderCellProps) {
           data-sorted={key ? "" : undefined}
           onClick={(event) => onSort(column.id, event.shiftKey)}
           onKeyDown={(event) => {
-            // Shift with Enter or Space adds a key, as a shift-click does.
             if ((event.key === "Enter" || event.key === " ") && event.shiftKey) {
               event.preventDefault();
               onSort(column.id, true);

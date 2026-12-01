@@ -1,11 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
 
-/**
- * Add a book's own icons, drawn like components/icons.tsx (24-unit grid, one
- * 1.9 stroke, round caps, `currentColor`, decorative). Kept here because the
- * shared file is the shell's; promote them if another page needs one.
- */
-
 type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & { size?: number };
 
 function Icon({ size = 24, strokeWidth = 1.9, ...rest }: IconProps & { children: ReactNode }) {
@@ -26,7 +20,6 @@ function Icon({ size = 24, strokeWidth = 1.9, ...rest }: IconProps & { children:
   );
 }
 
-/** A camera body: "Take a photo of the front". */
 export function CameraIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -36,7 +29,6 @@ export function CameraIcon(props: IconProps) {
   );
 }
 
-/** A torch, lit or not: the scanner's torch button. */
 export function TorchIcon({ on, ...props }: IconProps & { on?: boolean }) {
   return (
     <Icon {...props}>
@@ -47,7 +39,6 @@ export function TorchIcon({ on, ...props }: IconProps & { on?: boolean }) {
   );
 }
 
-/** A circled exclamation mark: what is wrong with a field, or why a save failed. There is no danger colour. */
 export function AlertIcon(props: IconProps) {
   return (
     <Icon strokeWidth={2} {...props}>
@@ -58,7 +49,6 @@ export function AlertIcon(props: IconProps) {
   );
 }
 
-/** A plus, for "New shelf". */
 export function PlusIcon(props: IconProps) {
   return (
     <Icon strokeWidth={2.1} {...props}>
@@ -67,7 +57,6 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
-/** The bars of a barcode: "This barcode isn't an ISBN". */
 export function BarcodeIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -76,7 +65,6 @@ export function BarcodeIcon(props: IconProps) {
   );
 }
 
-/** A page with lines of text in a frame's corners: "Read the CIP block". */
 export function TextScanIcon(props: IconProps) {
   return (
     <Icon {...props}>

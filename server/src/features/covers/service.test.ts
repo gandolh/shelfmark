@@ -11,7 +11,6 @@ import {
 } from "../../testing/fakeFetch.js";
 import { checkCoverUrl, downloadCover, sniffImage } from "./service.js";
 
-/** The ApiError a call throws, or a failed test when it throws nothing else. */
 async function refusal(run: () => unknown): Promise<ApiError> {
   try {
     await run();
@@ -33,7 +32,6 @@ describe("sniffImage", () => {
     expect(sniffImage(Buffer.from("GIF89a"))).toBeNull();
     expect(sniffImage(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"))).toBeNull();
     expect(sniffImage(new Uint8Array())).toBeNull();
-    // A RIFF container that is not WebP.
     expect(sniffImage(Buffer.from("RIFF\0\0\0\0WAVE"))).toBeNull();
   });
 });
@@ -76,7 +74,6 @@ describe("checkCoverUrl", () => {
     expect(checkCoverUrl("https://ia600100.us.archive.org/x.jpg", { redirect: true }).hostname).toBe(
       "ia600100.us.archive.org",
     );
-    // The archive is a redirect target only: a candidate URL on it is refused.
     expect((await refusal(() => checkCoverUrl("https://archive.org/x.jpg", { redirect: false }))).message).toContain(
       "is not a cover host",
     );
@@ -101,7 +98,6 @@ describe("downloadCover", () => {
       "archive.org",
       "ia600100.us.archive.org",
     ]);
-    // Every hop is manual, so the guard sees each target, and each sends the polite User-Agent.
     expect(fetch.calls.every((call) => call.redirect === "manual")).toBe(true);
     expect(fetch.calls.every((call) => call.headers.has("user-agent"))).toBe(true);
   });
@@ -153,7 +149,6 @@ describe("downloadCover", () => {
       (await refusal(() => downloadCover("https://books.google.com/x", { fetch: declared, maxBytes: 500 }))).message,
     ).toBe("url: the image is larger than 2 MB.");
 
-    // No content-length: the body is counted as it is read.
     const streamed = fakeFetch(() => new Response(new Uint8Array(imageBytes("image/jpeg", 600))));
     expect(
       (await refusal(() => downloadCover("https://books.google.com/x", { fetch: streamed, maxBytes: 500 }))).code,

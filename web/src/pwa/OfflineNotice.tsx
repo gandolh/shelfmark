@@ -11,9 +11,7 @@ function subscribe(notify: () => void): () => void {
   };
 }
 
-/** A quiet line under the top bar while the network is gone. The shell and covers still work. */
 export function OfflineNotice() {
-  // App start: scans queued offline last time are looked up now (and on every `online`), whichever page is open.
   useEffect(() => startScanQueue(lookupIsbn), []);
   const online = useSyncExternalStore(
     subscribe,

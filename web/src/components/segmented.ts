@@ -1,12 +1,5 @@
 import { cn } from "../lib/cn";
 
-/**
- * The segmented track and its segments, as the Library's Table / Covers
- * switch, the Add page's modes and the top bar's places all wear them. The
- * chosen segment is raised in white: `data-checked` (a `RadioGroup` item),
- * `aria-selected` (a tab) or `aria-current` (a link). Every segment keeps a
- * 44 px target on a phone.
- */
 export type SegmentedSize = "regular" | "small" | "nav";
 
 export function segmentedTrack(size: SegmentedSize = "regular", extra?: string): string {
@@ -17,8 +10,6 @@ export function segmentedTrack(size: SegmentedSize = "regular", extra?: string):
   );
 }
 
-// The label again in the selected weight, invisible and flat (`after:`), so a segment is as wide chosen as not
-// and nothing shifts when the choice moves. Segments carry `data-label` for it.
 const ITEM = [
   "relative inline-flex min-h-segment flex-col items-center justify-center rounded-control px-4",
   "text-meta leading-tight font-regular whitespace-nowrap text-ink-2 no-underline",

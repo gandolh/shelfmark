@@ -177,7 +177,6 @@ describe("migration 5", () => {
   const readings = (db: Database.Database) =>
     db.prepare("SELECT book_id AS book, user_id AS user, status, rating, updated_at AS at FROM readings").all();
 
-  /** A database as the server before this migration left it: books with a status and a rating. */
   function atVersion4(): Database.Database {
     const db = new Database(":memory:");
     db.pragma("foreign_keys = ON");
@@ -191,7 +190,6 @@ describe("migration 5", () => {
     return db;
   }
 
-  /** The accounts library's tables, with these accounts as `[id, role, created_at]`. */
   function addAccounts(db: Database.Database, accounts: [string, string, number][]): void {
     createSqliteStore(db);
     for (const [id, role, createdAt] of accounts) {

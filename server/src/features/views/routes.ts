@@ -9,27 +9,18 @@ import { createViewStore, ViewNameTaken } from "./store.js";
 
 const noSuchView = () => new ApiError("not_found", "There is no such view.");
 
-/** A positive integer in the path, or a 404, as in the book routes. */
 function viewId(raw: string): number {
   const id = /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : Number.NaN;
   if (!Number.isSafeInteger(id)) throw noSuchView();
   return id;
 }
 
-/** A name another view has: `409 conflict`, with the store's message. */
 const nameTaken = (error: ViewNameTaken) => new ApiError("conflict", error.message);
 
-/** What the saved-view routes take from the app. */
 export interface ViewRoutesOptions {
   db: Db;
 }
 
-/**
- * The saved views. A list answers `{ views }` by position; one
- * view answers the view. Bodies are declared with the shared schemas, so a bad
- * state is a 400 `validation` naming the field; a name another view has is a
- * 409 `conflict`.
- */
 export const viewRoutes: FastifyPluginAsyncZod<ViewRoutesOptions> = async (app, { db }) => {
   const views = createViewStore(db);
 

@@ -12,11 +12,6 @@ import { useRecommendations } from "./useRecommendations";
 
 const noop = () => undefined;
 
-/**
- * Wishlist, the third place (decisions.md, 2026-11-10): the books wished for,
- * then the recommendations. A recommendation is never a book already in the
- * database, in either collection or dismissed.
- */
 export function WishlistPage() {
   const desktop = useIsDesktop();
   const { books, status } = useBooks();

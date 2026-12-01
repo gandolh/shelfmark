@@ -3,19 +3,11 @@ import type { Duplex } from "node:stream";
 import { decode, Incomplete } from "./ber.js";
 import { initRequest, presentRequest, readAnswer, searchRequest, type Answer, type RecordSyntax } from "./protocol.js";
 
-/**
- * One Z39.50 exchange per lookup: connect, Init, Search, Present when there
- * are hits, then close. The whole exchange has one deadline. Errors name the
- * library and what went wrong, never more.
- */
-
-/** Opens a TCP connection. `FeatureContext.connect`: tests pass one that reaches a fake server. */
 export type Connect = (host: string, port: number) => Duplex;
 
 export const netConnection: Connect = (host, port) => netConnect({ host, port });
 
 export interface Target {
-  /** For messages: "BCU Cluj". */
   label: string;
   host: string;
   port: number;
@@ -25,23 +17,19 @@ export interface Target {
 
 export interface SearchResult {
   hits: number;
-  /** ISO 2709 records, as sent. At most `maxRecords`. */
   records: Buffer[];
 }
 
 export interface ExchangeOptions {
   connect: Connect;
   timeoutMs: number;
-  /** Destroys the socket and rejects with the signal's reason when it aborts. */
   signal?: AbortSignal;
   maxRecords: number;
   implementation: { name: string; version: string };
 }
 
-/** An answer bigger than this is not a book record. */
 const MAX_ANSWER_BYTES = 4 * 1024 * 1024;
 
-/** The ISBNs (OR-ed) on `target`'s ISBN index, and the first records found. */
 export function searchIsbns(target: Target, isbns: readonly string[], options: ExchangeOptions): Promise<SearchResult> {
   const { label } = target;
   return new Promise<SearchResult>((resolve, reject) => {

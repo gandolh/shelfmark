@@ -60,11 +60,6 @@ const work = (over: Partial<CatalogWork> = {}): CatalogWork => ({
   ...over,
 });
 
-/**
- * A stand-in for the model: each folded word lands in one of 64 slots, and the
- * vector is scaled to unit length. Texts sharing words come out close, as the
- * model's do, so the ranking can be tested without it.
- */
 function wordVector(text: string): Float32Array {
   const vector = new Float32Array(64);
   for (const word of fold(text).split(/[^\p{L}\p{N}]+/u)) {
@@ -110,8 +105,6 @@ describe("the profile", () => {
     ]);
     expect(profile.seeds.map((seed) => seed.title)).toEqual(["Loved", "Unread", "Also unread"]);
     expect(profile.authors[0]).toBe("Mihail Sadoveanu");
-    // "Fiction" names no topic; "Sea stories" is shared by two kept books (the disliked one counts for nothing).
-    // "war" is the owner's own tag on two books: the model reads it, but it is never searched for.
     expect(profile.subjects).toEqual(["Sea stories"]);
     expect(profile.authorLanguages.get("sadoveanu")).toEqual(new Set(["ro"]));
     expect(profile.seeds[0]?.text).toBe("Loved. Mihail Sadoveanu. war");
@@ -145,10 +138,8 @@ describe("the candidates", () => {
     expect(echoesLibrary(titled("The Odyssey"), shelf)).toBe(true);
     expect(echoesLibrary(titled("Iliad and the Odyssey"), shelf)).toBe(true);
     expect(echoesLibrary(titled("Novels (Jane Eyre / Wuthering Heights)"), shelf)).toBe(true);
-    // A one-word title this short is too common to look for inside another.
     expect(echoesLibrary(titled("Ion Creangă"), shelf)).toBe(false);
     expect(echoesLibrary(titled("Villette"), shelf)).toBe(false);
-    // Romanian's spelling before 1993 writes "î" where newer books write "â".
     const forest = profileOf([book({ title: "Pădurea spânzuraților", authors: ["Liviu Rebreanu"] })]);
     expect(echoesLibrary(titled("Pădurea spînzuraților"), forest)).toBe(true);
   });
@@ -186,7 +177,6 @@ describe("the candidates", () => {
     expect(fetch.calls[0]?.url.searchParams.get("sort")).toBe("editions");
     expect(fetch.calls[0]?.url.searchParams.get("fields")).toContain("subject");
     await gatherCandidates(catalog, profile, () => undefined);
-    // The failed search was not stored, so only it is asked again.
     expect(fetch.calls).toHaveLength(3);
   });
 });
@@ -210,7 +200,6 @@ describe("the ranking", () => {
       seedVectors,
       10,
     );
-    // Both match a seed exactly; the one close to the rated book scores higher.
     expect(ranked.map((entry) => entry.work.title)).toEqual(["Moors", "Sea"]);
     expect(ranked[0]?.reason).toBe("Close to “Jane Eyre”, rated 5.");
     expect(ranked[1]?.reason).toBe("Close to “Moby-Dick” in your library.");
@@ -257,7 +246,6 @@ const doc = (key: string, title: string, author: string, subjects: string[]) => 
   subject: subjects,
 });
 
-/** The routes' wiring over an in-memory database, a fake Open Library and the word-vector model. */
 function setup(db: Db, embedder: Embedder = fakeEmbedder()) {
   const fetch = fakeFetch((url) => {
     if (url.pathname !== "/search.json") return undefined;
@@ -267,7 +255,6 @@ function setup(db: Db, embedder: Embedder = fakeEmbedder()) {
         doc("OL11W", "Typee", "Herman Melville", ["sea", "islands"]),
         doc("OL12W", "Billy Budd", "Herman Melville", ["sea", "ship", "navy"]),
         doc("OL13W", "Shirley", "Charlotte Brontë", ["governess", "love"]),
-        // Open Library sometimes keeps one book as two works.
         doc("OL14W", "Shirley", "Charlotte Brontë", ["governess"]),
       ],
     });
@@ -294,11 +281,9 @@ describe("the Similar refresh", () => {
 
     expect(job.state()).toMatchObject({ state: "done", added: 3, message: null });
     expect(serialize(refreshJobSchema, job.state())).toBe(JSON.stringify(job.state()));
-    // Two authors; the tag both books share stays on the server: two searches, neither naming it.
     expect(fetch.calls).toHaveLength(2);
     expect(fetch.calls.some((call) => call.url.searchParams.has("subject"))).toBe(false);
     const list = store.list(30);
-    // Moby-Dick is on a shelf, so it never shows.
     expect(list.map((item) => item.title).sort()).toEqual(["Billy Budd", "Shirley", "Typee"]);
     expect(list.every((item) => item.source === "similar")).toBe(true);
     expect(list.find((item) => item.title === "Shirley")?.reasons).toEqual(["Close to “Jane Eyre”, rated 4."]);

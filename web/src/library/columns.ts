@@ -10,81 +10,48 @@ import {
   type Status,
 } from "@shelfmark/shared";
 
-/**
- * The Library's columns: one per book field, each with the kind that decides
- * its filter (corpus/wiki/library-table.md) and how it sorts. The table
- * (BookTable), the filters, the sort, the column picker and the export all
- * read these definitions; none of them knows a field by name.
- *
- * Not here: `id` (an internal number), `collection` (the Owned and Wishlist
- * tabs above the table choose it; `columnApplies` in view.ts drops the columns
- * a wishlist book never fills) and `createdAt`/`updatedAt` under their own
- * names ("Added", "Changed").
- *
- * Status and rating are the signed-in person's own, so their labels say
- * "Your"; everyone else's are in the Readers column, which only shows.
- */
-
 export type ColumnKind = "text" | "pick" | "number" | "date" | "yesno";
 
-/** Every column's id, in the table's default order: the shared list, so a saved view names the same columns. */
 export const COLUMN_IDS = LIBRARY_COLUMN_IDS;
 
 export type ColumnId = LibraryColumnId;
 
 interface ColumnBase {
   id: ColumnId;
-  /** Its name in the column picker, the filter list, a chip and the export: "Publisher". */
   label: string;
-  /** The table's header, when it differs from the label ("Book" over the cover, title and author). */
   header: string;
-  /** Width in px before the owner drags it, and the narrowest it can be dragged to. */
   size: number;
   minSize: number;
-  /** Numbers line up on the right. */
   align: "start" | "end";
-  /** In the table until the owner hides it: book, publisher, year, shelf, status, readers, added. */
   defaultVisible: boolean;
-  /** Shown only, never sorted or filtered by (Readers): its header is a plain label and the filter list leaves it out. */
   showOnly?: boolean;
-  /** What a cell shows and a CSV writes: "Reading", "12 Oct 2025", "RON 59.90". Empty when unset. */
   text: (book: Book) => string;
-  /** The caption's words for each direction: "oldest first" / "newest first". */
   directions: readonly [asc: string, desc: string];
 }
 
 export interface TextColumn extends ColumnBase {
   kind: "text";
-  /** The text a filter searches; `null` when unset. */
   value: (book: Book) => string | null;
-  /** What it sorts by, when not the value (authors by `authorSort`). */
   sortKey?: (book: Book) => string | null;
-  /** ISBNs and barcodes: hyphens and spaces don't count, on either side. */
   compact?: boolean;
 }
 
 export interface PickColumn extends ColumnBase {
   kind: "pick";
-  /** The values a book has (none, one, or several for tags). */
   values: (book: Book) => readonly string[];
-  /** How a value reads: "unread" → "Unread". */
   optionLabel: (value: string) => string;
-  /** A fixed order (status, format, condition); otherwise values sort by their labels. */
   order?: readonly string[];
 }
 
 export interface NumberColumn extends ColumnBase {
   kind: "number";
   value: (book: Book) => number | null;
-  /** The filter's fields are in major units: a price is stored in bani and typed in lei. */
   scale?: number;
 }
 
 export interface DateColumn extends ColumnBase {
   kind: "date";
-  /** The calendar day, `YYYY-MM-DD` (a timestamp's local day); what the filter compares. */
   value: (book: Book) => string | null;
-  /** The full timestamp, so two books added the same day keep their order. */
   sortKey?: (book: Book) => string | null;
 }
 
@@ -95,22 +62,18 @@ export interface YesNoColumn extends ColumnBase {
 
 export type LibraryColumn = TextColumn | PickColumn | NumberColumn | DateColumn | YesNoColumn;
 
-// --- Formatting -------------------------------------------------------------------
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** A timestamp's calendar day where the owner is: `2026-10-14T23:30:00Z` is the 15th in Bucharest. */
 export function localDay(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** `2016-03-01` → "1 Mar 2016"; the year left off when it is `currentYear`. */
 export function formatDay(day: string, currentYear?: number): string {
   const [year, month, date] = day.split("-").map(Number);
   const name = month === undefined ? undefined : MONTHS[month - 1];
@@ -118,7 +81,6 @@ export function formatDay(day: string, currentYear?: number): string {
   return year === currentYear ? `${date} ${name}` : `${date} ${name} ${year}`;
 }
 
-/** When a book was added, as the mock-up writes it: "Today", "Yesterday", "12 Oct", "3 Mar 2025". */
 export function formatAdded(iso: string, now: Date = new Date()): string {
   const day = localDay(iso);
   const today = localDay(now.toISOString());
@@ -129,7 +91,6 @@ export function formatAdded(iso: string, now: Date = new Date()): string {
   return formatDay(day, now.getFullYear());
 }
 
-/** 5990 bani, RON → "RON 59.90". */
 export function formatPrice(minor: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(minor / 100);
@@ -140,7 +101,6 @@ export function formatPrice(minor: number, currency: string): string {
 
 let languageNames: Intl.DisplayNames | null | undefined;
 
-/** `ro` → "Romanian"; an unknown code stays as it is, upper-cased. */
 export function languageName(code: string): string {
   if (languageNames === undefined) {
     try {
@@ -177,14 +137,8 @@ const SOURCE_LABELS: Record<string, string> = {
   import: "Import",
 };
 
-/** What someone is doing now comes first; an unread reader is one who only gave a rating. */
 const READER_ORDER: readonly Status[] = ["reading", "read", "abandoned", "unread"];
 
-/**
- * The other readers grouped by status, each group's names in the order
- * given (the server's, by username): "Reading: Mihai · Read: Ana, Ion".
- * Empty when there are none.
- */
 export function readersText(readers: readonly Reader[]): string {
   return READER_ORDER.flatMap((status) => {
     const names = readers.filter((reader) => reader.status === status).map((reader) => reader.username);
@@ -205,8 +159,6 @@ const NUMBER_DIRECTIONS = ["lowest first", "highest first"] as const;
 const DATE_DIRECTIONS = ["oldest first", "newest first"] as const;
 const ORDER_DIRECTIONS = ["in order", "reversed"] as const;
 const YESNO_DIRECTIONS = ["no first", "yes first"] as const;
-
-// --- The columns --------------------------------------------------------------------
 
 const base = { minSize: 64, align: "start", defaultVisible: false } as const;
 
@@ -273,7 +225,6 @@ function yesno(
   };
 }
 
-/** Every column, in the table's default order. */
 export const COLUMNS: readonly LibraryColumn[] = [
   text({
     id: "book",
@@ -290,7 +241,6 @@ export const COLUMNS: readonly LibraryColumn[] = [
     header: "Author",
     size: 200,
     value: (book) => (book.authors.length > 0 ? book.authors.join(", ") : null),
-    // "Cărtărescu, Mircea": by last name, as a shop shelves them.
     sortKey: (book) => book.authorSort ?? book.authors[0] ?? null,
   }),
   text({ id: "subtitle", label: "Subtitle", header: "Subtitle", size: 200, value: (book) => book.subtitle }),
@@ -306,7 +256,7 @@ export const COLUMNS: readonly LibraryColumn[] = [
     id: "year",
     label: "Year",
     header: "Year",
-    size: 80, // "Year" and its sort arrow whole
+    size: 80,
     minSize: 56,
     defaultVisible: true,
     directions: DATE_DIRECTIONS,
@@ -325,7 +275,7 @@ export const COLUMNS: readonly LibraryColumn[] = [
     id: "status",
     label: "Your status",
     header: "Your status",
-    size: 112, // "Abandoned" whole, and the header with its sort arrow
+    size: 112,
 
     defaultVisible: true,
     values: (book) => [book.status],
@@ -376,7 +326,6 @@ export const COLUMNS: readonly LibraryColumn[] = [
     header: "Series",
     size: 160,
     value: (book) => book.series,
-    // "Dune 2" before "Dune 10": the number joins the name, and the collation is numeric.
     sortKey: (book) => (book.series === null ? null : `${book.series} ${book.seriesNumber ?? ""}`.trim()),
   }),
   text({
@@ -425,7 +374,7 @@ export const COLUMNS: readonly LibraryColumn[] = [
     id: "rating",
     label: "Your rating",
     header: "Your rating",
-    size: 104, // the header and its sort arrow whole
+    size: 104,
     value: (book) => book.rating,
     text: (book) => (book.rating === null ? "" : `${book.rating}/5`),
   }),
@@ -487,7 +436,6 @@ export const COLUMNS: readonly LibraryColumn[] = [
 
 const BY_ID = new Map<string, LibraryColumn>(COLUMNS.map((column) => [column.id, column]));
 
-/** The book column leads the table and can be neither hidden nor moved. */
 export const BOOK_COLUMN_ID: ColumnId = "book";
 
 export function isColumnId(id: unknown): id is ColumnId {
@@ -500,7 +448,6 @@ export function columnById(id: ColumnId): LibraryColumn {
   return column;
 }
 
-/** What "Export library" writes to a cell: typed for a spreadsheet. */
 export function exportValue(column: LibraryColumn, book: Book): string | number | boolean | null {
   switch (column.kind) {
     case "text":
@@ -514,7 +461,6 @@ export function exportValue(column: LibraryColumn, book: Book): string | number 
       return value === null ? null : value / (column.scale ?? 1);
     }
     case "date":
-      // The calendar day for a date; the full timestamp for "Added" and "Changed".
       return column.sortKey?.(book) ?? column.value(book);
     case "yesno":
       return column.value(book);

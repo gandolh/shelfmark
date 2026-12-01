@@ -3,10 +3,6 @@ import { fakeFetch, fixture, json, recordedInternet } from "../../testing/fakeFe
 import { createGoogleBooksSource, readGoogleBooks } from "./googlebooks.js";
 import { createQueue } from "./queue.js";
 
-// There is no API key yet, so only `googlebooks-429-keyless.json` is a
-// recording (a keyless call, 2026-10-15). The other Google fixtures are
-// written by hand in the shape of the Books API v1 `volumes` answer.
-
 const KEY = "test-key-not-a-real-one";
 const instantQueue = () => createQueue(0);
 

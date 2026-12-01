@@ -1,19 +1,3 @@
-// Demo data for the README images. Run it against a SCRATCH database only,
-// never against data/ in a checkout you use:
-//
-//   SHELFMARK_USER=demo SHELFMARK_PASSWORD=... node docs/images/demo-seed.mjs [api]
-//
-// Start the server with DATA_DIR pointing at a scratch folder, create the user
-// there first (`npm run seed -w @shelfmark/server`), then run this. [api] is
-// the API without the browser prefix, http://127.0.0.1:8808 by default. Every
-// book goes in through POST /api/books, the route the app's own forms use.
-//
-// The books are classics. The Romanian ones are entered by hand with no ISBN,
-// the way most Romanian books land in Shelfmark; the English ones carry the
-// ISBN of a Penguin Classics edition. None has a cover file, so the app draws
-// its own typographic covers and no publisher's artwork appears in the images.
-// Shelves, prices, dates and notes are made up. To start over, stop the server
-// and delete the scratch folder.
 const api = process.argv[2] ?? "http://127.0.0.1:8808";
 const { SHELFMARK_USER: username, SHELFMARK_PASSWORD: password } = process.env;
 if (!username || !password) {
@@ -32,8 +16,6 @@ const cookie = login.headers.get("set-cookie").split(";")[0];
 const ro = { language: "ro", currency: "RON", metadataSource: "manual" };
 const en = { language: "en", currency: "RON", metadataSource: "manual", publisher: "Penguin Classics" };
 
-// Oldest first: the Library lists the newest first, so the last book here
-// opens the Covers view.
 const books = [
   {
     ...ro,

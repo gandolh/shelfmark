@@ -5,32 +5,21 @@ import { matchShelf, normalizeShelf } from "./shelves";
 import { isComposingKey } from "../lib/ime";
 
 export interface ShelfPickerProps {
-  /** The chosen shelf, or `null` for none. */
   value: string | null;
   onChange: (shelf: string | null) => void;
-  /** The shelves in use, the one added to last first (`shelvesInUse`). */
   shelves: readonly string[];
-  /** How many of them show as chips; the rest are offered as the new-shelf field types. Default 6. */
   limit?: number;
-  /** The group's visible label. Default "Shelf". */
   label?: string;
   disabled?: boolean;
 }
 
-/**
- * Where the book goes: the shelves already in use as chips, most recent
- * first, then "New shelf", which opens a field for one (and suggests every
- * shelf in use as it types). Pressing the chosen chip again chooses none.
- */
 export function ShelfPicker({ value, onChange, shelves, limit = 6, label = "Shelf", disabled }: ShelfPickerProps) {
   const id = useId();
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
-  // The choice before the field opened, for Escape.
   const before = useRef<string | null>(null);
 
   const recent = shelves.slice(0, limit);
-  // A shelf typed in, or chosen from further down the list, shows as a chip of its own.
   const chips = value !== null && !writing && !recent.includes(value) ? [value, ...recent] : recent;
   const more = shelves.length > limit;
 
@@ -54,9 +43,7 @@ export function ShelfPicker({ value, onChange, shelves, limit = 6, label = "Shel
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
-      // The keyboard owns an Enter that picks or ends a composed word.
       if (isComposingKey(event)) return;
-      // Keep the form from submitting: Enter here means "this shelf".
       event.preventDefault();
       close();
     } else if (event.key === "Escape") {
@@ -113,7 +100,6 @@ export function ShelfPicker({ value, onChange, shelves, limit = 6, label = "Shel
               autoComplete="off"
               autoCapitalize="sentences"
               enterKeyHint="done"
-              // The owner just asked for this field.
               autoFocus
             />
             <datalist id={`${id}-shelves`}>

@@ -1,27 +1,11 @@
 import type { Worker as TesseractWorker } from "tesseract.js";
 import { ocrFiles, type OcrFile, type OcrFiles } from "./files";
 
-/**
- * Tesseract.js in a worker, every file from the app's own origin (files.ts).
- *
- * The first read downloads about 4.8 MB: the worker, this device's core and
- * the Romanian data. The page fetches them itself, to count the bytes as they
- * come, and the service worker keeps what it fetches (sw.ts, cache-first), so
- * the Tesseract worker's own requests for the same files are answered from
- * that cache, and every later read works offline. Without a service worker in
- * control (the dev server, a first visit) Tesseract fetches them unaided and
- * there is no byte count.
- */
-
 export type OcrStage =
-  /** Downloading the reader, `loaded` of `total` bytes. */
   | { stage: "download"; loaded: number; total: number }
-  /** Starting Tesseract; `downloading` is what it still fetches by itself, in bytes (0 from the cache). */
   | { stage: "start"; downloading: number }
-  /** Reading the photo, 0 to 1. */
   | { stage: "read"; progress: number };
 
-/** The reader couldn't load: offline before its first use, or a file missing. */
 export class OcrLoadError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -33,7 +17,6 @@ async function isCached(url: string): Promise<boolean> {
   try {
     return (await caches.match(url)) !== undefined;
   } catch {
-    // No Cache Storage (an insecure origin, a private window): count it as missing.
     return false;
   }
 }
@@ -44,12 +27,10 @@ async function missing(files: OcrFiles): Promise<OcrFile[]> {
   return all.filter((_, i) => !cached[i]);
 }
 
-/** What the first read still has to download, in bytes; 0 once the service worker has it all. */
 export async function downloadSize(): Promise<number> {
   return (await missing(await ocrFiles())).reduce((sum, file) => sum + file.bytes, 0);
 }
 
-/** Fetches `files` through the service worker, which keeps them, reporting bytes as they arrive. */
 async function download(files: OcrFile[], onProgress: (stage: OcrStage) => void): Promise<void> {
   const total = files.reduce((sum, file) => sum + file.bytes, 0);
   let loaded = 0;
@@ -76,17 +57,12 @@ async function download(files: OcrFile[], onProgress: (stage: OcrStage) => void)
   );
 }
 
-/** Tesseract's settings for a CIP block. */
 const PARAMETERS = {
-  // Sauvola's local thresholds: Otsu's one threshold for the page (the default)
-  // loses the words under a shadow, as a phone photo of a page often has.
   thresholding_method: "2",
 };
 
 export interface OcrReader {
-  /** The text in the image, line by line. Starts Tesseract on the first call; later calls reuse it. */
   read(image: HTMLCanvasElement, onProgress: (stage: OcrStage) => void): Promise<string>;
-  /** Stops the worker. A read in progress fails; the next starts a new worker. */
   dispose(): void;
 }
 
@@ -104,18 +80,14 @@ export function createOcrReader(): OcrReader {
 
     const tesseract = await import("tesseract.js");
     const { createWorker } = tesseract.default ?? tesseract;
-    // tesseract.js reports a failed language or initialisation only through
-    // `errorHandler`; without it `createWorker` never settles.
     let fail: (error: Error) => void = () => {};
     const failed = new Promise<never>((_, reject) => (fail = reject));
     failed.catch(() => {});
-    const created = createWorker("ron", 1 /* OEM.LSTM_ONLY */, {
+    const created = createWorker("ron", 1, {
       workerPath: files.worker.url,
       corePath: files.core.url,
       langPath: files.langPath,
-      // A same-origin worker, not tesseract.js's blob: wrapper, so the core finds its .wasm beside it.
       workerBlobURL: false,
-      // The service worker keeps the data; Tesseract's own IndexedDB copy would be a second one, unpacked.
       cacheMethod: "none",
       gzip: true,
       logger: (message) => {

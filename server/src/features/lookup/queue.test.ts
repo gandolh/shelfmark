@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createQueue, GOOGLE_BOOKS_SPACING_MS, LIBRARY_SPACING, OPEN_LIBRARY_SPACING_MS, type Clock } from "./queue.js";
 
-/** A clock that moves only when the queue sleeps, so spacing is measured exactly and instantly. */
 function fakeClock(): Clock & { slept: number[] } {
   let now = 1_000;
   const slept: number[] = [];
@@ -23,7 +22,6 @@ describe("createQueue", () => {
     let running = 0;
     let most = 0;
 
-    // All 300 are queued at once, as a CSV import would.
     await Promise.all(
       Array.from({ length: 300 }, (_, i) =>
         queue.run(async () => {
@@ -55,7 +53,7 @@ describe("createQueue", () => {
   it("starts the first request at once and waits only the rest of the spacing", async () => {
     const clock = fakeClock();
     const queue = createQueue(400, clock);
-    await queue.run(() => clock.sleep(150)); // the request itself took 150 ms
+    await queue.run(() => clock.sleep(150));
     expect(clock.slept).toEqual([150]);
     await queue.run(async () => undefined);
     expect(clock.slept).toEqual([150, 250]);
@@ -82,12 +80,12 @@ describe("createQueue", () => {
       Array.from({ length: 50 }, () =>
         queue.run(async () => {
           const start = clock.now();
-          await clock.sleep(700); // a Z39.50 exchange takes most of a second
+          await clock.sleep(700);
           spans.push([start, clock.now()]);
         }),
       ),
     );
-    expect(spans[0]![0]).toBe(1_000); // the first one goes at once
+    expect(spans[0]![0]).toBe(1_000);
     const pauses = spans.slice(1).map(([start], i) => start - spans[i]![1]);
     expect(Math.min(...pauses)).toBeGreaterThanOrEqual(5_000);
     expect(Math.max(...pauses)).toBeLessThan(10_000);

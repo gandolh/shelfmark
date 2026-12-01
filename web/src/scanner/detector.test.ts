@@ -19,7 +19,6 @@ import {
   type Format,
 } from "./detector";
 
-/** A stand-in BarcodeDetector class that records how it was built. */
 function fakeClass(supported: readonly string[] | Error) {
   const built: Format[][] = [];
   class Fake implements Detector {
@@ -135,12 +134,10 @@ describe("readCode", () => {
   const isbn: Detection = { rawValue: "9786063205583", format: "ean_13" };
   const sticker: Detection = { rawValue: "2000000000008", format: "ean_13" };
 
-  /** A detector that answers each read from `frames` in turn, then with the last one. */
   function frames(...list: Detection[][]) {
     return vi.fn(() => Promise.resolve(list.length > 1 ? list.shift()! : (list[0] ?? [])));
   }
 
-  /** A detector that sees nothing until `atMs` after it was made, then `frame`. */
   function after(atMs: number, frame: Detection[]) {
     const start = Date.now();
     return vi.fn(() => Promise.resolve(Date.now() - start >= atMs ? frame : []));
@@ -186,7 +183,6 @@ describe("readCode", () => {
   });
 
   it("takes an ISBN read within 1 s of a sticker over the sticker", async () => {
-    // The sticker at once, the ISBN beside it coming into focus 900 ms later.
     const start = Date.now();
     const detect = vi.fn(() => Promise.resolve(Date.now() - start >= 900 ? [sticker, isbn] : [sticker]));
     const reading = readCode(detect);
@@ -294,7 +290,6 @@ describe("startDetectLoop", () => {
     const stop = startDetectLoop({ detect, onDetections: () => {}, intervalMs: 150 });
     await vi.advanceTimersByTimeAsync(1000);
     expect(most).toBe(1);
-    // A 400 ms frame starts the next one straight away: 0, 400, 800.
     expect(detect).toHaveBeenCalledTimes(3);
     stop();
   });
@@ -348,11 +343,8 @@ describe("the self-hosted .wasm", () => {
   });
 
   it("matches the ZXing build the ponyfill bundles", () => {
-    // Resolved the way Vite resolves the `?url` import in detector.ts.
     const require = createRequire(import.meta.url);
     const wasm = readFileSync(require.resolve("zxing-wasm/reader/zxing_reader.wasm"));
-    // A barcode-detector upgrade with a newer ZXing inside fails here until
-    // the zxing-wasm next to it matches.
     expect(createHash("sha256").update(wasm).digest("hex")).toBe(ZXING_WASM_SHA256);
   });
 });

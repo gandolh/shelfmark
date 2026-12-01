@@ -2,28 +2,14 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "../lib/cn";
 import { Link, type LinkProps } from "./Link";
 
-/**
- * The three buttons of the world (design.md):
- *
- * - `primary`: the filled accent button (a pill when `large`), one per view ("Add a book", "Save and scan the next one").
- * - `secondary`: a flat fill on `control` ("Filter", "Add another copy"); `pill` rounds it fully.
- * - `quiet`: accent text, no fill ("Filter and sort").
- *
- * Sizes: `regular` is 34 px on the desktop and 44 px on a phone; `large` is
- * 48 px everywhere (a sheet's primary action); `compact` stays 34 px and
- * keeps a 44 px target on a phone with an invisible margin, for toolbar rows.
- */
 export type ButtonVariant = "primary" | "secondary" | "quiet";
 export type ButtonSize = "compact" | "regular" | "large";
 
 interface ButtonLook {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Fully round ends for a secondary button (the primary always has them). */
   pill?: boolean;
-  /** Drawn before the label. */
   icon?: ReactNode;
-  /** Take the whole width of the row. */
   block?: boolean;
 }
 
@@ -44,7 +30,6 @@ const VARIANT: Record<ButtonVariant, string> = {
     "px-2 font-semibold text-accent hover:bg-row-hover hover:text-accent-press active:bg-row-hover active:text-accent-press",
 };
 
-// A compact button keeps its 34 px look and gets a 44 px target on a phone.
 const SIZE: Record<ButtonSize, string> = {
   regular: "max-md:min-h-control-large max-md:px-4.5 max-md:text-body",
   compact:
@@ -52,7 +37,6 @@ const SIZE: Record<ButtonSize, string> = {
   large: "min-h-control-large px-6 text-action-large font-semibold",
 };
 
-/** The classes of a button, for a control that is not a `Button` (a Base UI trigger). `variant: null` is no variant. */
 export function buttonClass(
   {
     variant = "secondary",
@@ -77,7 +61,6 @@ export interface ButtonProps extends ButtonLook, ButtonHTMLAttributes<HTMLButton
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** A real `<button>`, `type="button"` unless a form asks for `submit`. */
 export function Button({
   variant,
   size,
@@ -99,7 +82,6 @@ export function Button({
 
 export interface ButtonLinkProps extends ButtonLook, LinkProps {}
 
-/** An in-app link that looks like a button ("Add a book", "Open the book"). */
 export function ButtonLink({ variant, size, pill, icon, block, className, children, ...rest }: ButtonLinkProps) {
   return (
     <Link {...rest} className={buttonClass({ variant, size, pill, block }, className)}>

@@ -20,13 +20,6 @@ const TABS: readonly { value: SourceTab; label: string }[] = [
   { value: "claude", label: "From Claude" },
 ];
 
-/**
- * The Wishlist's recommendations, one tab per source (the owner's pick,
- * 2026-11-23): Similar books, found by Shelfmark's own model on the server,
- * and From Claude, Claude's picks imported by hand. Each tab holds its own
- * explanation, its action and its list; the tab last chosen is remembered on
- * this device. A recommendation is never a book already in the database.
- */
 export function Recommendations({ recs }: { recs: RecommendationsState }) {
   const [chosen, setChosen] = useState<SourceTab | null>(readTab);
   const counts = useMemo(
@@ -79,7 +72,6 @@ export function Recommendations({ recs }: { recs: RecommendationsState }) {
   );
 }
 
-/** A tab's explanation, then its action with the status line beside it (under it on a phone). */
 function PanelHeader({ text, status, action }: { text: string; status: ReactNode; action: ReactNode }) {
   return (
     <div className="mt-4 flex max-w-prose flex-col gap-3">
@@ -201,7 +193,6 @@ function SourceList({ recs, source }: { recs: RecommendationsState; source: Reco
     () => [...new Set(items.map((item) => item.language).filter((code): code is string => code !== null))].sort(),
     [items],
   );
-  // A language whose books are all gone (added, dismissed) stops filtering.
   const active = languages.includes(language) ? language : "all";
   const shown = items.filter((item) => active === "all" || item.language === active);
 
@@ -214,7 +205,6 @@ function SourceList({ recs, source }: { recs: RecommendationsState; source: Reco
     );
   }
   if (items.length === 0) {
-    // While the first search runs, its status line says enough.
     if (source === "similar" && recs.refresh?.state === "running") return null;
     return <p className={cn(TEXT, "mt-5 max-w-prose")}>{EMPTY[source]}</p>;
   }
@@ -243,7 +233,6 @@ function SourceList({ recs, source }: { recs: RecommendationsState; source: Reco
   );
 }
 
-/** One recommendation: the cover leads; Add to wishlist is a grey button, Not interested leaves in plain ink. */
 function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState }) {
   const [adding, setAdding] = useState<"idle" | "saving" | "failed">("idle");
 
@@ -261,7 +250,6 @@ function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState 
         ...(item.language ? { language: item.language } : {}),
         metadataSource: "openlibrary",
       });
-      // The server leaves a book it now holds out of the list.
       await recs.reload();
     } catch {
       setAdding("failed");
@@ -289,7 +277,6 @@ function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState 
           </p>
         ))}
       </div>
-      {/* Under the text on the desktop; under the cover and the text, the row's whole width, on a phone. */}
       <div className="col-start-2 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1 max-md:col-span-2 max-md:col-start-1">
         <Button
           size="compact"
@@ -315,7 +302,6 @@ function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState 
             target="_blank"
             rel="noreferrer"
           >
-            {/* On a phone the arrow alone: the row has no room for the words beside the two buttons. */}
             <span className="max-md:sr-only">Open Library</span>
             <ExternalIcon size={16} />
             <span className="sr-only">(opens in a new tab)</span>

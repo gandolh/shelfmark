@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { authorLine, COVER_TINT_COUNT, coverTint, tintKey } from "./cover";
 
-// The stylesheet the app ships. (A `?raw` import is empty: Vitest leaves CSS unprocessed.)
 const tokens = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
 
-/** `--color-cover-3-bg: light-dark(#33503E, #3f6450);` → { 3: { bg: { light, dark } } }. */
 function coverTokens(): Map<number, { bg?: Pair; ink?: Pair }> {
   const tints = new Map<number, { bg?: Pair; ink?: Pair }>();
   for (const match of tokens.matchAll(
@@ -24,7 +22,6 @@ interface Pair {
   dark: string;
 }
 
-/** WCAG 2 relative luminance and contrast ratio. */
 function luminance(hex: string): number {
   const value = Number.parseInt(hex.slice(1), 16);
   const [r, g, b] = [value >> 16, (value >> 8) & 0xff, value & 0xff].map((channel) => {
@@ -50,7 +47,6 @@ describe("coverTint", () => {
   });
 
   it("is stable: the same title has the same tint on every device and in every release", () => {
-    // Pinned: changing the hash recolours every placeholder in the owner's library.
     expect(coverTint("Solenoid")).toBe(coverTint("Solenoid"));
     expect(
       ["Solenoid", "O vară cu Isidor", "Paturi oculte", "Inocenții", "The Road", "Sapiens", "Dune", "Orbitor"].map(
@@ -61,7 +57,7 @@ describe("coverTint", () => {
 
   it("ignores case, spacing and diacritics, so both Romanian spellings match", () => {
     expect(tintKey("  Inocenții  ")).toBe("inocentii");
-    expect(coverTint("Inocenţii")).toBe(coverTint("Inocenții")); // cedilla ţ, comma ț
+    expect(coverTint("Inocenţii")).toBe(coverTint("Inocenții"));
     expect(coverTint("Paturi  oculte")).toBe(coverTint("paturi oculte"));
     expect(coverTint("ÎNTÂMPLĂRI")).toBe(coverTint("intamplari"));
   });

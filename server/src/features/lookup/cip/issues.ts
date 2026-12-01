@@ -2,28 +2,15 @@ import { array, record } from "../merge.js";
 import { getJson, USER_AGENT } from "../openlibrary.js";
 import type { Queue } from "../queue.js";
 
-/**
- * Where the CIP lists are: the national library's site is WordPress, and its
- * media API lists every uploaded file. An issue is a PDF named CIP plus a
- * Romanian month and a year, in any of the spellings the site has used:
- * `CIP_februarie-2026.pdf`, `CIP-martie_2025.pdf`, `CIP_iulie-2023_site.pdf`,
- * `BIBLIOGR-CIP-SEP-2024.pdf`,
- * `Bibliografia-cartilor-in-curs-de-aparitie-CIP-ianuarie-2019.pdf`. When a
- * month was uploaded twice, the later upload wins.
- */
-
 export const SITE = "https://bibnat.ro";
 export const MEDIA_API = `${SITE}/wp-json/wp/v2/media`;
 const PAGE_SIZE = 100;
-/** The listing had 2 pages on 2026-10-17; this stops a site that keeps answering. */
 const MAX_PAGES = 20;
 const LISTING_TIMEOUT_MS = 30_000;
 
 export interface Issue {
-  /** `YYYY-MM`. */
   month: string;
   url: string;
-  /** When the site got the file, as it says. */
   uploaded: string;
 }
 
@@ -57,7 +44,6 @@ const MONTHS: ReadonlyMap<string, number> = new Map(
   }),
 );
 
-/** The month an issue's URL is for, or `null` when the URL isn't an issue on the library's site. */
 export function issueMonth(url: string): string | null {
   if (!URL.canParse(url)) return null;
   const parsed = new URL(url);
@@ -69,7 +55,6 @@ export function issueMonth(url: string): string | null {
   return month && match ? `${match[2]}-${String(month).padStart(2, "0")}` : null;
 }
 
-/** One issue per month from media-API entries, the latest upload of each. */
 export function issuesIn(entries: readonly unknown[]): Issue[] {
   const byMonth = new Map<string, Issue>();
   for (const entry of entries) {
@@ -84,7 +69,6 @@ export function issuesIn(entries: readonly unknown[]): Issue[] {
   return [...byMonth.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
-/** Every issue on the site, newest first: one listing request per page, through the queue. */
 export async function listIssues(fetch: typeof globalThis.fetch, queue: Queue): Promise<Issue[]> {
   const entries: unknown[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {

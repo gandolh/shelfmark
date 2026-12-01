@@ -59,7 +59,7 @@ describe("createViewStore", () => {
 
   it("folds Romanian letters for the name key, as tags do", () => {
     expect(viewNameKey(" Știință ")).toBe(viewNameKey("știință"));
-    expect(viewNameKey("Ştiinţă")).not.toBe(viewNameKey("Știință")); // cedilla and comma below stay two spellings, as for tags
+    expect(viewNameKey("Ştiinţă")).not.toBe(viewNameKey("Știință"));
   });
 
   it("renames, keeps its own name in another case, and refuses another view's", () => {
@@ -93,7 +93,7 @@ describe("createViewStore", () => {
       ["A", 1],
       ["B", 2],
     ]);
-    store.patch(c.id, { position: 99 }); // past the end is the end
+    store.patch(c.id, { position: 99 });
     expect(store.list().map((view) => view.name)).toEqual(["A", "B", "C"]);
     store.patch(a.id, { position: 1 });
     expect(store.list().map((view) => view.name)).toEqual(["B", "A", "C"]);
@@ -116,14 +116,12 @@ describe("createViewStore", () => {
       ["B", 0],
       ["C", 1],
     ]);
-    // The name is free again.
     expect(store.create({ name: "a", state: UNREAD }).position).toBe(2);
   });
 
   it("drops a column that no longer exists when it reads a view back", () => {
     const { db, store } = setup();
     const view = store.create({ name: "Old", state: UNREAD });
-    // A view saved by a version that had a "loanedTo" column, since taken away.
     const old = {
       collection: "owned",
       filters: { loanedTo: { kind: "text", op: "notEmpty", text: "" }, status: { kind: "pick", values: ["unread"] } },

@@ -26,7 +26,6 @@ describe("startCipJob", () => {
     expect(runs).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
     expect(runs).toBe(1);
-    // Still running a week later: the second tick is skipped.
     await vi.advanceTimersByTimeAsync(RUN_EVERY_MS);
     expect(runs).toBe(1);
     finish();

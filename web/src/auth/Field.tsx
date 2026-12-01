@@ -3,17 +3,11 @@ import { AlertIcon } from "./icons";
 
 export interface AuthFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className"> {
   label: string;
-  /** What is wrong with the value, under the field; marks it invalid. */
   error?: string;
-  /** A quiet note under the field, when there is no error. */
   hint?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
-/**
- * A label over a filled field, in the vocabulary of the Add page's form
- * (`add/ManualForm.tsx`): the login page's fields and the password dialog's.
- */
 export function AuthField({ label, error, hint, ref, ...input }: AuthFieldProps) {
   const id = useId();
   const noteId = `${id}-note`;

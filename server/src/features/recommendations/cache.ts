@@ -1,10 +1,5 @@
 import type { Db } from "../../db/open.js";
 
-/**
- * `catalog_query_cache` (migration 4): each catalog answer by its URL, kept
- * 30 days, so asking the same question again costs no request. Errors are
- * never stored.
- */
 export const CATALOG_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface CatalogCache {

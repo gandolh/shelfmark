@@ -8,16 +8,6 @@ import { listIssues, type Issue } from "./issues.js";
 import { parseIssue } from "./parse.js";
 import type { CipStore } from "./store.js";
 
-/**
- * Brings the CIP index up to date: lists the issues on the national library's
- * site, then downloads each one not yet imported, newest first, converts it
- * with `pdftotext -layout` and stores its records. One request at a time to
- * the site, with the same random 5-10 s pause the library catalogs get. An
- * issue that fails, or parses to too few records to be a whole issue (a
- * changed layout), is left out and tried again next time.
- */
-
-/** An issue holds about 2,000-3,000 records; fewer than this means the parser no longer fits the layout. */
 export const MIN_RECORDS = 1000;
 export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
@@ -32,12 +22,9 @@ export interface RefreshOptions {
   store: CipStore;
   fetch: typeof globalThis.fetch;
   log: Log;
-  /** Default: one at the polite pace. */
   queue?: Queue;
-  /** PDF bytes to `pdftotext -layout` text. Tests pass a fake. */
   extractText?: (pdf: Buffer) => Promise<string>;
   minRecords?: number;
-  /** Only these months (`YYYY-MM`), imported again even if they were before. Default: every month not yet imported. */
   months?: readonly string[];
 }
 
@@ -46,14 +33,12 @@ export interface RefreshResult {
   failed: string[];
 }
 
-/** Thrown when `pdftotext` isn't installed: no issue can be read, so the refresh stops. */
 export class NoPdfToText extends Error {
   constructor() {
     super("pdftotext is not installed (poppler-utils), so the CIP lists can't be read");
   }
 }
 
-/** `pdftotext -layout` on the bytes, through a temporary file. */
 export async function pdfToText(pdf: Buffer): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "shelfmark-cip-"));
   const file = join(dir, "issue.pdf");
@@ -76,7 +61,6 @@ export async function pdfToText(pdf: Buffer): Promise<string> {
   }
 }
 
-/** The PDF's bytes, at most `MAX_PDF_BYTES`. */
 async function download(fetch: typeof globalThis.fetch, url: string): Promise<Buffer> {
   let response: Response;
   try {

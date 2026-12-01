@@ -23,7 +23,6 @@ import {
   type SaveReport,
 } from "./rows";
 
-/** A home library is hundreds to a few thousand books; a bigger file is the wrong file. */
 const MAX_ROWS = 5000;
 
 const FLAG_TEXT: Record<RowFlag, string> = {
@@ -61,12 +60,6 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/**
- * Import a CSV: reached from the account menu, not a place of its
- * own. Choose the file, map its columns when it isn't a known export, look at
- * the rows with their flags, optionally look up the ones with only an ISBN,
- * then save the ticked ones into Owned or Wishlist.
- */
 export function ImportPage() {
   const [step, setStep] = useState<Step>({ kind: "choose" });
   return (
@@ -99,8 +92,6 @@ export function ImportPage() {
     </Page>
   );
 }
-
-// --- Step 1: the file -----------------------------------------------------------
 
 function ChooseFile({
   error,
@@ -155,8 +146,6 @@ function ChooseFile({
     </section>
   );
 }
-
-// --- Step 2: the columns --------------------------------------------------------
 
 function MapColumns({
   file,
@@ -228,8 +217,6 @@ function MapColumns({
   );
 }
 
-// --- Step 3: the preview --------------------------------------------------------
-
 type Progress =
   { kind: "idle" } | { kind: "looking"; done: number; total: number } | { kind: "saving"; done: number; total: number };
 
@@ -248,7 +235,6 @@ function Preview({
   const [rows, setRows] = useState<ImportRow[]>(() => buildRows(file.table, file.mapping));
   const [collection, setCollection] = useState<Collection>("owned");
   const flags = useMemo(() => flagRows(rows, books, collection), [rows, books, collection]);
-  // Ticks are the owner's; until one is touched they follow the flags (duplicates off, the rest on).
   const [touched, setTouched] = useState<Map<number, boolean>>(new Map());
   const [progress, setProgress] = useState<Progress>({ kind: "idle" });
   const [lookupNote, setLookupNote] = useState("");
@@ -469,8 +455,6 @@ function Preview({
     </section>
   );
 }
-
-// --- Step 4: the result ---------------------------------------------------------
 
 function Done({
   report,

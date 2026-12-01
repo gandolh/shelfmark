@@ -20,7 +20,6 @@ import { Menu, type MenuSection } from "../components/ui/Menu";
 import type { ExportFormat } from "../export/exportLibrary";
 import { IMPORT_CSV, STATS, navigate } from "../router";
 
-/** "Light", "Dark", or "System, dark now". */
 function themeDetail(theme: Theme, systemDark: boolean): string {
   const label = THEMES.find((option) => option.value === theme)?.label ?? "Light";
   return theme === "system" ? `${label}, ${resolveTheme(theme, systemDark)} now` : label;
@@ -28,24 +27,14 @@ function themeDetail(theme: Theme, systemDark: boolean): string {
 
 const NOTICE_MS = 6000;
 
-/**
- * The account button and its menu, in place of a Settings page (design.md):
- * Change username (its detail says who is signed in), Change password, Sign in
- * with Ward, Import a CSV, Stats, Download a backup, then "Export library"
- * (every book, as Excel or CSV, whatever the Library shows), then Sign out.
- * `bar` is the 34 px button in the desktop top bar; `header` is the 44 px
- * target beside a phone page's title.
- */
 export function AccountMenu({ placement }: { placement: "bar" | "header" }) {
   const ward = useWardLink();
   const { books, status } = useBooks();
   const username = useUsername();
   const theme = useTheme();
-  // The page follows the system on its own (color-scheme); this keeps the menu's words in step with it.
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
   const [notice, setNotice] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // A Ward link comes back to this page with its result; it shows here like an action's, then goes.
   const { message: wardMessage, failed: wardFailed, clear: clearWardMessage } = useWardNotice();
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -55,10 +44,8 @@ export function AccountMenu({ placement }: { placement: "bar" | "header" }) {
     return () => clearTimeout(wardTimer);
   }, [wardMessage, clearWardMessage]);
   const shown = notice || wardMessage;
-  // Every action's notice is a failure; a Ward round trip's may be good news.
   const failed = notice !== "" || wardFailed;
 
-  // An action that fails (or isn't built yet) says so here, for a few seconds.
   const run = (action: () => Promise<void>) => () => {
     clearTimeout(timer.current);
     setNotice("");
@@ -68,7 +55,6 @@ export function AccountMenu({ placement }: { placement: "bar" | "header" }) {
     });
   };
 
-  // The export's code loads only when it is chosen.
   const exportAs = (format: ExportFormat) =>
     run(async () => {
       const { exportLibrary } = await import("../export/exportLibrary");

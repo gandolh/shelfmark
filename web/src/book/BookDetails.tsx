@@ -19,13 +19,11 @@ export const CONDITION_LABELS = { new: "New", good: "Good", worn: "Worn", damage
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-/** "2026-03-14" as "14 Mar 2026"; read as a calendar day, not a moment in some time zone. */
 export function dayText(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   return y && m && d ? DAY.format(new Date(y, m - 1, d)) : date;
 }
 
-/** "ro" as "Romanian"; the code itself when the browser doesn't know it. */
 export function languageName(code: string): string {
   try {
     return new Intl.DisplayNames("en", { type: "language" }).of(code) ?? code;
@@ -43,12 +41,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/**
- * Everything the book holds, in two flat cards: about this copy (what the
- * owner knows about the one on the shelf), then about the book (what is
- * printed in it). The shelf and the status are set large above them, in
- * BookPage. A fact the book doesn't have is left out.
- */
 export function BookDetails({ book }: { book: Book }) {
   const isbn10 = book.isbn13 === null ? null : to10(book.isbn13);
   const acquired = [

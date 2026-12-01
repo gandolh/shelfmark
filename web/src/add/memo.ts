@@ -1,17 +1,7 @@
 import type { LookupResponse } from "@shelfmark/shared";
 
-/**
- * The lookup answers this visit to Add a book has had, by ISBN: the same
- * ISBN scanned or typed again shows its answer at once, with no request. The
- * server caches each source's answer anyway; this saves the round trip.
- *
- * An answer in which a source failed is not kept, so trying the ISBN again
- * still asks that source again. Saving a book forgets its ISBN, so whether it
- * is already in the library is asked afresh.
- */
 export interface LookupMemo {
   get(isbn13: string): LookupResponse | undefined;
-  /** Keep an answer, unless a source failed in it. */
   keep(answer: LookupResponse): void;
   forget(isbn13: string): void;
 }

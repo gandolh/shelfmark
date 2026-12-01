@@ -16,20 +16,10 @@ import {
 import { getJson, SOURCE_TIMEOUT_MS, USER_AGENT, type SourceClientOptions } from "./openlibrary.js";
 import { createQueue, GOOGLE_BOOKS_SPACING_MS } from "./queue.js";
 
-/**
- * Google Books' `volumes` search (Books API v1). It needs the owner's key
- * (`GOOGLE_BOOKS_API_KEY` in `.env`): keyless calls share one public quota
- * that answered 429 every time on 2026-10-14 (decisions.md). Without a key the
- * source is disabled and a lookup reports it `skipped_no_key`. The raw answer,
- * as cached, is the `volumes` response itself.
- */
-
 export const GOOGLE_BOOKS_API = "https://www.googleapis.com/books/v1";
 
-/** Largest first. A search answer usually has only the two thumbnails. */
 const IMAGE_SIZES = ["extraLarge", "large", "medium", "small", "thumbnail", "smallThumbnail"] as const;
 
-/** The volume whose identifiers carry this ISBN; the first one if none does. */
 function volumeFor(isbn13: string, items: unknown[]): Record<string, unknown> | undefined {
   const isbn10 = to10(isbn13);
   const infos = items.map((item) => record(record(item)?.volumeInfo)).filter((info) => info !== undefined);
@@ -41,7 +31,6 @@ function volumeFor(isbn13: string, items: unknown[]): Record<string, unknown> | 
   return infos.find(matches) ?? infos[0];
 }
 
-/** The largest image link, https, without the page-curl effect (`edge=curl`) Google draws on thumbnails. */
 function coverCandidate(imageLinks: unknown) {
   const links = record(imageLinks);
   const url = IMAGE_SIZES.map((size) => links?.[size]).find((link) => typeof link === "string");
@@ -52,13 +41,11 @@ function coverCandidate(imageLinks: unknown) {
   return [{ ...candidate, url: parsed.href }];
 }
 
-/** "en", "ro", "zh-CN" → the ISO 639-1 part; anything else `null`. */
 function languageOf(value: unknown): string | null {
   const match = typeof value === "string" ? /^([a-z]{2})(?:[-_][a-z0-9]+)*$/i.exec(value.trim()) : null;
   return match?.[1]?.toLowerCase() ?? null;
 }
 
-/** The draft fields in a `volumes` answer; `null` when it has no volume. */
 export function readGoogleBooks(isbn13: string, response: unknown): SourceDraft | null {
   const info = volumeFor(isbn13, array(record(response)?.items));
   if (!info) return null;
@@ -77,7 +64,6 @@ export function readGoogleBooks(isbn13: string, response: unknown): SourceDraft 
 }
 
 export interface GoogleBooksOptions extends SourceClientOptions {
-  /** `config.googleBooksApiKey`. Unset, the source is disabled. */
   apiKey: string | undefined;
 }
 
@@ -92,7 +78,6 @@ export function createGoogleBooksSource(options: GoogleBooksOptions): LookupSour
     enabled: apiKey !== undefined,
     fetch(isbn13) {
       if (apiKey === undefined) return Promise.reject(new Error("Google Books has no API key"));
-      // `country` spares a server whose IP Google can't place the 403 "Cannot determine user location".
       const query = new URLSearchParams({ q: `isbn:${isbn13}`, country: "RO", key: apiKey });
       return queue.run(() =>
         getJson("Google Books", `${GOOGLE_BOOKS_API}/volumes?${query}`, {

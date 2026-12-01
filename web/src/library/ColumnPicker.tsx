@@ -9,18 +9,9 @@ import { collator } from "./sort";
 import { updatePrefs, useLibraryPrefs } from "./state";
 import { columnApplies } from "./view";
 
-/**
- * Which columns the table shows, and in what order. The shown ones are
- * listed in the table's order with Move up / Move down; the hidden ones
- * follow A to Z. Showing a column puts it at the table's end. The book
- * column always leads. Everything applies at once. The wishlist lists only
- * the columns its books can fill; the others keep their place for Owned.
- */
 export interface ColumnPickerProps {
   layout: Layout;
-  /** The tab on show. */
   collection: Collection;
-  /** A step back to the sheet it was opened from: the phone's "Filter and sort". */
   back?: { label: string; onClick: () => void };
   onClose: () => void;
 }
@@ -34,11 +25,8 @@ export function ColumnPicker({ layout, collection, back, onClose }: ColumnPicker
     .map(columnById)
     .sort((a, b) => collator.compare(a.label, b.label));
 
-  // Rows move between the lists as they are shown and hidden; focus follows
-  // to the next row of the list it left, so a run of changes stays put.
   const list = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
-  // Opened from inside an open sheet, nothing else moves focus here.
   const stepped = back !== undefined;
   useLayoutEffect(() => {
     if (stepped) list.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
@@ -65,7 +53,6 @@ export function ColumnPicker({ layout, collection, back, onClose }: ColumnPicker
     updatePrefs(layout, (prefs) => {
       const order = prefs.columnOrder.filter((other) => other !== id);
       if (show) {
-        // After the last shown column: it appears at the table's end.
         const lastShown = order.reduce(
           (last, other, i) => (prefs.columnVisibility[other] || other === BOOK_COLUMN_ID ? i : last),
           0,
@@ -82,7 +69,6 @@ export function ColumnPicker({ layout, collection, back, onClose }: ColumnPicker
     const index = shown.indexOf(id);
     const other = shown[index + step];
     if (other === undefined || other === BOOK_COLUMN_ID) return;
-    // At an end, the button just used turns off; its partner takes the focus.
     const atEnd = step === -1 ? index + step === 1 : index + step === shown.length - 1;
     pendingFocus.current = `${atEnd ? (step === -1 ? "down" : "up") : step === -1 ? "up" : "down"}:${id}`;
     updatePrefs(layout, (prefs) => {

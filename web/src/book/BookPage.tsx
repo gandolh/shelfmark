@@ -22,16 +22,10 @@ import { useLookup } from "./useLookup";
 
 const BACK = { to: LIBRARY, label: "Library" } as const;
 
-/**
- * One book at `/books/:id`: the cover, everything the book holds, and every
- * way to change it. Edits go through the books store, so the Library shows
- * them without a reload.
- */
 export function BookPage({ params }: { params: RouteParams<"book"> }) {
   const id = /^\d+$/.test(params.id) ? Number(params.id) : Number.NaN;
   const { book, status, error } = useBook(id);
   const { refresh } = useBooks();
-  // The book being deleted, kept on screen while the delete finishes so the page doesn't flash "not in your library".
   const [leaving, setLeaving] = useState<Book | null>(null);
   const shown = book ?? leaving ?? undefined;
 
@@ -80,7 +74,6 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
   const lookup = useLookup(book.isbn13);
   const wasEditing = useRef(false);
 
-  // Back to the Edit button once the form closes, so the keyboard isn't dropped on the page.
   useEffect(() => {
     if (wasEditing.current && !editing) document.getElementById("book-edit")?.focus();
     wasEditing.current = editing;
@@ -98,7 +91,6 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
     setLookupOpen(false);
   };
 
-  // "I bought it": the same row moves to Owned, on the shelf chosen, acquired today.
   const buy = async (shelf: string | null) => {
     await patchBook(book.id, { collection: "owned", shelf, acquiredOn: todayIso() });
     setNotice("Moved to your shelf.");
@@ -110,7 +102,6 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
     try {
       await deleteBook(book.id);
     } catch (error) {
-      // Not deleted: show the book again and let the confirmation say why.
       throw new Error(saveFailure(error).message, { cause: error });
     }
     navigate(LIBRARY, { replace: true });
@@ -170,7 +161,6 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
             {authors && <p className="text-body text-ink-2">{authors}</p>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 pt-4 pb-2">
-            {/* The status is the signed-in person's own; everyone else's are the lines under it. */}
             <div className="flex min-w-0 flex-col gap-3">
               <dl className="flex flex-wrap gap-8">
                 <div className="flex flex-col gap-1">

@@ -6,17 +6,6 @@ import { Button } from "../components/Button";
 import { Dialog, DialogActions } from "../components/ui/Dialog";
 import { NAME_TAKEN } from "./savedViewsStore";
 
-/**
- * The Views menu's dialogs: name a view (save, rename) and
- * confirm a delete. A modal Base UI `Dialog`, as Change password is: a white
- * panel in the middle of the window on the desktop, the floating sheet over
- * the bottom of a phone. A name another view has is said under the field
- * (the server's `409`); any other failure under the form. The bulk bar's
- * dialogs (BulkDialogs.tsx) are built from the same `Dialog` wrapper,
- * `DialogActions` and `DialogFailure`.
- */
-
-/** As the server allows (shared/src/views.ts). */
 const NAME_MAX = 80;
 
 export function DialogFailure({ children }: { children: string }) {
@@ -37,19 +26,15 @@ export function messageOf(error: unknown, fallback: string): string {
 
 export interface NameDialogProps {
   title: string;
-  /** A line under the title: what saving keeps. */
   intro?: string;
   submitLabel: string;
-  /** The name already there (rename); empty for a new view. */
   initialName?: string;
   desktop: boolean;
   returnFocus: HTMLElement | null;
-  /** Saves under the trimmed name; rejects with the server's `ApiError`. Closes when it resolves. */
   onSubmit: (name: string) => Promise<void>;
   onClose: () => void;
 }
 
-/** "Save current view…" and "Rename…": one name field. */
 export function NameDialog({
   title,
   intro,
@@ -135,12 +120,10 @@ export interface DeleteViewDialogProps {
   name: string;
   desktop: boolean;
   returnFocus: HTMLElement | null;
-  /** Rejects with the server's `ApiError`. Closes when it resolves. */
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }
 
-/** "Delete…": asks first, naming the view. Only the view goes; the books stay. */
 export function DeleteViewDialog({ name, desktop, returnFocus, onConfirm, onClose }: DeleteViewDialogProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

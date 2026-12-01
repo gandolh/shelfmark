@@ -82,7 +82,7 @@ describe("exportValue", () => {
     expect(exportValue(columnById("status"), solenoid)).toBe("Reading");
     expect(exportValue(columnById("signed"), solenoid)).toBe(true);
     expect(exportValue(columnById("shelf"), solenoid)).toBeNull();
-    expect(columnById("price").text(solenoid)).toBe("RON\u00a059.90"); // a no-break space keeps the code with the amount
+    expect(columnById("price").text(solenoid)).toBe("RON\u00a059.90");
   });
 });
 
@@ -105,10 +105,8 @@ describe("3,000 books", () => {
   };
 
   it("searches and filters in under 50 ms", async ({ annotate }) => {
-    // Best of five, so a busy test machine's hiccup doesn't count against the code.
     const best = (run: () => unknown) => Math.min(...Array.from({ length: 5 }, () => time(run)));
 
-    // The page sorts once per sort change; typing and filtering only filter the sorted list.
     const sortTime = best(() => sortBooks(library, DEFAULT_SORTING));
     const titleSortTime = best(() =>
       sortBooks(library, [
@@ -118,7 +116,6 @@ describe("3,000 books", () => {
     );
     const sorted = sortBooks(library, DEFAULT_SORTING);
 
-    // The first search folds every book's text once; the page does that ahead, while idle.
     const cold = time(() => applyFilters(sorted, {}, "c"));
     const typing = ["c", "ca", "car", "cart", "carta", "cartar", "cartarescu", "cartarescu v"];
     const keystrokes = typing.map((query) => best(() => applyFilters(sorted, {}, query)));

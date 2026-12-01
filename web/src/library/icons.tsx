@@ -1,11 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
 
-/**
- * The Library's own small marks, drawn like components/icons.tsx (24-unit
- * grid, one round stroke, `currentColor`, decorative). Candidates for that
- * file once another page needs them.
- */
-
 type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & { size?: number };
 
 function Icon({ size = 16, strokeWidth = 2, children, ...rest }: IconProps & { children: ReactNode }) {
@@ -28,7 +22,6 @@ function Icon({ size = 16, strokeWidth = 2, children, ...rest }: IconProps & { c
   );
 }
 
-/** A row that leads somewhere: the filter list's columns. */
 export function ChevronIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -37,7 +30,6 @@ export function ChevronIcon(props: IconProps) {
   );
 }
 
-/** Opens downwards: the sort select. */
 export function ChevronDownIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -46,7 +38,6 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
-/** A sorted column's direction: up for A to Z, down for Z to A. */
 export function SortIcon({ desc, ...props }: IconProps & { desc: boolean }) {
   return (
     <Icon strokeWidth={2.4} {...props}>
@@ -71,7 +62,6 @@ export function MoveDownIcon(props: IconProps) {
   );
 }
 
-/** Views: a saved view is a bookmark on the list. */
 export function ViewsIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -80,7 +70,6 @@ export function ViewsIcon(props: IconProps) {
   );
 }
 
-/** Filter: a funnel. */
 export function FilterIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -89,7 +78,6 @@ export function FilterIcon(props: IconProps) {
   );
 }
 
-/** Columns: a table cut into three. */
 export function ColumnsIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -99,7 +87,6 @@ export function ColumnsIcon(props: IconProps) {
   );
 }
 
-/** "Filter and sort" on a phone: two sliders. */
 export function SlidersIcon(props: IconProps) {
   return (
     <Icon {...props}>

@@ -1,7 +1,6 @@
 import type { Status } from "@shelfmark/shared";
 import { useId } from "react";
 
-/** The words for each status (glossary.md). */
 export const STATUS_LABELS: Record<Status, string> = {
   unread: "Unread",
   reading: "Reading",
@@ -9,23 +8,16 @@ export const STATUS_LABELS: Record<Status, string> = {
   abandoned: "Abandoned",
 };
 
-/** What Add a book offers; the book page can add `abandoned`. */
 export const ADD_STATUSES: readonly Status[] = ["unread", "reading", "read"];
 
 export interface StatusPickerProps {
   value: Status;
   onChange: (status: Status) => void;
-  /** The statuses to offer, in order. Default Unread, Reading, Read. */
   options?: readonly Status[];
-  /** The group's visible label. Default "Your status": a status is the signed-in person's own. */
   label?: string;
   disabled?: boolean;
 }
 
-/**
- * The status as chips, one always chosen: real radio buttons under the chip
- * look, so arrow keys move the choice and a screen reader hears a group.
- */
 export function StatusPicker({
   value,
   onChange,

@@ -10,19 +10,8 @@ import { ApiError, apiRequest, isApiError } from "../api";
 import { authClient } from "../auth/session";
 import { resetWhenSignedOut } from "../books/store";
 
-/**
- * The saved views client: `GET /api/views` once per session, the
- * list kept in memory by position, and every change made through here
- * applied to it in place. Like the books, the list belongs to a session and
- * is forgotten on sign-out. Views live on the server only, so they follow
- * the owner from the desktop to the phone; offline the menu says it can't
- * reach them.
- */
-
-/** A name another view has: the server's `409`. */
 export const NAME_TAKEN = "conflict";
 
-/** The calls the store makes; `viewsApi` in the app, a fake in tests. */
 export interface ViewsSource {
   list(): Promise<SavedView[]>;
   create(body: SavedViewCreate): Promise<SavedView>;
@@ -37,11 +26,6 @@ export const viewsApi: ViewsSource = {
   remove: (id) => apiRequest(`/api/views/${id}`, { method: "DELETE" }),
 };
 
-/**
- * - `loading`: no list yet (the first fetch, or a retry after it failed).
- * - `ready`: `views` is the list. A refresh that fails keeps it and sets `error`.
- * - `error`: the first fetch failed; `refresh` retries.
- */
 export interface ViewsState {
   readonly views: readonly SavedView[];
   readonly status: "loading" | "ready" | "error";
@@ -50,7 +34,6 @@ export interface ViewsState {
 
 const INITIAL: ViewsState = { views: [], status: "loading", error: null };
 
-/** By position, renumbered 0, 1, 2…, as the server keeps them. */
 function inOrder(views: readonly SavedView[]): SavedView[] {
   return [...views]
     .sort((a, b) => a.position - b.position || a.id - b.id)
@@ -109,26 +92,22 @@ export function createViewsStore(source: ViewsSource) {
       };
     },
 
-    /** Fetch the list unless this session already has (or is fetching it). */
     ensureLoaded(): void {
       if (!started) void load();
     },
 
-    /** Fetch it again if this session has: the app came back to the front, and another device may have changed a view. */
     refreshIfLoaded(): void {
       if (started) void load();
     },
 
     refresh: load,
 
-    /** Rejects with an `ApiError`; `conflict` when the name is taken. */
     async create(body: SavedViewCreate): Promise<SavedView> {
       const view = await source.create(body);
       put(view);
       return view;
     },
 
-    /** Rejects with an `ApiError`: `conflict` when the name is taken, `not_found` when another device deleted it (the list is fetched again). */
     async patch(id: number, patch: SavedViewPatch): Promise<SavedView> {
       let view: SavedView;
       try {
@@ -137,13 +116,11 @@ export function createViewsStore(source: ViewsSource) {
         if (isApiError(error, "not_found")) void load();
         throw error;
       }
-      // A move shifts the others too: the server's list says where each one went.
       if (patch.position !== undefined) await load();
       else put(view);
       return view;
     },
 
-    /** A view that is already gone (a 404) counts as deleted. */
     async remove(id: number): Promise<void> {
       try {
         await source.remove(id);
@@ -153,7 +130,6 @@ export function createViewsStore(source: ViewsSource) {
       set({ views: inOrder(state.views.filter((v) => v.id !== id)) });
     },
 
-    /** Forget the list (signed out). */
     reset(): void {
       generation += 1;
       started = false;
@@ -170,12 +146,9 @@ function toApiError(error: unknown): ApiError {
   return new ApiError(0, "bad_response", "The saved views couldn't be loaded.", { cause: error });
 }
 
-// --- The app's store ---------------------------------------------------------------
-
 const store = createViewsStore(viewsApi);
 resetWhenSignedOut(store, authClient());
 
-// A phone keeps the app open for days: a view saved on the desktop shows up when the app comes back to the front.
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") store.refreshIfLoaded();
@@ -186,7 +159,6 @@ export interface ViewsView extends ViewsState {
   refresh: () => Promise<void>;
 }
 
-/** The saved views, loaded on first use. Re-renders when they change. */
 export function useSavedViews(): ViewsView {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   useEffect(() => store.ensureLoaded(), []);

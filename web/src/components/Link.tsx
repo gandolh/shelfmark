@@ -3,15 +3,9 @@ import { navigate, pathFor, type Route } from "../router";
 
 export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
   to: Route;
-  /** Swap the current history entry instead of adding one. */
   replace?: boolean;
 }
 
-/**
- * An in-app link: a real `<a href>` (so middle-click, "open in new tab" and
- * copying the address work) that navigates through the router, without a
- * reload, on a plain left click.
- */
 export function Link({ to, replace, onClick, target, ...rest }: LinkProps) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);

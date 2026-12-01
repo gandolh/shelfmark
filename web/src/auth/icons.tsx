@@ -1,9 +1,3 @@
-/**
- * The error mark beside a sign-in or password error, drawn like the app's
- * other icons (components/icons.tsx): a 24-unit grid, round caps, coloured by
- * `currentColor`. There is no danger colour in this world (design.md): an
- * error is ink, semibold, with this mark. Decorative; the text says it.
- */
 export function AlertIcon({ size = 18 }: { size?: number }) {
   return (
     <svg

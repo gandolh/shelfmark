@@ -20,7 +20,6 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((app) => app.close()));
 });
 
-/** Only the lookup route, on a real socket (`inject()` never shows a held response), over stubs that never answer. */
 async function listening(
   options: { openLibrary?: "hang" | "down" } = {},
 ): Promise<{ app: FastifyInstance; url: string }> {
@@ -58,7 +57,6 @@ describe("a stop with a lookup in flight", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ isbn: PIRAMIDA }),
     });
-    // Open Library's request is the one held now.
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     const started = performance.now();
@@ -72,7 +70,6 @@ describe("a stop with a lookup in flight", () => {
 
   it("closes at once while the lookup is held by a library catalog that never answers", async () => {
     const { app, url } = await listening({ openLibrary: "down" });
-    // Skip Open Library: its stub fails fast here, so the catalogs (the Z39.50 sockets) hold the lookup.
     const answered = fetch(`${url}/api/lookup`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -114,7 +111,6 @@ describe("the abort, one layer down", () => {
       queue: createQueue(60_000, realClock, controller.signal),
       signal: controller.signal,
     });
-    // The first request holds the queue; the second waits its turn behind it.
     const first = source.fetch(PIRAMIDA);
     const second = source.fetch(PIRAMIDA);
     controller.abort(new Error("stopping"));

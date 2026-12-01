@@ -19,8 +19,6 @@ const view: SavedView = {
 };
 
 describe("the saved view's reply schema", () => {
-  // The trap, written down: `savedViewSchema` reads `state` through `.transform(readSavedViewState)`, which zod
-  // can't run backwards. Declared as a response schema, it would answer 500 to every reply.
   it("is needed: zod can't encode through savedViewSchema's transform", () => {
     expect(() => z.encode(savedViewSchema, view)).toThrow(/unidirectional transform/);
     expect(() => z.encode(savedViewOutputSchema, view)).not.toThrow();

@@ -1,8 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { setTheme, type Theme } from "./helpers";
 
-// Linking and unlinking Ward ask for the password, with no server: the API is stubbed (a signed-in local user
-// with a password, Ward on). SHOTS_DIR=<folder> also saves the dialogs at 1280 light and 390 dark.
 const dir = process.env.SHOTS_DIR;
 
 const SESSION = {
@@ -11,7 +9,6 @@ const SESSION = {
 };
 
 interface Stub {
-  /** The bodies posted to the link and unlink routes. */
   posted: { path: string; body: unknown }[];
 }
 

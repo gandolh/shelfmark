@@ -12,25 +12,14 @@ import {
   type QueuedScan,
 } from "./queue";
 
-/**
- * The scan queue as the app sees it: the persisted scans plus what this visit
- * has learned about them. Looking up is one scan at a time through the same
- * `POST /api/lookup` a live scan uses, so the server's per-source queues keep
- * the pacing; there is no batch call and no second request in flight. Answers
- * are kept in memory only: a reload asks again, and nothing is saved here.
- */
-
-/** What a queued scan is doing: waiting its turn, in flight, answered (see `lookup`), or refused (a server error). */
 export type QueueItemState = "waiting" | "looking" | "answered" | "failed";
 
 export interface QueueItem extends QueuedScan {
   state: QueueItemState;
-  /** The server's answer, once `answered`: found, already owned, wishlisted, or nothing. */
   lookup: LookupResponse | null;
 }
 
 export interface QueueSnapshot {
-  /** False until the stored queue has been read. */
   loaded: boolean;
   items: readonly QueueItem[];
 }
@@ -45,7 +34,6 @@ const refused = new Set<number>();
 let lookingId: number | null = null;
 let draining = false;
 let listening = false;
-// Bumped by a clear: a lookup that was in flight then lands nowhere.
 let generation = 0;
 let lookup: Lookup | null = null;
 let snapshot: QueueSnapshot = { loaded: false, items: [] };
@@ -71,7 +59,6 @@ function publish(): void {
 
 function load(): Promise<void> {
   loading ??= loadQueue().then((stored) => {
-    // A scan queued while this was reading is already in `entries`.
     for (const scan of stored) if (!entries.some((e) => e.id === scan.id)) entries.push(scan);
     loaded = true;
     publish();
@@ -94,7 +81,6 @@ async function drain(): Promise<void> {
       try {
         answer = await lookup(next.isbn13);
       } catch (error) {
-        // No answer at all: the network went again, so wait for the next `online`.
         if (isApiError(error, "network")) stop = true;
         else if (mine === generation) refused.add(next.id);
       }
@@ -106,21 +92,15 @@ async function drain(): Promise<void> {
     }
   } finally {
     draining = false;
-    // A clear happened mid-lookup and scans were queued since: they are still waiting.
     if (mine !== generation) void drain();
   }
 }
 
-/**
- * Read the stored queue and look its scans up whenever the browser is online:
- * now (app start) and on every `online` event. Safe to call again.
- */
 export function startScanQueue(lookupIsbn: Lookup): void {
   lookup = lookupIsbn;
   if (!listening && typeof window !== "undefined") {
     listening = true;
     window.addEventListener("online", () => {
-      // A refused scan gets another try now that the network has been away.
       refused.clear();
       publish();
       void drain();
@@ -129,7 +109,6 @@ export function startScanQueue(lookupIsbn: Lookup): void {
   void load().then(drain);
 }
 
-/** Queue a scan. `already`: the ISBN is waiting; `failed`: the device wouldn't keep it. Never rejects. */
 export async function queueScan(isbn13: string, shelf: string | null): Promise<"queued" | "already" | "failed"> {
   await load();
   if (isQueued(entries, isbn13)) return "already";
@@ -141,7 +120,6 @@ export async function queueScan(isbn13: string, shelf: string | null): Promise<"
   return "queued";
 }
 
-/** Take a scan out of the queue: it was opened to confirm, or the owner dropped it. */
 export function takeScan(id: number): void {
   entries = entries.filter((scan) => scan.id !== id);
   answers.delete(id);
@@ -150,7 +128,6 @@ export function takeScan(id: number): void {
   void removeScan(id);
 }
 
-/** Sign out: forget every scan, here and on the device. Never rejects. */
 export async function clearScanQueue(): Promise<void> {
   generation += 1;
   entries = [];
@@ -166,7 +143,6 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** The queue as it stands; re-renders on every change. */
 export function useScanQueue(): QueueSnapshot {
   return useSyncExternalStore(
     subscribe,

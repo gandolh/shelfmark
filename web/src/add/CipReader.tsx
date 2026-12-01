@@ -19,7 +19,6 @@ import { ImageReadError } from "./resize";
  */
 
 export interface CipReaderProps {
-  /** Fill the form from a read; returns the fields that changed. */
   onRead: (fields: CipFields) => FormField[];
   disabled?: boolean;
 }
@@ -29,7 +28,6 @@ type Phase =
   | { kind: "photo"; file: File; preview: string; box: Box | null }
   | { kind: "working"; stage: OcrStage | null }
   | { kind: "read"; result: CipRead; changed: FormField[] }
-  /** The photo is kept, so "Try again" reads it again once the reader can load. */
   | { kind: "failed"; message: string; file: File; box: Box | null };
 
 const FIELD_NAMES: Record<FormField, string> = {
@@ -43,7 +41,6 @@ const FIELD_NAMES: Record<FormField, string> = {
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 
-/** "title, author and ISBN". */
 function listed(fields: readonly FormField[]): string {
   const names = fields.map((field) => FIELD_NAMES[field]);
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -73,14 +70,12 @@ function stageText(stage: OcrStage | null): string {
   }
 }
 
-/** How far along, 0 to 1, or `null` when it can't be told. */
 function stageValue(stage: OcrStage | null): number | null {
   if (stage?.stage === "download") return stage.total > 0 ? stage.loaded / stage.total : null;
   if (stage?.stage === "read") return stage.progress;
   return null;
 }
 
-/** The photo, with a box dragged over it (optional): pointer, touch or pen. */
 function CropPhoto({ src, box, onBox }: { src: string; box: Box | null; onBox: (box: Box | null) => void }) {
   const start = useRef<Point | null>(null);
   const at = (event: PointerEvent<HTMLDivElement>): Point => {
@@ -122,15 +117,12 @@ function CropPhoto({ src, box, onBox }: { src: string; box: Box | null; onBox: (
 export function CipReader({ onRead, disabled }: CipReaderProps) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [text, setText] = useState("");
-  /** What the first read still downloads, in bytes; `null` until known. */
   const [toDownload, setToDownload] = useState<number | null>(null);
   const reader = useRef<OcrReader | null>(null);
-  // A read takes seconds and the owner may type meanwhile: fill with the form as it is when the read ends.
   const latestOnRead = useRef(onRead);
   useEffect(() => {
     latestOnRead.current = onRead;
   });
-  /** Bumped by every read and by Cancel: a stale read's progress and result are dropped. */
   const run = useRef(0);
 
   useEffect(() => {
@@ -151,7 +143,6 @@ export function CipReader({ onRead, disabled }: CipReaderProps) {
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    // Cleared at once, so taking the same file again still counts as a change.
     input.value = "";
     if (file) setPhase({ kind: "photo", file, preview: URL.createObjectURL(file), box: null });
   };
@@ -184,13 +175,11 @@ export function CipReader({ onRead, disabled }: CipReaderProps) {
     }
   };
 
-  /** Back to the button. The reader stays started, so the next read is quick. */
   const close = () => {
     run.current++;
     setPhase({ kind: "idle" });
   };
 
-  /** Stops a read in progress: the worker is stopped too, and the next read starts a new one. */
   const cancel = () => {
     reader.current?.dispose();
     reader.current = null;

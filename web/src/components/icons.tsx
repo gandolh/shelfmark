@@ -1,11 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
 
-/**
- * The app's icons, drawn on a 24-unit grid in one stroke (1.9, round caps),
- * coloured by `currentColor`. Decorative: the control around each one
- * carries the name.
- */
-
 type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & { size?: number };
 
 function Icon({ size = 24, strokeWidth = 1.9, ...rest }: IconProps & { children: ReactNode }) {
@@ -26,7 +20,6 @@ function Icon({ size = 24, strokeWidth = 1.9, ...rest }: IconProps & { children:
   );
 }
 
-/** A closed book: the Library tab. */
 export function LibraryIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -36,7 +29,6 @@ export function LibraryIcon(props: IconProps) {
   );
 }
 
-/** A plus in a circle: the Add a book tab. */
 export function AddIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -46,7 +38,6 @@ export function AddIcon(props: IconProps) {
   );
 }
 
-/** A bookmark: the Wishlist tab. */
 export function WishlistIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -64,7 +55,6 @@ export function SearchIcon(props: IconProps) {
   );
 }
 
-/** A head and shoulders: the account button. */
 export function AccountIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -74,7 +64,6 @@ export function AccountIcon(props: IconProps) {
   );
 }
 
-/** A small cross, for clearing a field. */
 export function ClearIcon(props: IconProps) {
   return (
     <Icon strokeWidth={2.2} {...props}>
@@ -99,7 +88,6 @@ export function CheckIcon(props: IconProps) {
   );
 }
 
-/** A pencil: Edit. */
 export function EditIcon(props: IconProps) {
   return (
     <Icon strokeWidth={1.75} {...props}>
@@ -108,7 +96,6 @@ export function EditIcon(props: IconProps) {
   );
 }
 
-/** A picture: Change cover. */
 export function ImageIcon(props: IconProps) {
   return (
     <Icon strokeWidth={1.75} {...props}>
@@ -119,7 +106,6 @@ export function ImageIcon(props: IconProps) {
   );
 }
 
-/** An arrow leaving a box: a link that opens another site (Open Library). */
 export function ExternalIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -129,7 +115,6 @@ export function ExternalIcon(props: IconProps) {
   );
 }
 
-/** A plus on its own: Add to wishlist, inside a button that names it. */
 export function PlusIcon(props: IconProps) {
   return (
     <Icon {...props}>

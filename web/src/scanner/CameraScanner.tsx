@@ -24,56 +24,30 @@ import {
 import { getEngine, readCode, type Engine, type EngineChoice, type Reading, type ScannedCode } from "./detector";
 import { armFeedback, signalScan } from "./feedback";
 
-/**
- * What the scanner is doing. `asking` covers the permission prompt and the
- * camera starting; `insecure` is plain http on a phone (no camera API at all);
- * `error` is a camera another app holds, or a barcode reader that did not load.
- */
 export type ScannerState = "asking" | "scanning" | "denied" | "no-camera" | "insecure" | "error";
 
-/** What the parent asks of a running scanner. */
 export interface ScannerHandle {
-  /**
-   * Read the barcode in view, for as long as it takes: the first code read,
-   * or `null` when nothing is read for a minute (detector.ts `readCode`). A
-   * second call while one runs gets the same answer. Rejects with an
-   * `AbortError` on `stop()`, when the camera stops or the scanner is paused
-   * meanwhile, and at once when it isn't scanning.
-   */
   read(): Promise<ScannedCode | null>;
-  /** Stop the reading in progress, if any: its `read()` rejects with an `AbortError`. */
   stop(): void;
 }
 
-/** The camera as the readout shows it: the engine and the live track. */
 export interface CameraInfo {
   engine: Engine;
   track: MediaStreamTrack;
 }
 
 export interface CameraScannerProps {
-  /** The handle the page reads through: the camera reads nothing until asked. */
   ref?: Ref<ScannerHandle>;
-  /** Keep the camera live but refuse to read, e.g. while a result is open: the frame dims. */
   paused?: boolean;
-  /** The torch the parent wants; ignored when the camera has none (see `onTorchAvailable`). */
   torch?: boolean;
-  /** The zoom the parent wants; ignored when the camera can't zoom to 2 (see `onZoomAvailable`). Default 2. */
   zoom?: Zoom;
-  /** Beep and vibrate on each code read. Default true. */
   feedback?: boolean;
-  /** "Type the ISBN instead", offered in every state but scanning. */
   onFallback: () => void;
   onStateChange?: (state: ScannerState) => void;
-  /** Whether a torch control would do anything; false until the camera runs. */
   onTorchAvailable?: (available: boolean) => void;
-  /** Whether a 1× / 2× zoom chip would do anything; false until the camera runs. */
   onZoomAvailable?: (available: boolean) => void;
-  /** For the readout: the engine and the track while the camera runs, else `null`. */
   onCamera?: (camera: CameraInfo | null) => void;
-  /** For the readout: each decode's time in ms, while a press reads. Not measured without it. */
   onDecode?: (ms: number) => void;
-  /** Placed in Add a book's stage: it fills the stage and draws the smaller, thicker viewfinder under the top controls. */
   inStage?: boolean;
 }
 
@@ -112,13 +86,6 @@ const MESSAGES: Record<Exclude<ScannerState, "scanning">, { title: string; detai
   },
 };
 
-/**
- * The phone camera, read on request: the picture runs so the owner can aim,
- * and a code is read only when the parent asks (`ref.read()`). One view, mounted and
- * unmounted by its parent: it never navigates or touches the URL, because in
- * an iOS home-screen app a route change can kill the camera and re-prompt
- * (scanning.md). The stream stops on unmount and while the page is hidden.
- */
 export function CameraScanner({
   ref,
   paused = false,
@@ -140,7 +107,6 @@ export function CameraScanner({
   const [engine, setEngine] = useState<EngineChoice | null>(null);
   const [engineFailed, setEngineFailed] = useState(false);
   const [track, setTrack] = useState<MediaStreamTrack | null>(null);
-  // Bumped by "Try again" to rerun the engine and camera effects.
   const [attempt, setAttempt] = useState(0);
   // Counts reads so the frame can flash: the iPhone's silent switch mutes the
   // beep and iOS cannot vibrate.
@@ -168,8 +134,6 @@ export function CameraScanner({
     };
   }, [secure, attempt]);
 
-  // The camera runs only while the page is visible: hiding it stops every
-  // track (the camera light goes off), showing it again opens a new stream.
   const cameraWanted = secure && visible && !engineFailed;
   useEffect(() => {
     const video = videoRef.current;
@@ -199,10 +163,8 @@ export function CameraScanner({
     };
   }, [cameraWanted, attempt]);
 
-  // The reading a press started, until it ends.
   const current = useRef<{ reading: Reading; result: Promise<ScannedCode | null> } | null>(null);
   const canRead = engine !== null && state === "scanning" && visible && !paused;
-  // Pausing, a hidden page or unmounting stops a reading in progress.
   useEffect(() => {
     if (!canRead) return;
     return () => {
@@ -222,7 +184,6 @@ export function CameraScanner({
         if (current.current !== null) return current.current.result;
         const { detector } = engine;
         const reading = readCode(async () => {
-          // A video between streams has no frame to read.
           if (video.readyState < video.HAVE_CURRENT_DATA || video.videoWidth === 0) return [];
           if (onDecode === undefined) return detector.detect(video);
           const started = performance.now();
@@ -254,9 +215,6 @@ export function CameraScanner({
 
   const torchAvailable = useMemo(() => track !== null && hasTorch(track), [track]);
   const zoomAvailable = useMemo(() => track !== null && zoomsTo2x(capabilitiesOf(track)), [track]);
-  // The torch, the zoom and continuous focus, where the camera offers each,
-  // applied as the stream opens and again on each change. A track stopped by
-  // a hidden page rejects; the next stream applies them again.
   useEffect(() => {
     if (track === null) return;
     tuneCamera(track, { torch, zoom }).catch(() => {});
@@ -308,7 +266,6 @@ export function CameraScanner({
     >
       <video
         ref={videoRef}
-        // Until the stream runs the video is a black box; the message stands alone.
         className={cn("absolute inset-0 size-full object-cover", state !== "scanning" && "opacity-0")}
         playsInline
         muted
@@ -317,7 +274,6 @@ export function CameraScanner({
       />
       {message === null ? (
         <div
-          // The viewfinder: a rounded frame about the shape of a book's barcode. Paused, it fades.
           className={cn(
             "pointer-events-none absolute top-1/2 left-1/2 aspect-[3/2] w-[min(78%,330px)] -translate-x-1/2 -translate-y-1/2 rounded-[16px] border-2 border-camera-ink transition-opacity duration-150 ease-out",
             paused && "opacity-40",
@@ -361,13 +317,6 @@ export function CameraScanner({
   );
 }
 
-/**
- * `?camera` on the Add page: the camera's numbers (scanning.md, "Camera
- * quality"). Only the owner's phone can say whether a soft picture is the
- * stream's size or the lens, so it ships, behind an address nobody links to.
- * The settings change once zoom and focus are applied, so they are read again
- * every second.
- */
 export function CameraReadout({
   camera,
   decodeMs,
@@ -399,7 +348,6 @@ export function CameraReadout({
         className,
       )}
     >
-      {/* Four lines, always in the same order. */}
       {lines.map((line, index) => (
         <span key={index}>{line}</span>
       ))}

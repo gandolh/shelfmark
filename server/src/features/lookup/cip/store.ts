@@ -5,14 +5,6 @@ import { migrate } from "../../../db/migrations.js";
 import type { Issue } from "./issues.js";
 import type { CipRecord } from "./parse.js";
 
-/**
- * The CIP index: `<dataDir>/cip.db`, a database of its own rather than
- * tables in shelfmark.db. It is public data the refresh can fetch again
- * (about 55 MB for 2019-2026), so the owner's backup, which is shelfmark.db
- * alone, stays small. One row per ISBN; a later issue's record replaces an
- * earlier one's.
- */
-
 export const CIP_DB_FILE_NAME = "cip.db";
 
 export function cipDatabasePath(dataDir: string): string {
@@ -42,18 +34,14 @@ const CIP_MIGRATIONS = [
   `,
 ];
 
-/** A record as stored, with the issue it came from. */
 export interface CipRow extends CipRecord {
   month: string;
 }
 
 export interface CipStore {
   get(isbn13: string): CipRow | undefined;
-  /** The months already imported. */
   importedMonths(): Set<string>;
-  /** Stores an issue's records and marks it imported, in one transaction. */
   importIssue(issue: Issue, records: readonly CipRecord[], now?: Date): void;
-  /** How many ISBNs the index holds. */
   size(): number;
   close(): void;
 }
@@ -70,7 +58,6 @@ interface Row {
   year: number | null;
 }
 
-/** Opens (creating it if needed) the index. `:memory:` gives a private in-memory one. */
 export function openCipStore(path: string): CipStore {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
@@ -86,7 +73,6 @@ export function openCipStore(path: string): CipStore {
   const select = db.prepare<[string], Row>("SELECT * FROM cip_records WHERE isbn13 = ?");
   const months = db.prepare<[], { month: string }>("SELECT month FROM cip_issues");
   const count = db.prepare<[], { n: number }>("SELECT COUNT(*) AS n FROM cip_records");
-  // The later issue wins, whatever order the issues are imported in.
   const upsert = db.prepare(`
     INSERT INTO cip_records (isbn13, month, entry, title, subtitle, authors, publisher, city, year)
     VALUES (@isbn13, @month, @entry, @title, @subtitle, @authors, @publisher, @city, @year)

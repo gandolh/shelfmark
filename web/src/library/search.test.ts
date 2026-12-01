@@ -9,7 +9,6 @@ describe("fold", () => {
   });
 
   it("folds the comma and the cedilla spellings alike", () => {
-    // ș U+0219 (comma below), ş U+015F (cedilla), ț U+021B, ţ U+0163
     expect(fold("șşțţ")).toBe("sstt");
     expect(fold("Inocenții")).toBe(fold("Inocenţii"));
   });
