@@ -966,3 +966,11 @@ page turn (2026-11-04).
 Shift ticks a range of rows (Shift+click, Shift+Space; covers too), and an owned book's Shelf cell opens a combobox that
 moves that book, or every ticked book when its row is ticked, to an existing or new shelf in one pick. Web only; Ready
 for deploy. [Outcome](briefs/done/25-picking-several-books-and-moving-them-to-a-shelf-is-quick.md).
+
+## 2026-12-02: task 26, recommendations in Romanian, English and a little French
+
+Both sources keep only works whose first language is Romanian or English, with at most 3 French after the others; a
+work with no language passes only on a Latin-script title. The rule runs before the model in Similar, after the Open
+Library match on import, and on every read, so older rows in other languages stop showing without a migration. The
+prompt asks for the same. Server and web; Ready for deploy.
+[Outcome](briefs/done/26-recommendations-only-in-romanian-english-or-a-little-french.md).

@@ -101,3 +101,31 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): only Romanian, English or French (rarely) for both sources. The cap of 3, the
   after-the-others order, and the rule for unknown languages are the controller's calls (owner may overrule).
+
+## Outcome (2026-12-02)
+
+- `RECOMMENDATION_LANGUAGES` and `FRENCH_MAX` are in `shared/src/recommendations.ts`. `allowedLanguage` and `capFrench`
+  are in `server/src/features/recommendations/languages.ts` with their tests. They stay out of shared because the
+  code-structure skill keeps shared for the API contract both sides import, and the web needs only the constants.
+- **No language at all** passes when the title has no letter outside the Latin script. Common-script letters count as
+  Latin, so "Ispovedʹ" and "1984" pass and Cyrillic, Greek and CJK titles drop. `foreignScript` stays in the candidates
+  chain unchanged.
+- **Similar.** `candidates.ts` adds `allowedLanguage` beside `readable`, before the model. A test asserts that the
+  German, Spanish, Italian and Cyrillic fixture works never reach the embedder. `rank.ts` sorts French after the others
+  (by score within each group) and stops at 3 French inside its existing per-author loop. That puts the cap inside the
+  ranking rather than after it, because `similar/job.ts` is not in the brief's files.
+- **Import.** `job.ts` drops a matched work outside the list (it still counts as checked), then `capFrench` keeps
+  Claude's order with French last and cut at 3. `added` now counts only picks that show after the append. A French pick
+  stored behind 3 earlier French Claude rows is hidden by the read cap and counts as dropped, not added. `dropped` is
+  the language drops, the known books and every found pick that doesn't show.
+- **Read filter.** `store.list` hides rows outside the list, then caps French per source after the others and cuts each
+  source at the limit. Before, the per-source counter ran in score order, so a high-scoring French Similar row could
+  take a slot. A stored row keeps only its first language, so a row stored earlier for a work whose first language
+  couldn't be mapped reads as "no language" and passes on a Latin title. This is noted in the wiki.
+- The prompt reads "in Romanian or English, or occasionally French (at most 3 of them)" (`FRENCH_MAX` interpolated). The
+  dialog reads "Added N; M dropped (not Romanian, English or French, or already yours)." (`AskClaudeDialog.tsx`, the
+  one file touched outside the brief's list, which step 3 names).
+- Fixture: `fixtures/search-languages.json`, hand-written in the recorded `search.json` shape (14 works: English,
+  Romanian, no language, German, Spanish, Italian, Cyrillic, and four French by four authors). Both the Similar and the
+  import tests use it. No new network call.
+- `npm run check` exits 0. Server and web: `node cli.ts shelfmark all`, then "Find again" on the Similar tab.
