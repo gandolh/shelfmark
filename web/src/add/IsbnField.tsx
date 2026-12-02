@@ -89,7 +89,7 @@ export function IsbnField({
           ref={input}
           id={`${id}-input`}
           className={cn(
-            "h-control-large w-full appearance-none rounded-control border border-outline bg-field pr-13 pl-4 text-(length:--text-isbn) tracking-[0.02em] tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-focus-ring aria-invalid:border-ink-2 aria-invalid:shadow-[inset_0_0_0_1px_var(--color-ink-2)] aria-invalid:outline-[1.5px] aria-invalid:outline-offset-[-1.5px] aria-invalid:outline-ink-2 focus-visible:aria-invalid:outline-2 focus-visible:aria-invalid:outline-offset-[0] focus-visible:aria-invalid:outline-focus-ring",
+            "h-control-large w-full appearance-none rounded-control border border-outline bg-surface pr-13 pl-4 text-(length:--text-isbn) tracking-[0.02em] tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-focus-ring aria-invalid:border-ink-2 aria-invalid:shadow-[inset_0_0_0_1px_var(--color-ink-2)] aria-invalid:outline-[1.5px] aria-invalid:outline-offset-[-1.5px] aria-invalid:outline-ink-2 focus-visible:aria-invalid:outline-2 focus-visible:aria-invalid:outline-offset-[0] focus-visible:aria-invalid:outline-focus-ring",
             size === "regular" && "text-input-phone tracking-[0.02em]",
           )}
           type="text"
@@ -112,7 +112,7 @@ export function IsbnField({
         {wantsX && (
           <button
             type="button"
-            className="absolute top-[50%] right-1.5 h-9 w-9 [transform:translateY(-50%)] rounded-control bg-surface text-row-title font-semibold text-ink before:absolute before:-inset-1 before:content-[''] hover:bg-control"
+            className="absolute top-[50%] right-1.5 h-9 w-9 [transform:translateY(-50%)] rounded-control bg-control text-row-title font-semibold text-ink before:absolute before:-inset-1 before:content-[''] hover:bg-control-hover"
             aria-label="Type X, the last character of some ISBN-10s"
             onClick={() => {
               setValue((current) => `${current.trimEnd()}X`);

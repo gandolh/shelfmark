@@ -1,5 +1,5 @@
 ---
-summary: Shelfmark's vocabulary, one word per concept with the synonyms it replaces. Book, collection (owned, wishlist), shelf and room, status (each person's own) and reader, lookup and draft, CIP and the CIP block, library catalog and CIP index, similar book and From Claude. Use these words in code, UI copy and briefs.
+summary: Shelfmark's vocabulary, one word per concept with the synonyms it replaces. Book, collection (owned, wishlist), shelf and room, status (each person's own) and reader, lookup and draft, CIP and the CIP block, library catalog and CIP index, similar book and From your AI. Use these words in code, UI copy and briefs.
 updated: 2026-11-23
 ---
 
@@ -33,10 +33,10 @@ A recommendation Shelfmark's own model found close to books in the library
 finds them.
 _Avoid_: AI pick, model pick, match, related book
 
-**From Claude**:
-A recommendation Claude named from the library file the owner handed it,
-imported and checked in Open Library (source `claude`); the From Claude tab.
-_Avoid_: AI pick, Claude's suggestion
+**From your AI**:
+A recommendation the owner's AI named from the library file the owner handed it,
+imported and checked in Open Library (source `claude`); the From your AI tab.
+_Avoid_: Claude's suggestion
 
 **Dismissed**:
 A recommendation the owner said "Not interested" to; never shown again, by work

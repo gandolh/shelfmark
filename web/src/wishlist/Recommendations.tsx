@@ -17,7 +17,7 @@ const TEXT = "text-meta leading-meta text-ink-2";
 
 const TABS: readonly { value: SourceTab; label: string }[] = [
   { value: "similar", label: "Similar books" },
-  { value: "claude", label: "From Claude" },
+  { value: "claude", label: "From your AI" },
 ];
 
 export function Recommendations({ recs }: { recs: RecommendationsState }) {
@@ -165,12 +165,12 @@ function ClaudeHeader({ recs }: { recs: RecommendationsState }) {
 
   return (
     <PanelHeader
-      text="Hand Claude a copy of your library and a ready prompt, then import its answer. Every book it names is checked in Open Library first."
+      text="Hand your AI a copy of your library and a ready prompt, then import its answer. Every book it names is checked in Open Library first."
       status={status}
       action={
         <>
           <Button ref={opener} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-            Ask Claude…
+            Ask your AI…
           </Button>
           {open && <AskClaudeDialog recs={recs} onClose={() => setOpen(false)} returnFocus={() => opener.current} />}
         </>
@@ -182,7 +182,7 @@ function ClaudeHeader({ recs }: { recs: RecommendationsState }) {
 const EMPTY: Record<RecommendationSource, string> = {
   similar:
     "No similar books yet. Find similar books compares your library with Open Library’s; the first time takes a minute or two.",
-  claude: "Nothing from Claude yet. Ask Claude, paste its answer, and the books it names show here.",
+  claude: "Nothing from your AI yet. Ask your AI, paste its answer, and the books it names show here.",
   series: "",
 };
 

@@ -72,17 +72,19 @@ export function AskClaudeDialog({
   };
 
   return (
-    <Dialog title="Ask Claude" returnFocus={returnFocus} onClose={onClose}>
+    <Dialog title="Ask your AI" returnFocus={returnFocus} onClose={onClose}>
       <div className="flex flex-col gap-5">
         <ol className="flex flex-col gap-5">
           <Step n={1} title="Download your library">
-            <p className={TEXT}>A CSV of every book, owned and wished for, to attach in Claude.</p>
+            <p className={TEXT}>A CSV of every book, owned and wished for, to attach in your AI.</p>
             <Button size="compact" data-autofocus disabled={books.length === 0} onClick={() => void download()}>
               Download your library
             </Button>
           </Step>
           <Step n={2} title="Copy the prompt">
-            <p className={TEXT}>Send it to Claude with the file. It asks for up to 30 books you don’t have, as JSON.</p>
+            <p className={TEXT}>
+              Send it to your AI with the file. It asks for up to 30 books you don’t have, as JSON.
+            </p>
             <Button size="compact" onClick={() => void copyPrompt()}>
               {copy === "copied" ? "Prompt copied" : "Copy the prompt"}
             </Button>
@@ -92,7 +94,7 @@ export function AskClaudeDialog({
                   The prompt could not be copied. Select it here and copy it by hand.
                 </p>
                 <textarea
-                  aria-label="The prompt for Claude"
+                  aria-label="The prompt for your AI"
                   className={FIELD}
                   rows={5}
                   readOnly
@@ -102,7 +104,7 @@ export function AskClaudeDialog({
               </>
             )}
           </Step>
-          <Step n={3} title={<label htmlFor="import-json">Paste Claude’s answer</label>}>
+          <Step n={3} title={<label htmlFor="import-json">Paste your AI’s answer</label>}>
             <p className={TEXT}>Each book is looked up in Open Library first; one it can’t find is never shown.</p>
             <textarea
               id="import-json"

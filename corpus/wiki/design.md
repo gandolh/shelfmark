@@ -87,7 +87,7 @@ Three places: **Library**, **Add a book** and **Wishlist** (two until
   recommendations ([recommendations.md](recommendations.md)). Library holds
   the owned books only; the Owned / Wishlist tabs went. Since 2026-11-23 the
   recommendations are a white card with a tab per source, Similar books and
-  From Claude (the owner's pick over both side by side; DESIGN.md has the detail).
+  From your AI (the owner's pick over both side by side; DESIGN.md has the detail).
 
 ## Library
 

@@ -1,5 +1,5 @@
 ---
-summary: How the Wishlist page's recommendations work. Two sources, each a tab: Similar books (all-MiniLM-L6-v2 through transformers.js on the server, in a short-lived child process, ranking Open Library's books by the library's authors and subjects) and From Claude (download the library, copy the prompt, paste the JSON, each pick checked in Open Library). A recommendation is never a book that is owned, wished for or dismissed; the dedup rules, the Similar filters (translations, title echoes, scripts), the per-source cap, one row per work, the tables, the API, and what is still open (TasteDive, the series source). Read before touching features/recommendations or the Wishlist page.
+summary: How the Wishlist page's recommendations work. Two sources, each a tab: Similar books (all-MiniLM-L6-v2 through transformers.js on the server, in a short-lived child process, ranking Open Library's books by the library's authors and subjects) and From your AI (download the library, copy the prompt, paste the JSON, each pick checked in Open Library). A recommendation is never a book that is owned, wished for or dismissed; the dedup rules, the Similar filters (translations, title echoes, scripts), the per-source cap, one row per work, the tables, the API, and what is still open (TasteDive, the series source). Read before touching features/recommendations or the Wishlist page.
 updated: 2026-11-23
 ---
 
@@ -11,7 +11,7 @@ Similar books on the real library on 2026-11-24 and kept it as built: the tab st
 
 ## The page
 
-The Wishlist ([design.md](design.md)): the wished-for books as covers, then the Recommendations card with **a tab per source** (the owner's pick, 2026-11-23, over both sources side by side with a Show switch): *Similar books* and *From Claude*, each with its count, its one-line explanation, its action and its own list. The tab last chosen is kept on the device (`web/src/wishlist/tab.ts`); with none, the first tab that has books. A row is the cover (Open Library's, hot-linked, else the typographic placeholder), the title, authors, year, language, the reason, a grey *Add to wishlist*, *Not interested* in plain ink, and an Open Library link. Language segments filter a tab when its books are in more than one. Up to 30 a source.
+The Wishlist ([design.md](design.md)): the wished-for books as covers, then the Recommendations card with **a tab per source** (the owner's pick, 2026-11-23, over both sources side by side with a Show switch): *Similar books* and *From your AI*, each with its count, its one-line explanation, its action and its own list. The tab last chosen is kept on the device (`web/src/wishlist/tab.ts`); with none, the first tab that has books. A row is the cover (Open Library's, hot-linked, else the typographic placeholder), the title, authors, year, language, the reason, a grey *Add to wishlist*, *Not interested* in plain ink, and an Open Library link. Language segments filter a tab when its books are in more than one. Up to 30 a source.
 
 ## Similar books
 
@@ -25,9 +25,9 @@ The Wishlist ([design.md](design.md)): the wished-for books as covers, then the 
 
 Measured 2026-11-23 on the demo library (27 classics, `docs/images/demo-seed.mjs`): a cold refresh 70 to 127 s (Open Library was slow; the model step 8 to 25 s, the first with the download), a cached one 5 s; the model process peaks about 230 MB under plain Node (450 MB under tsx in dev) and ends; the container held 430 MB at the peak. On a library with few subjects (hand-entered Romanian books) the picks are mostly "more by authors you rate": other books by Mateiu Caragiale, Sadoveanu, Rebreanu, *Villette* for *Jane Eyre*. Translated titles the filters can't see ("I Crai della Vecchia Corte") still slip through.
 
-## From Claude
+## From your AI
 
-*Ask Claude* opens one dialog in three numbered steps: *Download your library* (the CSV export), *Copy the prompt* (`web/src/wishlist/prompt.ts`: up to 30 real books as JSON `[{ "title", "authors", "isbn13"?, "reason" }]`; if the clipboard refuses, the prompt shows to select), *Paste Claude's answer* (or choose a file), then *Check and import* (`POST /api/recommendations/import`). No library data leaves the box except through the owner's own download.
+*Ask your AI* opens one dialog in three numbered steps: *Download your library* (the CSV export), *Copy the prompt* (`web/src/wishlist/prompt.ts`: up to 30 real books as JSON `[{ "title", "authors", "isbn13"?, "reason" }]`; if the clipboard refuses, the prompt shows to select), *Paste your AI's answer* (or choose a file), then *Check and import* (`POST /api/recommendations/import`). No library data leaves the box except through the owner's own download.
 
 **Every pick is checked** (`job.ts`): Open Library by ISBN, else by title and author, up to two requests a pick, accepted only when the work's title key equals the pick's, or the folded titles are equal and an author's surname is shared (`matchPick`): the guard against invented books. A pick not found is listed as "not found" and never shown.
 

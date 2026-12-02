@@ -21,12 +21,12 @@ export function readImportText(
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
-  if (body === "") return { ok: false, message: "Paste the JSON Claude returned, or choose the file." };
+  if (body === "") return { ok: false, message: "Paste the JSON your AI returned, or choose the file." };
   let value: unknown;
   try {
     value = JSON.parse(body) as unknown;
   } catch {
-    return { ok: false, message: "That is not valid JSON. Paste only the array Claude returned, starting with [." };
+    return { ok: false, message: "That is not valid JSON. Paste only the array your AI returned, starting with [." };
   }
   const result = recommendationImportSchema.safeParse(value);
   if (result.success) return { ok: true, picks: result.data };
