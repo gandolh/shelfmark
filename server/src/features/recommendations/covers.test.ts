@@ -6,6 +6,7 @@ import {
   createRecommendationCovers,
   fromCoversHost,
   RECOMMENDATION_COVER_TTL_MS,
+  RETRY_AFTER_MS,
   WARM_GAP_MS,
   type RecommendationCovers,
 } from "./covers.js";
@@ -84,10 +85,15 @@ describe("createRecommendationCovers", () => {
     expect(fetch.calls).toHaveLength(0);
   });
 
-  it("answers nothing when the fetch fails, and tries again next time", async () => {
+  it("answers nothing when the fetch fails, and asks again only an hour later", async () => {
     const failing = fakeFetch(() => new Response(null, { status: 404 }));
-    const offline = createRecommendationCovers({ cache, fetch: failing });
+    const offline = createRecommendationCovers({ cache, fetch: failing, now: () => clock });
     expect(await offline.image("OL3W", OL(3), 160)).toBeNull();
+    expect(await offline.image("OL3W", OL(3), 320)).toBeNull();
+    expect(await offline.warm([{ key: "OL3W", coverUrl: OL(3) }], new AbortController().signal)).toBe(0);
+    expect(failing.calls).toHaveLength(1);
+
+    clock = new Date(clock.getTime() + RETRY_AFTER_MS);
     expect(await offline.image("OL3W", OL(3), 160)).toBeNull();
     expect(failing.calls).toHaveLength(2);
     expect(cache.count("recommendation")).toBe(0);

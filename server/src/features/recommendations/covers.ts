@@ -6,6 +6,7 @@ import { COVERS_ORIGIN } from "../lookup/index.js";
 const RECOMMENDATION_COVER_WIDTHS = [160, 320] as const;
 export const RECOMMENDATION_COVER_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 export const WARM_GAP_MS = 300;
+export const RETRY_AFTER_MS = 60 * 60 * 1000;
 const SCOPE = "recommendation";
 
 type Listed = Pick<Recommendation, "key" | "coverUrl">;
@@ -40,18 +41,31 @@ export function createRecommendationCovers({
   now = () => new Date(),
 }: RecommendationCoversDeps): RecommendationCovers {
   const ref = (key: string, coverUrl: string) => ({ scope: SCOPE, key, version: coverUrl });
-  const make = (key: string, coverUrl: string) =>
-    cache.make(
-      ref(key, coverUrl),
-      RECOMMENDATION_COVER_WIDTHS,
-      async () => (await downloadCover(coverUrl, { fetch })).bytes,
-    );
+  const failed = new Map<string, number>();
+  const failedLately = (coverUrl: string) => {
+    const at = failed.get(coverUrl);
+    return at !== undefined && now().getTime() - at < RETRY_AFTER_MS;
+  };
+  const make = async (key: string, coverUrl: string) => {
+    try {
+      const made = await cache.make(
+        ref(key, coverUrl),
+        RECOMMENDATION_COVER_WIDTHS,
+        async () => (await downloadCover(coverUrl, { fetch })).bytes,
+      );
+      failed.delete(coverUrl);
+      return made;
+    } catch (error) {
+      failed.set(coverUrl, now().getTime());
+      throw error;
+    }
+  };
 
   return {
     async image(key, coverUrl, width) {
       const stored = cache.get(ref(key, coverUrl), width);
       if (stored) return stored;
-      if (!fromCoversHost(coverUrl)) return null;
+      if (!fromCoversHost(coverUrl) || failedLately(coverUrl)) return null;
       try {
         return (await make(key, coverUrl)).get(width) ?? null;
       } catch {
@@ -71,7 +85,7 @@ export function createRecommendationCovers({
       let fetched = 0;
       for (const { key, coverUrl } of listed) {
         if (signal.aborted) break;
-        if (coverUrl === null || !fromCoversHost(coverUrl)) continue;
+        if (coverUrl === null || !fromCoversHost(coverUrl) || failedLately(coverUrl)) continue;
         if (cache.get(ref(key, coverUrl), RECOMMENDATION_COVER_WIDTHS[0])) continue;
         if (fetched > 0) await sleep(WARM_GAP_MS, signal);
         if (signal.aborted) break;
