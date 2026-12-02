@@ -936,3 +936,11 @@ Researched, nothing changed outside `corpus/`. Words: 39 findings (22 Change, 3 
 on 190 files; 15 judged findings (3 Change: text inputs that lost the 3:1 edge the redesign gave fields; 12 Keep). The
 page is [wiki/ai-tells.md](wiki/ai-tells.md); the Change rows wait in [todos/unslop-the-ui.md](todos/unslop-the-ui.md)
 for the owner's go. See [briefs/done/22-find-the-ai-tells-in-the-ui-text.md](briefs/done/22-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-02] todo | Tasks 23-28: the owner's asks of 2026-12-02
+
+Six briefs from the owner's list: 23 always-visible column separators, a filled ISBN box and "Ask your AI" (the tab
+becomes "From your AI"); 24 the Filter by list cut to 12 columns; 25 a Shelves… dialog that renames or merges a shelf;
+26 recommendations only in Romanian, English or at most 3 French; 27 covers served as 160/320/640 px WebP from a separate
+cache file with a 400 MB cap, recommendation covers cached once; 28 the "Close to" line becomes a source book's cover,
+bold title and filled stars. The `Ask Claude` rename is promoted out of the unslop todo. See [briefs/todo/](briefs/todo/).

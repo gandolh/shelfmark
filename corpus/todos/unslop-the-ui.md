@@ -5,7 +5,7 @@ status: open
 tags: [web, server, research]
 ---
 
-The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it
+The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). Promoted 2026-12-02: the `Ask Claude` / `From Claude` names (task 23 renames them; no row here). This todo waits for the owner's go on it
 and on its three owner calls. No brief is filed yet. Quoted strings keep the source's apostrophes. Proposed text is
 written with straight apostrophes; it follows owner call 1.
 
