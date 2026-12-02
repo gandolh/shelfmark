@@ -21,6 +21,20 @@ export function StarIcon({ on, size = 24 }: { on: boolean; size?: number }) {
   );
 }
 
+export function RatingStars({ rating, size = 14, className }: { rating: number; size?: number; className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={`Rated ${rating} out of 5`}
+      className={cn("inline-flex items-center gap-px text-accent", className)}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <StarIcon key={n} on={n <= rating} size={size} />
+      ))}
+    </span>
+  );
+}
+
 export function RatingField({
   value,
   onChange,

@@ -1,7 +1,7 @@
 import type { Recommendation, RecommendationSource } from "@shelfmark/shared";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { recommendationCoverSrcSet, recommendationCoverUrl } from "../api";
-import { createBook } from "../books/store";
+import { createBook, useBooks } from "../books/store";
 import { authorLine } from "../components/cover";
 import { Button } from "../components/Button";
 import { CoverImage } from "../components/CoverImage";
@@ -11,6 +11,7 @@ import { segmentedItem, segmentedTrack } from "../components/segmented";
 import { Tab, TabsList, TabsPanel, TabsRoot } from "../components/ui/Tabs";
 import { cn } from "../lib/cn";
 import { AskClaudeDialog } from "./AskClaudeDialog";
+import { RecommendationReason, type LibraryCopy } from "./CloseTo";
 import { initialTab, readTab, writeTab, type SourceTab } from "./tab";
 import type { RecommendationsState } from "./useRecommendations";
 
@@ -189,6 +190,8 @@ const EMPTY: Record<RecommendationSource, string> = {
 
 function SourceList({ recs, source }: { recs: RecommendationsState; source: RecommendationSource }) {
   const [language, setLanguage] = useState("all");
+  const { books } = useBooks();
+  const library = useMemo(() => new Map(books.map((book) => [book.id, book])), [books]);
   const items = useMemo(() => recs.items.filter((item) => item.source === source), [recs.items, source]);
   const languages = useMemo(
     () => [...new Set(items.map((item) => item.language).filter((code): code is string => code !== null))].sort(),
@@ -227,14 +230,27 @@ function SourceList({ recs, source }: { recs: RecommendationsState; source: Reco
       )}
       <ul className="mt-4 grid list-none grid-cols-2 gap-x-10 max-lg:grid-cols-1">
         {shown.map((item) => (
-          <Row key={item.key} item={item} recs={recs} />
+          <Row
+            key={item.key}
+            item={item}
+            recs={recs}
+            copy={item.closeTo === null ? undefined : library.get(item.closeTo.bookId)}
+          />
         ))}
       </ul>
     </>
   );
 }
 
-function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState }) {
+function Row({
+  item,
+  recs,
+  copy,
+}: {
+  item: Recommendation;
+  recs: RecommendationsState;
+  copy: LibraryCopy | undefined;
+}) {
   const [adding, setAdding] = useState<"idle" | "saving" | "failed">("idle");
 
   const add = async () => {
@@ -273,11 +289,7 @@ function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState 
           {item.year !== null && <span className="tabular-nums"> · {item.year}</span>}
           {item.language !== null && ` · ${item.language.toUpperCase()}`}
         </p>
-        {item.reasons.map((reason) => (
-          <p key={reason} className={cn(TEXT, "mt-1.5")}>
-            {reason}
-          </p>
-        ))}
+        <RecommendationReason item={item} copy={copy} />
       </div>
       <div className="col-start-2 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1 max-md:col-span-2 max-md:col-start-1">
         <Button
