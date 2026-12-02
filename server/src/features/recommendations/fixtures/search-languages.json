@@ -1,0 +1,115 @@
+{
+  "numFound": 14,
+  "docs": [
+    {
+      "key": "/works/OL9101W",
+      "title": "Typee",
+      "author_name": ["Herman Melville"],
+      "first_publish_year": 1846,
+      "language": ["eng"],
+      "subject": ["Sea stories", "Islands"]
+    },
+    {
+      "key": "/works/OL9102W",
+      "title": "Billy Budd",
+      "author_name": ["Herman Melville"],
+      "first_publish_year": 1924,
+      "language": ["eng", "fre"],
+      "subject": ["Sea stories", "Navy"]
+    },
+    {
+      "key": "/works/OL9103W",
+      "title": "Omoo",
+      "author_name": ["Herman Melville"],
+      "first_publish_year": 1847,
+      "subject": ["Sea stories", "Islands"]
+    },
+    {
+      "key": "/works/OL9104W",
+      "title": "Frații Jderi",
+      "author_name": ["Mihail Sadoveanu"],
+      "first_publish_year": 1935,
+      "language": ["rum"],
+      "subject": ["Moldavia", "History"]
+    },
+    {
+      "key": "/works/OL9105W",
+      "title": "Der Process",
+      "author_name": ["Franz Kafka"],
+      "first_publish_year": 1925,
+      "language": ["ger", "eng"],
+      "subject": ["Law", "Guilt"]
+    },
+    {
+      "key": "/works/OL9106W",
+      "title": "Das Schloss",
+      "author_name": ["Franz Kafka"],
+      "first_publish_year": 1926,
+      "language": ["ger"],
+      "subject": ["Villages", "Bureaucracy"]
+    },
+    {
+      "key": "/works/OL9107W",
+      "title": "Cien años de soledad",
+      "author_name": ["Gabriel García Márquez"],
+      "first_publish_year": 1967,
+      "language": ["spa", "eng"],
+      "subject": ["Families", "Villages"]
+    },
+    {
+      "key": "/works/OL9108W",
+      "title": "La Galatea",
+      "author_name": ["Miguel de Cervantes Saavedra"],
+      "first_publish_year": 1585,
+      "language": ["spa"],
+      "subject": ["Pastoral fiction"]
+    },
+    {
+      "key": "/works/OL9109W",
+      "title": "Il nome della rosa",
+      "author_name": ["Umberto Eco"],
+      "first_publish_year": 1980,
+      "language": ["ita", "eng"],
+      "subject": ["Monasteries", "Murder"]
+    },
+    {
+      "key": "/works/OL9110W",
+      "title": "Notre-Dame de Paris",
+      "author_name": ["Victor Hugo"],
+      "first_publish_year": 1831,
+      "language": ["fre", "eng"],
+      "subject": ["Paris", "Cathedrals"]
+    },
+    {
+      "key": "/works/OL9111W",
+      "title": "Madame Bovary",
+      "author_name": ["Gustave Flaubert"],
+      "first_publish_year": 1857,
+      "language": ["fre", "eng"],
+      "subject": ["Adultery", "Provincial life"]
+    },
+    {
+      "key": "/works/OL9112W",
+      "title": "Le Comte de Monte-Cristo",
+      "author_name": ["Alexandre Dumas"],
+      "first_publish_year": 1844,
+      "language": ["fre", "eng"],
+      "subject": ["Revenge", "Sea stories"]
+    },
+    {
+      "key": "/works/OL9113W",
+      "title": "Le Rouge et le Noir",
+      "author_name": ["Stendhal"],
+      "first_publish_year": 1830,
+      "language": ["fre", "eng"],
+      "subject": ["Ambition", "Provincial life"]
+    },
+    {
+      "key": "/works/OL9114W",
+      "title": "Война и мир",
+      "author_name": ["Лев Толстой"],
+      "first_publish_year": 1869,
+      "subject": ["War", "Russia"]
+    }
+  ]
+}

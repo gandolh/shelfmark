@@ -1,8 +1,9 @@
-import { recommendationSchema, type Recommendation, type RecommendationSource } from "@shelfmark/shared";
+import { FRENCH_MAX, recommendationSchema, type Recommendation, type RecommendationSource } from "@shelfmark/shared";
 import type { Db } from "../../db/open.js";
 import type { Known } from "./dedup.js";
 import { array, record } from "../lookup/index.js";
 import { titleKey, workKeyOf } from "./keys.js";
+import { allowedLanguage, capFrench } from "./languages.js";
 
 export interface StoredRecommendation {
   key: string;
@@ -174,14 +175,11 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
     },
     list(limit) {
       const have = known();
-      const out: Recommendation[] = [];
-      const perSource = new Map<RecommendationSource, number>();
+      const bySource = new Map<RecommendationSource, Recommendation[]>();
       for (const row of rows.all()) {
-        const taken = perSource.get(row.source) ?? 0;
-        if (taken === limit) continue;
+        if (!allowedLanguage(row)) continue;
         const isbns = strings(row.isbns);
         const workKey = row.key.startsWith("t:") ? null : row.key;
-        const authors = strings(row.authors);
         if (
           isbns.some((isbn) => have.isbns.has(isbn)) ||
           (workKey !== null && (have.workKeys.has(workKey) || have.dismissedWorks.has(workKey))) ||
@@ -190,11 +188,12 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
         ) {
           continue;
         }
-        out.push(
+        const listed = bySource.get(row.source) ?? [];
+        listed.push(
           recommendationSchema.parse({
             key: row.key,
             title: row.title,
-            authors,
+            authors: strings(row.authors),
             year: row.year,
             language: row.language,
             coverUrl: row.cover_url,
@@ -204,9 +203,9 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
             openLibraryUrl: workKey === null ? null : `https://openlibrary.org/works/${workKey}`,
           }),
         );
-        perSource.set(row.source, taken + 1);
+        bySource.set(row.source, listed);
       }
-      return out;
+      return [...bySource.values()].flatMap((listed) => capFrench(listed, FRENCH_MAX).slice(0, limit));
     },
     append(picks) {
       const at = now().toISOString();

@@ -1,4 +1,9 @@
-import { RECOMMENDATIONS_MAX, recommendationImportSchema, type RecommendationImport } from "@shelfmark/shared";
+import {
+  FRENCH_MAX,
+  RECOMMENDATIONS_MAX,
+  recommendationImportSchema,
+  type RecommendationImport,
+} from "@shelfmark/shared";
 
 const IMPORT_SCHEMA_EXAMPLE = `[
   { "title": "Orbitor", "authors": ["Mircea Cărtărescu"], "isbn13": "9789735050000", "reason": "One line on why it fits." }
@@ -6,7 +11,7 @@ const IMPORT_SCHEMA_EXAMPLE = `[
 
 export const CLAUDE_PROMPT = `The attached CSV file is my home library: one row per book, with its collection (owned or wishlist), my rating and status.
 
-Suggest up to ${RECOMMENDATIONS_MAX} books I do not have yet, in Romanian or English, that fit what I own and rate highly. Skip every book in the file, in any language or translation.
+Suggest up to ${RECOMMENDATIONS_MAX} books I do not have yet, in Romanian or English, or occasionally French (at most ${FRENCH_MAX} of them), that fit what I own and rate highly. Skip every book in the file, in any language or translation.
 
 Every title must be a real, published book. Do not invent titles or authors; leave a book out when you are not sure it exists. Give an ISBN-13 only when you are certain of it.
 

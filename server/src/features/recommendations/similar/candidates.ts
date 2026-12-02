@@ -1,4 +1,5 @@
 import { looseStem, surname } from "../keys.js";
+import { allowedLanguage } from "../languages.js";
 import type { Catalog, CatalogWork } from "../openlibrary.js";
 import type { Profile } from "./profile.js";
 
@@ -64,6 +65,10 @@ export async function gatherCandidates(
     onSearch(index + 1, asks.length);
   }
   return works.filter(
-    (work) => readable(work, profile) && !echoesLibrary(work, profile) && !foreignScript(work, profile),
+    (work) =>
+      readable(work, profile) &&
+      allowedLanguage(work) &&
+      !echoesLibrary(work, profile) &&
+      !foreignScript(work, profile),
   );
 }

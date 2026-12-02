@@ -24,4 +24,8 @@ describe("readImportText", () => {
     expect(CLAUDE_PROMPT).toContain('"reason"');
     expect(CLAUDE_PROMPT).toContain("Do not invent");
   });
+
+  it("asks for Romanian or English, and at most three French books", () => {
+    expect(CLAUDE_PROMPT).toContain("in Romanian or English, or occasionally French (at most 3 of them)");
+  });
 });

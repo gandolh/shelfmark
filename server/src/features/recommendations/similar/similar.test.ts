@@ -1,4 +1,5 @@
-import { refreshJobSchema } from "@shelfmark/shared";
+import { readFileSync } from "node:fs";
+import { FRENCH_MAX, RECOMMENDATION_LANGUAGES, refreshJobSchema } from "@shelfmark/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../../../db/open.js";
 import { fakeFetch, json } from "../../../testing/fakeFetch.js";
@@ -216,14 +217,35 @@ describe("the ranking", () => {
     expect(ranked).toHaveLength(PER_AUTHOR_MAX + 1);
     expect(rank(candidates, vectors, seeds, seedVectors, 2)).toHaveLength(2);
   });
+
+  it("puts French works after the others whatever their score, and keeps at most three", () => {
+    const french = Array.from({ length: 5 }, (_, i) =>
+      work({ workKey: `OL${i}W`, title: `Roman ${i}`, authors: [`Auteur ${i}`], language: "fr", languages: ["fr"] }),
+    );
+    const english = [
+      work({ workKey: "OL10W", title: "Sea", authors: ["Ann Novelist"] }),
+      work({ workKey: "OL11W", title: "Whale", authors: ["Bob Novelist"], language: "ro", languages: ["ro"] }),
+    ];
+    const candidates = [...french, ...english];
+    const vectors = candidates.map((c) => wordVector(c.language === "fr" ? "governess love moors" : "whale sea"));
+    const ranked = rank(candidates, vectors, seeds, seedVectors, 10);
+    expect(ranked[0]?.score).toBeLessThan(Math.max(...ranked.map((entry) => entry.score)));
+    expect(ranked.map((entry) => entry.work.language)).toEqual(["en", "ro", "fr", "fr", "fr"]);
+    expect(ranked.filter((entry) => entry.work.language === "fr")).toHaveLength(FRENCH_MAX);
+  });
 });
 
-function insertBook(db: Db, title: string, authors: string[], options: { rating?: number; tags?: string[] } = {}) {
+function insertBook(
+  db: Db,
+  title: string,
+  authors: string[],
+  options: { rating?: number; tags?: string[]; language?: string } = {},
+) {
   const { lastInsertRowid } = db
     .prepare(
-      "INSERT INTO books (title, authors, language, collection, created_at, updated_at) VALUES (?, ?, 'en', 'owned', 'now', 'now')",
+      "INSERT INTO books (title, authors, language, collection, created_at, updated_at) VALUES (?, ?, ?, 'owned', 'now', 'now')",
     )
-    .run(title, JSON.stringify(authors));
+    .run(title, JSON.stringify(authors), options.language ?? "en");
   if (options.rating !== undefined) {
     db.prepare(
       "INSERT INTO readings (book_id, user_id, status, rating, updated_at) VALUES (?, 'u1', 'read', ?, 'now')",
@@ -359,6 +381,51 @@ describe("the Similar refresh", () => {
     expect(job.state()).toMatchObject({ state: "done", added: 0 });
     expect(job.state().message).toContain("add books");
     expect(fetch.calls).toHaveLength(0);
+  });
+
+  it("keeps only Romanian, English and at most three French works, the French last, and never embeds the rest", async () => {
+    const db = open();
+    insertBook(db, "Moby-Dick", ["Herman Melville"], { rating: 5 });
+    insertBook(db, "Baltagul", ["Mihail Sadoveanu"], { rating: 4, language: "ro" });
+    insertBook(db, "Die Verwandlung", ["Franz Kafka"], { rating: 4, language: "de" });
+    insertBook(db, "Don Quijote", ["Miguel de Cervantes Saavedra"], { language: "es" });
+    const recorded: unknown = JSON.parse(
+      readFileSync(new URL("../fixtures/search-languages.json", import.meta.url), "utf8"),
+    );
+    const fetch = fakeFetch((url) => (url.pathname === "/search.json" ? json(recorded) : undefined));
+    const store = createRecommendationStore(db);
+    const catalog = createCatalog(createCatalogCache(db), { fetch, queue: createQueue(0, instant) });
+    const embedder = fakeEmbedder();
+    const job = createRefreshJob({ catalog, store, embedder, log: () => undefined });
+
+    job.start();
+    await job.settled();
+
+    const list = store.list(30);
+    const languages = list.map((item) => item.language);
+    expect(job.state()).toMatchObject({ state: "done", added: 7 });
+    expect(
+      list.every((item) => item.language === null || RECOMMENDATION_LANGUAGES.some((l) => l === item.language)),
+    ).toBe(true);
+    expect(languages.filter((language) => language === "fr")).toHaveLength(FRENCH_MAX);
+    expect(languages.slice(-FRENCH_MAX)).toEqual(["fr", "fr", "fr"]);
+    expect(
+      list
+        .map((item) => item.title)
+        .slice(0, 4)
+        .sort(),
+    ).toEqual(["Billy Budd", "Frații Jderi", "Omoo", "Typee"]);
+    for (const left of [
+      "Der Process",
+      "Das Schloss",
+      "Cien años de soledad",
+      "La Galatea",
+      "Il nome della rosa",
+      "Война и мир",
+    ]) {
+      expect(embedder.texts.some((text) => text.startsWith(left))).toBe(false);
+    }
+    expect(embedder.texts.filter((text) => text.startsWith("Le Rouge") || text.startsWith("Madame"))).toHaveLength(2);
   });
 
   it("fails with a fixed message and logs the cause when the model does not run", async () => {

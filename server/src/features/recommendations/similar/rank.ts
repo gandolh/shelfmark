@@ -1,4 +1,6 @@
+import { FRENCH_MAX } from "@shelfmark/shared";
 import { surname } from "../keys.js";
+import { isFrench } from "../languages.js";
 import type { CatalogWork } from "../openlibrary.js";
 import type { Seed } from "./profile.js";
 
@@ -49,14 +51,19 @@ export function rank(
     if (bestSeed !== null) scored.push({ work, score: bestScore, reason: reasonFor(bestSeed) });
   }
 
-  scored.sort((a, b) => b.score - a.score);
+  const frenchLast = (entry: Ranked) => (isFrench(entry.work.language) ? 1 : 0);
+  scored.sort((a, b) => frenchLast(a) - frenchLast(b) || b.score - a.score);
   const perAuthor = new Map<string, number>();
   const out: Ranked[] = [];
+  let french = 0;
   for (const entry of scored) {
+    const inFrench = isFrench(entry.work.language);
+    if (inFrench && french === FRENCH_MAX) break;
     const by = surname(entry.work.authors[0] ?? "");
     const count = perAuthor.get(by) ?? 0;
     if (by !== "" && count === PER_AUTHOR_MAX) continue;
     perAuthor.set(by, count + 1);
+    if (inFrench) french += 1;
     out.push(entry);
     if (out.length === limit) break;
   }

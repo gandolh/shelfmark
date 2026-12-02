@@ -1,8 +1,9 @@
-import type { ImportJob, RecommendationImport } from "@shelfmark/shared";
+import { FRENCH_MAX, type ImportJob, type RecommendationImport } from "@shelfmark/shared";
 import type { Catalog, CatalogWork } from "./openlibrary.js";
 import { matchPick } from "./openlibrary.js";
 import { mergeEditions, withoutKnown } from "./dedup.js";
 import { titleKey } from "./keys.js";
+import { allowedLanguage, capFrench } from "./languages.js";
 import type { RecommendationStore, StoredRecommendation } from "./store.js";
 
 export interface ImportJobRunner {
@@ -33,6 +34,7 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
 
   async function run(picks: RecommendationImport): Promise<void> {
     const found: StoredRecommendation[] = [];
+    let offLanguage = 0;
     for (const pick of picks) {
       let work: CatalogWork | null;
       try {
@@ -46,6 +48,11 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
           checked: current.checked + 1,
           notFound: [...current.notFound, { title: pick.title, authors: pick.authors }],
         };
+        continue;
+      }
+      if (!allowedLanguage(work)) {
+        offLanguage += 1;
+        current = { ...current, checked: current.checked + 1 };
         continue;
       }
       found.push({
@@ -64,12 +71,15 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
       current = { ...current, checked: current.checked + 1 };
     }
     const { kept, dropped } = withoutKnown(mergeEditions(found), store.known());
+    const picked = capFrench(kept, FRENCH_MAX);
     const listed = new Set(store.list(Number.MAX_SAFE_INTEGER).map((r) => r.key));
-    const fresh = kept.filter(
+    const fresh = picked.filter(
       (pick) => !listed.has(pick.key) && !listed.has(`t:${titleKey(pick.title, pick.authors)}`),
     );
-    store.append(kept);
-    current = { ...current, state: "done", dropped: dropped + (kept.length - fresh.length), added: fresh.length };
+    store.append(picked);
+    const shown = new Set(store.list(Number.MAX_SAFE_INTEGER).map((r) => r.key));
+    const added = fresh.filter((pick) => shown.has(pick.key)).length;
+    current = { ...current, state: "done", dropped: offLanguage + dropped + (kept.length - added), added };
   }
 
   return {

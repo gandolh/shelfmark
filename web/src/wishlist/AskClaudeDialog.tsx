@@ -166,7 +166,7 @@ function ImportProgress({ job }: { job: RecommendationsState["job"] }) {
     <div role="status" className="flex flex-col gap-2">
       <p className={TEXT}>
         Added {job.added}
-        {job.dropped > 0 ? `; left out ${job.dropped} you already have, wished for or dismissed` : ""}.
+        {job.dropped > 0 ? `; ${job.dropped} dropped (not Romanian, English or French, or already yours)` : ""}.
       </p>
       {job.notFound.length > 0 && (
         <>

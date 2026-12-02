@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { recommendationImportSchema } from "@shelfmark/shared";
+import { FRENCH_MAX, recommendationImportSchema } from "@shelfmark/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../../db/open.js";
 import { fakeFetch, json } from "../../testing/fakeFetch.js";
@@ -155,6 +155,57 @@ describe("store", () => {
       .all();
     expect(clash.map((c) => (c as { key: string }).key).sort()).toEqual(["OL1W", "OL2W"]);
   });
+
+  const stored = (key: string, title: string, language: string | null, source: "claude" | "similar", score = 0) => ({
+    key,
+    workKey: key,
+    title,
+    authors: [`Writer ${key}`],
+    year: null,
+    language,
+    coverUrl: null,
+    isbns: [],
+    reasons: ["r"],
+    source,
+    score,
+  });
+
+  it("hides a stored row outside Romanian, English and French, and lists at most three French after the rest", () => {
+    const store = createRecommendationStore(open());
+    store.append([
+      stored("OL1W", "Le Petit Prince", "fr", "claude"),
+      stored("OL2W", "Der Process", "de", "claude"),
+      stored("OL3W", "Cien años de soledad", "es", "claude"),
+      stored("OL4W", "Il nome della rosa", "it", "claude"),
+      stored("OL5W", "Typee", "en", "claude"),
+      stored("OL6W", "Madame Bovary", "fr", "claude"),
+      stored("OL7W", "Мастер и Маргарита", "ru", "claude"),
+      stored("OL8W", "Baltagul", "ro", "claude"),
+      stored("OL9W", "Candide", "fr", "claude"),
+      stored("OL10W", "Omoo", null, "claude"),
+      stored("OL11W", "Война и мир", null, "claude"),
+      stored("OL12W", "Germinal", "fr", "claude"),
+    ]);
+    expect(store.list(30).map((r) => r.title)).toEqual([
+      "Typee",
+      "Baltagul",
+      "Omoo",
+      "Le Petit Prince",
+      "Madame Bovary",
+      "Candide",
+    ]);
+  });
+
+  it("lists a high-scoring French Similar row after the others, and none when the others fill the source", () => {
+    const store = createRecommendationStore(open());
+    store.replaceSource("similar", [
+      stored("OL1W", "Germinal", "fr", "similar", 0.9),
+      stored("OL2W", "Typee", "en", "similar", 0.5),
+      stored("OL3W", "Baltagul", "ro", "similar", 0.4),
+    ]);
+    expect(store.list(30).map((r) => r.title)).toEqual(["Typee", "Baltagul", "Germinal"]);
+    expect(store.list(2).map((r) => r.title)).toEqual(["Typee", "Baltagul"]);
+  });
 });
 
 describe("import job", () => {
@@ -207,5 +258,62 @@ describe("import job", () => {
     await job.settled();
     expect(store.list(30)).toEqual([]);
     expect(fetch.calls.length).toBe(asked);
+  });
+});
+
+describe("import job languages", () => {
+  const pick = (title: string, author: string) => ({ title, authors: [author], reason: "Because." });
+
+  function setup() {
+    const db = open();
+    const fetch = fakeFetch((url) => {
+      if (url.pathname !== "/search.json") return undefined;
+      if (url.searchParams.get("isbn")) return json({ numFound: 0, docs: [] });
+      return json(fixture("search-languages"));
+    });
+    const catalog = createCatalog(createCatalogCache(db), { fetch, queue: createQueue(0, instant) });
+    const store = createRecommendationStore(db);
+    const storedTitles = () =>
+      db
+        .prepare<[], { title: string }>("SELECT title FROM recommendations ORDER BY rowid")
+        .all()
+        .map((row) => row.title);
+    return { store, storedTitles, job: createImportJob(catalog, store) };
+  }
+
+  it("drops a pick whose matched work is German or Spanish and counts it as dropped", async () => {
+    const { store, storedTitles, job } = setup();
+    job.start([
+      pick("Der Process", "Franz Kafka"),
+      pick("Cien años de soledad", "Gabriel García Márquez"),
+      pick("Typee", "Herman Melville"),
+    ]);
+    await job.settled();
+    expect(job.state()).toMatchObject({ state: "done", total: 3, checked: 3, notFound: [], added: 1, dropped: 2 });
+    expect(store.list(30).map((r) => r.title)).toEqual(["Typee"]);
+    expect(storedTitles()).toEqual(["Typee"]);
+  });
+
+  it("keeps Claude's order, moves French picks after the others, keeps three and counts the rest", async () => {
+    const { store, storedTitles, job } = setup();
+    job.start([
+      pick("Notre-Dame de Paris", "Victor Hugo"),
+      pick("Typee", "Herman Melville"),
+      pick("Madame Bovary", "Gustave Flaubert"),
+      pick("Le Comte de Monte-Cristo", "Alexandre Dumas"),
+      pick("Frații Jderi", "Mihail Sadoveanu"),
+      pick("Le Rouge et le Noir", "Stendhal"),
+    ]);
+    await job.settled();
+    expect(job.state()).toMatchObject({ added: 5, dropped: 1 });
+    const titles = ["Typee", "Frații Jderi", "Notre-Dame de Paris", "Madame Bovary", "Le Comte de Monte-Cristo"];
+    expect(store.list(30).map((r) => r.title)).toEqual(titles);
+    expect(store.list(30).filter((r) => r.language === "fr")).toHaveLength(FRENCH_MAX);
+    expect(storedTitles()).toEqual(titles);
+
+    job.start([pick("Le Rouge et le Noir", "Stendhal")]);
+    await job.settled();
+    expect(job.state()).toMatchObject({ added: 0, dropped: 1 });
+    expect(store.list(30).map((r) => r.title)).toEqual(titles);
   });
 });

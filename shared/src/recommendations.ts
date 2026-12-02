@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const RECOMMENDATIONS_MAX = 30;
 
+export const RECOMMENDATION_LANGUAGES = ["ro", "en", "fr"] as const;
+export const FRENCH_MAX = 3;
+
 export const recommendationSourceSchema = z.enum(["claude", "series", "similar"]);
 export type RecommendationSource = z.infer<typeof recommendationSourceSchema>;
 
