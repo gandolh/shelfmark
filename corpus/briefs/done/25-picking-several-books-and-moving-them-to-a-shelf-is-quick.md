@@ -95,3 +95,18 @@ All settled. None of them is open.
   they want to move it)". Asked back the same day whether a whole shelf or some books: "Some books". Range ticks, the
   Shelf cell's quick move and the ticked-row rule are the controller's calls. The 2026-11-04 rule that ticks clear on
   a page turn stays.
+
+## Outcome (2026-12-02)
+
+- `toggleRange` in `selection.ts` (forward, backward, unticking a range, no anchor or an anchor off the page falls back
+  to one row); `LibraryPage` keeps the anchor in a ref and drops it when the selection clears. Shift+click and
+  Shift+Space work on the table's boxes; Shift+click on a cover (desktop) once a cover is ticked.
+- `ShelfCell.tsx` plus `ui/ShelfCombobox.tsx` (the Base UI import has to sit in a `ui` folder: check-base-ui rule 3).
+  The pure parts are in `shelfMove.ts` (`shelfOptions`, `shelfMove`, `moveTitle`) with tests. `LibraryPage` sends the
+  bulk request and writes the result line; a stale-book error says so as `BulkBar` does.
+- The result line reads "Moved 8 books to Living room · A1." as after a dialog move: `describeResult` is unchanged, so
+  it has no curly quotes round the shelf name (the brief's example had them).
+- `onRowClick` now ignores clicks that bubble from a portal (the popup), or a pick would have opened the book.
+- Shots in `corpus/verify/2026-12-02-quick-shelf-move/` on a scratch library of 27 made-up books; no lookups made.
+  Taken before the last refactor (moving the Base UI import into `ui/`, no change in behaviour).
+- `npm run check` exits 0. Web only: `node cli.ts shelfmark deploy`.

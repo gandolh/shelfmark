@@ -957,6 +957,12 @@ The Library's Filter by list keeps 12 columns (Shelf, Status, Authors, Language,
 ## [2026-12-02] brief | Task 25 rewritten: picking some books and moving them is quick
 
 The owner said they meant some books on a wrong shelf, not a whole shelf, when asked about task 25. The rename/merge
-brief was replaced before anyone built it: [task 25](briefs/todo/25-picking-several-books-and-moving-them-to-a-shelf-is-quick.md)
+brief was replaced before anyone built it: [task 25](briefs/done/25-picking-several-books-and-moving-them-to-a-shelf-is-quick.md)
 now adds Shift range ticks and a quick move from the Shelf cell that takes every ticked book. Ticks still clear on a
 page turn (2026-11-04).
+
+## 2026-12-02: task 25, quick shelf moves
+
+Shift ticks a range of rows (Shift+click, Shift+Space; covers too), and an owned book's Shelf cell opens a combobox that
+moves that book, or every ticked book when its row is ticked, to an existing or new shelf in one pick. Web only; Ready
+for deploy. [Outcome](briefs/done/25-picking-several-books-and-moving-them-to-a-shelf-is-quick.md).
