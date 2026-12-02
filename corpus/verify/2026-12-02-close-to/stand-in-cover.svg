@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+  <rect width="600" height="900" fill="#c9a227"/>
+  <rect x="0" y="560" width="600" height="340" fill="#2f4a3a"/>
+  <circle cx="420" cy="300" r="120" fill="#f4e3b0"/>
+  <path d="M0 620 L160 470 L300 600 L430 450 L600 610 L600 900 L0 900 Z" fill="#1d3326"/>
+  <text x="50" y="150" font-family="Georgia, serif" font-size="96" font-weight="700" fill="#1d1c18">Baltagul</text>
+  <text x="54" y="215" font-family="Georgia, serif" font-size="40" fill="#1d1c18">Mihail Sadoveanu</text>
+</svg>
