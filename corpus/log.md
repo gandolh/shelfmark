@@ -953,3 +953,10 @@ both modes), and every Claude label on the Wishlist reads "your AI" (tab: From y
 
 The Library's Filter by list keeps 12 columns (Shelf, Status, Authors, Language, Year, Tags, Rating, Publisher, Format, Condition, Signed, Added) in one `FILTERABLE` constant; the rest stay columns, sortable, and in saved views, where their filters still apply and show as chips. Web only; Ready for deploy.
 [Outcome](briefs/done/24-the-filter-list-keeps-the-filters-worth-having.md).
+
+## [2026-12-02] brief | Task 25 rewritten: picking some books and moving them is quick
+
+The owner said they meant some books on a wrong shelf, not a whole shelf, when asked about task 25. The rename/merge
+brief was replaced before anyone built it: [task 25](briefs/todo/25-picking-several-books-and-moving-them-to-a-shelf-is-quick.md)
+now adds Shift range ticks and a quick move from the Shelf cell that takes every ticked book. Ticks still clear on a
+page turn (2026-11-04).
