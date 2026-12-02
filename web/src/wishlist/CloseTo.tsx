@@ -26,7 +26,7 @@ export function CloseTo({
   const src = copy?.hasCover ? coverUrl(closeTo.bookId, copy.coverUpdatedAt, THUMB_SOURCE_WIDTH) : undefined;
   const spoken = sentence.trim() || `Close to “${closeTo.title}”.`;
   return (
-    <div className="mt-1 flex max-w-full items-center gap-2 self-start rounded-control bg-control py-0.75 pr-2.5 pl-0.75">
+    <div className="relative mt-1 flex max-w-full items-center gap-2 self-start rounded-control bg-control py-0.75 pr-2.5 pl-0.75">
       <CoverImage
         book={{ title: closeTo.title, authors: copy?.authors ?? [], language: copy?.language ?? null }}
         src={src}
@@ -39,7 +39,7 @@ export function CloseTo({
           </span>{" "}
           <Link
             to={bookRoute(closeTo.bookId)}
-            className="font-semibold text-ink no-underline hover:text-ink hover:underline"
+            className="font-semibold text-ink no-underline after:absolute after:inset-0 after:rounded-control after:content-[''] hover:text-ink hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus-ring focus-visible:after:outline-solid"
           >
             <span aria-hidden="true">{closeTo.title}</span>
             <span className="sr-only">{spoken}</span>
