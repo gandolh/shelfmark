@@ -3,7 +3,7 @@ import { buttonClass } from "../components/Button";
 import type { Book, Collection } from "@shelfmark/shared";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { SegmentedControl } from "../components/SegmentedControl";
-import { columnById, type ColumnId, type LibraryColumn } from "./columns";
+import { COLUMNS, columnById, type ColumnId, type LibraryColumn } from "./columns";
 import {
   NO_VALUE,
   emptyFilter,
@@ -21,40 +21,26 @@ import { collator, directionLabel, firstSortDesc, type Sorting } from "./sort";
 import { setFilter } from "./state";
 import { columnsIn } from "./view";
 
-const FIRST: readonly ColumnId[] = ["shelf", "status", "authors", "publisher", "year", "tags", "language", "added"];
-
-const LIST: readonly LibraryColumn[] = [
-  ...FIRST.map(columnById),
-  ...(
-    [
-      "book",
-      "subtitle",
-      "series",
-      "seriesNumber",
-      "isbn",
-      "barcode",
-      "pages",
-      "format",
-      "condition",
-      "signed",
-      "rating",
-      "notes",
-      "description",
-      "subjects",
-      "acquiredOn",
-      "acquiredFrom",
-      "price",
-      "currency",
-      "cover",
-      "source",
-      "changed",
-    ] as const
-  )
-    .map(columnById)
-    .sort((a, b) => collator.compare(a.label, b.label)),
+export const FILTERABLE: readonly ColumnId[] = [
+  "shelf",
+  "status",
+  "authors",
+  "language",
+  "year",
+  "tags",
+  "rating",
+  "publisher",
+  "format",
+  "condition",
+  "signed",
+  "added",
 ];
 
-const SORTABLE: readonly LibraryColumn[] = [...LIST].sort((a, b) => collator.compare(a.label, b.label));
+const LIST: readonly LibraryColumn[] = FILTERABLE.map(columnById);
+
+export const SORTABLE: readonly LibraryColumn[] = COLUMNS.filter((column) => !column.showOnly).sort((a, b) =>
+  collator.compare(a.label, b.label),
+);
 
 export interface FilterPanelProps {
   books: readonly Book[];

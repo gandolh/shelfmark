@@ -1,6 +1,6 @@
 ---
 summary: How the main table of books works. TanStack Table running in the browser over every book, shown a page at a time in the browser (10 by default since 2026-11-04, the pager, since 2026-11-02), the filter type each column gets, diacritics-insensitive search (Cartarescu finds Cărtărescu, ş and ș match), the layout remembered per device and saved views on the server (where the Views menu sits), virtual scrolling, row selection and the bulk bar (2026-10-23; the header's box ticks the page and "Select all" every page since 2026-11-04), your status and rating and the Readers column that only shows (2026-11-17), and why filtering does not need the server.
-updated: 2026-11-17
+updated: 2026-12-02
 ---
 
 # Library table
@@ -72,6 +72,15 @@ its sort list and the column picker leave the four out on the wishlist too
 | Number | min–max range | year, pages, rating, price |
 | Date | from–to | acquired on, added on |
 | Yes/no | yes / no / any | signed |
+
+Since 2026-12-02 the Filter panel starts a filter on 12 columns only, in this order:
+Shelf, Status, Authors, Language, Year, Tags, Rating, Publisher, Format, Condition,
+Signed, Added (`FILTERABLE` in
+[FilterPanel.tsx](../../web/src/library/FilterPanel.tsx); one line to edit). Every other
+column keeps its filter type above, stays sortable (Sort by lists them all), and still
+filters when a saved view or the remembered layout holds a filter on it: it shows as a
+chip and the chip removes it. Only starting a new filter on it is gone. Wishlist shows
+the ones that apply to it.
 
 The pick-list options come from the data (faceted values with counts), so a new
 shelf name appears in the filter as soon as one book uses it. Active filters
