@@ -7,7 +7,7 @@ import { errors } from "./plugins/errors.js";
 import { jsonBodyParser } from "./plugins/json-body.js";
 import { backupRoutes } from "./features/backup/index.js";
 import { bookRoutes, createBookStore, type BookStore } from "./features/books/index.js";
-import { coverRoutes } from "./features/covers/index.js";
+import { coverCachePath, coverRoutes, openCoverCache, type CoverCache } from "./features/covers/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import {
   cipDatabasePath,
@@ -27,6 +27,7 @@ export interface FeatureContext {
   fetch: typeof globalThis.fetch;
   connect: Connect;
   cip: CipStore;
+  coverCache: CoverCache;
 }
 
 export type Feature = (app: FastifyInstance, ctx: FeatureContext) => PromiseLike<unknown>;
@@ -58,9 +59,11 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
 
   const db = openDb(databasePath(config.dataDir), { readingsTo: config.readingsTo });
   const cip = openCipStore(cipDatabasePath(config.dataDir));
+  const coverCache = openCoverCache(coverCachePath(config.dataDir));
   app.addHook("onClose", async () => {
     db.close();
     cip.close();
+    coverCache.close();
   });
 
   await app.register(errors);
@@ -77,6 +80,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
     fetch,
     connect: options.connect ?? netConnection,
     cip,
+    coverCache,
   };
   for (const feature of FEATURES) await feature(app, ctx);
 
