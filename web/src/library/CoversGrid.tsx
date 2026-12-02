@@ -236,7 +236,7 @@ export function CoversGrid({
               };
               const content = (
                 <>
-                  <CoverImage book={book} />
+                  <CoverImage book={book} sizes={`${Math.round(coverWidth)}px`} />
                   {selecting && (
                     <span
                       className={cn(

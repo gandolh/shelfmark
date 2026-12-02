@@ -1,6 +1,18 @@
 import type { Book } from "@shelfmark/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiBlob, apiRequest, booksApi, coverPath, coverUrl, isApiError, onSignedOut } from "./api";
+import {
+  ApiError,
+  apiBlob,
+  apiRequest,
+  booksApi,
+  coverPath,
+  coverSrcSet,
+  coverUrl,
+  isApiError,
+  onSignedOut,
+  recommendationCoverSrcSet,
+  recommendationCoverUrl,
+} from "./api";
 
 const book: Book = {
   id: 1,
@@ -142,6 +154,30 @@ describe("the books routes", () => {
       "/shelfmark-api/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z",
     );
     expect(coverPath(7, "2026-10-14T09:00:00.000Z")).toBe("/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z");
+  });
+
+  it("names each cover width in a srcset, versioned so the browser keeps it for a year", () => {
+    expect(coverUrl(7, null, 160)).toBe("/shelfmark-api/api/books/7/cover?w=160");
+    expect(coverPath(7, "2026-10-14T09:00:00.000Z", 320)).toBe(
+      "/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z&w=320",
+    );
+    expect(coverSrcSet(7, "2026-10-14T09:00:00.000Z")).toBe(
+      [
+        "/shelfmark-api/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z&w=160 160w",
+        "/shelfmark-api/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z&w=320 320w",
+        "/shelfmark-api/api/books/7/cover?v=2026-10-14T09%3A00%3A00.000Z&w=640 640w",
+      ].join(", "),
+    );
+  });
+
+  it("asks the API, not Open Library, for a recommendation's cover", () => {
+    expect(recommendationCoverUrl("OL27448W", 160)).toBe("/shelfmark-api/api/recommendations/OL27448W/cover?w=160");
+    expect(recommendationCoverUrl("t:hobbit|tolkien", 320)).toBe(
+      "/shelfmark-api/api/recommendations/t%3Ahobbit%7Ctolkien/cover?w=320",
+    );
+    expect(recommendationCoverSrcSet("OL27448W")).toBe(
+      "/shelfmark-api/api/recommendations/OL27448W/cover?w=160 160w, /shelfmark-api/api/recommendations/OL27448W/cover?w=320 320w",
+    );
   });
 
   it("fetches a cover's bytes, and a 401 there signs out like any call", async () => {

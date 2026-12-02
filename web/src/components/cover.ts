@@ -29,3 +29,10 @@ export function authorLine(authors: readonly string[]): string {
   if (names.length <= 2) return names.join(" and ");
   return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
 }
+
+export const BOOK_PAGE_COVER_SIZES = "(min-width: 768px) 320px, 100vw";
+
+export function coverSizes(width: number | string | undefined): string {
+  if (typeof width === "number") return `${width}px`;
+  return width === "100%" ? BOOK_PAGE_COVER_SIZES : "100vw";
+}

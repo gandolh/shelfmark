@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
-import { coverUrl } from "../api";
+import { coverSrcSet, coverUrl } from "../api";
 import { cn } from "../lib/cn";
-import { authorLine, coverTint, TINT_CLASS } from "./cover";
+import { authorLine, coverSizes, coverTint, TINT_CLASS } from "./cover";
 
 export interface CoverBook {
   title: string;
@@ -25,14 +25,30 @@ const BYLINE =
 export interface CoverImageProps {
   book: CoverBook;
   src?: string;
+  srcSet?: string;
   width?: number | string;
+  sizes?: string;
   alt?: string;
   loading?: "lazy" | "eager";
   className?: string;
 }
 
-export function CoverImage({ book, src, width, alt = "", loading = "lazy", className }: CoverImageProps) {
-  const url = src ?? (book.hasCover && book.id !== undefined ? coverUrl(book.id, book.coverUpdatedAt) : null);
+const SRC_WIDTH = 320;
+
+export function CoverImage({
+  book,
+  src,
+  srcSet,
+  width,
+  sizes,
+  alt = "",
+  loading = "lazy",
+  className,
+}: CoverImageProps) {
+  const own = src === undefined && book.hasCover && book.id !== undefined ? book.id : null;
+  const url = src ?? (own === null ? null : coverUrl(own, book.coverUpdatedAt, SRC_WIDTH));
+  const candidates = srcSet ?? (own === null ? undefined : coverSrcSet(own, book.coverUpdatedAt));
+  const box = typeof width === "number" ? width : SRC_WIDTH;
   const [failed, setFailed] = useState<string | null>(null);
   const style =
     width === undefined
@@ -46,6 +62,10 @@ export function CoverImage({ book, src, width, alt = "", loading = "lazy", class
         <img
           className="size-full object-cover"
           src={url}
+          srcSet={candidates}
+          sizes={candidates === undefined ? undefined : (sizes ?? coverSizes(width))}
+          width={box}
+          height={box * 1.5}
           alt={alt}
           loading={loading}
           decoding="async"

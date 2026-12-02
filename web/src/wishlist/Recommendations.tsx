@@ -1,5 +1,6 @@
 import type { Recommendation, RecommendationSource } from "@shelfmark/shared";
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { recommendationCoverSrcSet, recommendationCoverUrl } from "../api";
 import { createBook } from "../books/store";
 import { authorLine } from "../components/cover";
 import { Button } from "../components/Button";
@@ -260,7 +261,8 @@ function Row({ item, recs }: { item: Recommendation; recs: RecommendationsState 
     <li className="grid grid-cols-[4rem_1fr] items-start gap-x-4 border-t border-divider py-4">
       <CoverImage
         book={{ title: item.title, authors: item.authors, language: item.language }}
-        src={item.coverUrl ?? undefined}
+        src={item.coverUrl === null ? undefined : recommendationCoverUrl(item.key, 160)}
+        srcSet={item.coverUrl === null ? undefined : recommendationCoverSrcSet(item.key)}
         width={64}
         className="md:row-span-2"
       />

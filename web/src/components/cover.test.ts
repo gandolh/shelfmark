@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { authorLine, COVER_TINT_COUNT, coverTint, tintKey } from "./cover";
+import { authorLine, BOOK_PAGE_COVER_SIZES, COVER_TINT_COUNT, coverSizes, coverTint, tintKey } from "./cover";
 
 const tokens = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
 
@@ -98,5 +98,22 @@ describe("authorLine", () => {
     expect(authorLine(["Mircea Eliade", " Ioan Petru Culianu "])).toBe("Mircea Eliade and Ioan Petru Culianu");
     expect(authorLine(["A", "B", "C", "D"])).toBe("A, B and 2 more");
     expect(authorLine(["", "  "])).toBe("");
+  });
+});
+
+describe("coverSizes", () => {
+  it("tells the browser the cover's drawn width, so a table cover takes the 160 px file", () => {
+    expect(coverSizes(44)).toBe("44px");
+    expect(coverSizes(64)).toBe("64px");
+    expect(coverSizes(72)).toBe("72px");
+  });
+
+  it("gives the book page's cover 320 px from the tablet up and the window's width below", () => {
+    expect(coverSizes("100%")).toBe(BOOK_PAGE_COVER_SIZES);
+    expect(BOOK_PAGE_COVER_SIZES).toBe("(min-width: 768px) 320px, 100vw");
+  });
+
+  it("falls back to the window's width when it knows nothing", () => {
+    expect(coverSizes(undefined)).toBe("100vw");
   });
 });

@@ -184,11 +184,30 @@ export const recommendationsApi = {
     apiRequest("/api/recommendations/refresh", { ...options, schema: refreshJobSchema }),
 };
 
-export function coverPath(id: number, version?: string | number | null): string {
+export const COVER_WIDTHS = [160, 320, 640] as const;
+export const RECOMMENDATION_COVER_WIDTHS = [160, 320] as const;
+
+export function coverPath(id: number, version?: string | number | null, width?: number): string {
+  const query = [
+    ...(version === undefined || version === null ? [] : [`v=${encodeURIComponent(String(version))}`]),
+    ...(width === undefined ? [] : [`w=${width}`]),
+  ];
   const path = `/api/books/${id}/cover`;
-  return version === undefined || version === null ? path : `${path}?v=${encodeURIComponent(String(version))}`;
+  return query.length === 0 ? path : `${path}?${query.join("&")}`;
 }
 
-export function coverUrl(id: number, version?: string | number | null): string {
-  return apiUrl(coverPath(id, version));
+export function coverUrl(id: number, version?: string | number | null, width?: number): string {
+  return apiUrl(coverPath(id, version, width));
+}
+
+export function coverSrcSet(id: number, version?: string | number | null): string {
+  return COVER_WIDTHS.map((width) => `${coverUrl(id, version, width)} ${width}w`).join(", ");
+}
+
+export function recommendationCoverUrl(key: string, width: number): string {
+  return apiUrl(`/api/recommendations/${encodeURIComponent(key)}/cover?w=${width}`);
+}
+
+export function recommendationCoverSrcSet(key: string): string {
+  return RECOMMENDATION_COVER_WIDTHS.map((width) => `${recommendationCoverUrl(key, width)} ${width}w`).join(", ");
 }
