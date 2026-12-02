@@ -1,6 +1,6 @@
 ---
-summary: The SQLite schema as shipped on 2026-10-15 on 2026-10-14 and extended since. One row per physical copy (decided) with bibliographic fields, personal fields and provenance, wishlist rows in the same table; each person's own status and rating in readings (migration 5, 2026-11-17); tags (matched case-insensitively), covers (as BLOBs), the lookup cache and saved views (migration 3, unique names via name_key) as their own tables; bulk changes in one transaction; no isbn10 column; defaults, CHECKs and what null means; how ISBNs, authors, author sort, money and dates are stored; and why there is no full-text index.
-updated: 2026-11-17
+summary: The SQLite schema as shipped on 2026-10-15 on 2026-10-14 and extended since. One row per physical copy (decided) with bibliographic fields, personal fields and provenance, wishlist rows in the same table; each person's own status and rating in readings (migration 5, 2026-11-17); tags (matched case-insensitively), covers (as BLOBs; their resized copies in cover-cache.db, a second file), the lookup cache and saved views (migration 3, unique names via name_key) as their own tables; bulk changes in one transaction; no isbn10 column; defaults, CHECKs and what null means; how ISBNs, authors, author sort, money and dates are stored; and why there is no full-text index.
+updated: 2026-12-02
 ---
 
 # Data model
@@ -74,6 +74,8 @@ but doubles the join and the edit UI for a case that hardly happens.
   the database, not in a folder ([decisions.md](decisions.md)); `Book.hasCover`
   and `Book.coverUpdatedAt` (its `updated_at`, the web app's `?v=` for the
   image URL) are derived from it. The table came with the schema (2026-10-15); the lookup fills and serves it.
+  Its resized copies (160, 320 and 640 px WebP) live in `cover-cache.db`, not
+  here ([covers.md](covers.md)).
 - **`lookup_cache`** (migration 2, 2026-10-15): `isbn13`, `source`, `outcome`
   (`found` or `not_found`, CHECK), `response` (the source's answer as JSON),
   `fetched_at`; primary key `(isbn13, source)`, `WITHOUT ROWID`. The
@@ -143,3 +145,14 @@ file ([export.md](export.md)). Migrations are tracked in `PRAGMA user_version`;
 a later brief appends one, never edits a shipped one. An entry is SQL, or a
 function when it needs code (migration 5's move and its refusal), run in the
 same transaction.
+
+`data/cover-cache.db` (2026-12-02) is a second SQLite file, derived and never
+backed up: one table, `variants(scope, key, width, source_version, bytes,
+size, made_at, last_used)`, unique on `(scope, key, width)`, indexed on
+`last_used`. `scope` is `book` (the key is the book id, `source_version` the
+cover's `updated_at`) or `recommendation` (the key is the recommendation's,
+`source_version` its cover URL, `made_at` when it was fetched). Its schema is
+its own, set at open with `user_version` 1 and `auto_vacuum = INCREMENTAL`; a
+different version drops the table, since every row can be made again. Deleting
+the file is always safe. The rules (stale versions, the 400 MB cap, eviction)
+are in [covers.md](covers.md).

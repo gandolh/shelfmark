@@ -974,3 +974,14 @@ work with no language passes only on a Latin-script title. The rule runs before 
 Library match on import, and on every read, so older rows in other languages stop showing without a migration. The
 prompt asks for the same. Server and web; Ready for deploy.
 [Outcome](briefs/done/26-recommendations-only-in-romanian-english-or-a-little-french.md).
+
+## 2026-12-02: task 27, covers at the size the screen needs
+
+Every cover is served at 160, 320 or 640 px as WebP from `cover-cache.db`, a second SQLite file beside
+`shelfmark.db` (outside the backup, capped at 400 MB, least recently used first), made on first request with sharp
+0.35.5, now a direct dependency. The web picks a width with `srcset` and `sizes`, so a table cover is 3-7 KB instead
+of 47-93 KB. Recommendation covers are fetched once from Open Library and served from the same cache, no longer
+hot-linked. The resize-and-store code is a self-contained folder, `server/src/domain/image-variants/`, for the
+planned libraries repository. The covers section of metadata-lookup.md became [covers.md](wiki/covers.md). Server
+and web; Ready for deploy (`node cli.ts shelfmark all`).
+[Outcome](briefs/done/27-covers-load-fast-from-a-local-resized-copy.md).

@@ -139,3 +139,78 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): keep a local copy of all covers and optimise them or serve media-query sizes. The three
   widths, WebP, the separate cache file and the 400 MB cap are the controller's calls (owner may overrule).
+
+## Outcome (2026-12-02)
+
+Built on local `main` in five commits: `9985f06` (sharp, the variants module, the book cover route), `bf5df51` (the
+recommendation cover route and its cache hooks), `6fcd804` (`srcset` and `sizes` on the web), `cd50b24` (the 400's
+wording) and `a475cac` (a failed recommendation cover is tried again only an hour later). Ready for deploy:
+`node cli.ts shelfmark all`. The whole picture is on [covers.md](../../wiki/covers.md).
+
+- **Server.** `GET /api/books/:id/cover?w=160|320|640` answers WebP (q78, never upscaled) made on first request; no
+  `w` answers the original; any other `w` is a 400 ("w: must be 160, 320 or 640."); `v=` gives
+  `private, max-age=31536000, immutable`, no `v` keeps `max-age=86400`; a variant that fails to encode answers the
+  original and logs a warning. `GET /api/recommendations/:key/cover?w=160|320` downloads the stored Open Library URL
+  once through `downloadCover`, keeps both widths, and answers 404 for no URL, a URL off `covers.openlibrary.org` (no
+  fetch at all), or a failed download. Imports and refreshes warm their saved rows one at a time, 300 ms apart.
+- **Library note.** The resize-and-store code is `server/src/domain/image-variants/`, entry `index.ts`
+  (`openImageVariants`, `ImageVariants`, `VariantRef`), imports only `sharp`, `better-sqlite3` and Node built-ins.
+  Shelfmark's settings (path, widths, quality, cap) are in `server/src/features/covers/variants.ts`.
+- **Memory.** `sharp.concurrency(1)`, `sharp.cache(false)`, at most two encodes at a time, inputs over 40 megapixels
+  refused.
+- **Web.** `CoverImage` builds `srcset` (160/320/640, `src` the 320) and `sizes` from its width (`44px` in the table,
+  the tile width in the grid, `(min-width: 768px) 320px, 100vw` on the book page), with intrinsic 2:3 `width` and
+  `height`. Recommendations ask the API for 160/320. `coverSrcSet`, `recommendationCoverUrl` and `coverSizes` are
+  tested.
+- **sharp.** `"sharp": "0.35.5"` in `server/package.json`; `npm ls sharp -w @shelfmark/server --omit=dev` finds it
+  (direct, and deduped under transformers.js); the lockfile keeps `@img/sharp-linux-x64` 0.35.5 and
+  `@img/sharp-libvips-linux-x64` 1.3.4. The image build is the owner's deploy.
+
+**Measured** (step 1 and the step 5 walk, scratch data: the 27 demo-seed books with 27 stand-in covers, 600x900 JPEG
+q85 made from local images, mean 70.9 KB, largest 93.4 KB, plus three real Open Library covers; the owner's covers
+were not measured):
+
+| | Estimate | Measured |
+|---|---|---|
+| 160 / 320 / 640 px | 5 / 15 / 45 KB | 4.8 / 13.4 / 35.5 KB average |
+| A book, all three widths | 65 KB | 53.7 KB (59 KB with SQLite's pages) |
+| 5,000 books | 325 MB | about 295 MB |
+| The owner's 665 books | 43 MB | about 39 MB |
+| 60 recommendations | 1.2 MB | about 1 MB |
+
+- **Acceptance, table cover.** 3.0-6.7 KB each (was 47-93 KB). After the first: 0.8-6.4 ms on the server, 3-18 ms for
+  one request through the Vite dev server (the evidence for "under 30 ms"); a browser burst of ten through Vite took
+  33-106 ms. Making a 160 px variant took 13-33 ms, a 640 px one 68-237 ms.
+- **Acceptance, Wishlist.** The browser made no request to any host but the dev server in any view. The first view
+  waited 2.1-2.4 s for Open Library; a second browser got the same covers in about 1 ms on the server; the phone's
+  320 px files came from the same single download. The Google-hosted scratch row answered 404 with no fetch and kept
+  its placeholder.
+- **Grid.** At 1280x800 (1x) the grid made no new request: Chromium reused the table's 160 px files. At 390x844 (3x) a
+  tile is about 110 px, so the browser took the 640 px files (23-56 KB).
+- **Cap.** The eviction test fills a temp file past a small cap and checks it stays under, that the least recently
+  used goes first, that a touch within a day doesn't count, and that the file on disk shrinks (incremental vacuum).
+- `npm run check` exits 0 (1008 tests).
+
+**Deviations.**
+
+- One generic table, `variants(scope, key, width, source_version, …)`, instead of `cover_variants` and
+  `recommendation_covers`: the library note asks for no Shelfmark types in the module's API, and both scopes share one
+  cap. A recommendation's `source_version` is its cover URL and `made_at` its fetch time.
+- The module is in `server/src/domain/image-variants/` rather than in `features/covers/`: the code-structure skill
+  (rule 7) puts code two features share that isn't pure in `domain/`. `features/covers/variants.ts` keeps the opener.
+- A deleted book's variants go at the next start (a sweep against `covers`) or the next request for that id, not at
+  the deletion: the books feature was not in this brief's files. A stale variant is never served (the version check).
+- "Added to the wishlist" and "dropped" are handled when the list is read (`GET /api/recommendations` keeps only the
+  listed rows' covers), since adding is the web's `POST /api/books`.
+- A failed recommendation download is retried only after an hour, so a missing cover costs one fetch an hour.
+- 400 MB and 360 MB are MiB, counted as the main file's used pages; the WAL (up to about 4 MB) is beside it.
+- Recommendation covers send `private, max-age=86400` (the brief named none).
+- The route headers are not tested through `inject()` (the repo's rule: no test boots the app); the service, the
+  query schemas and the cache-control strings are.
+- `web/src/components/cover.ts` got `coverSizes` (outside the file list, beside `CoverImage`); `BookTable.tsx` and
+  `BookPage.tsx` needed no change, their `width` gives the `sizes`.
+- The covers section of `metadata-lookup.md` moved to a new page, `covers.md`: that page was at the 200-line limit.
+
+**Owner steps.** `node cli.ts shelfmark all` from the vps-deploy checkout (the build also proves sharp's linux-x64
+binary lands in the image). Then open the library, scroll the grid and the table, and check the data folder:
+`cover-cache.db` plus `cover-cache.db-wal`. Each 160 px view adds about 5 KB a book; all three widths about 54 KB.

@@ -1,6 +1,6 @@
 ---
-summary: Where a scanned book's title, authors, cover and other details come from. Open Library and Google Books (with the owner's free key) compared, their limits, the hit rates measured on 2026-10-14 (Romanian ISBNs found 12-20% of the time vs 92% for English; every free keyless catalog worse still), why the national library's CIP catalog can't be used, three Romanian library catalogs over Z39.50 measured on 2026-10-17 (33/40 for 2012-2015 books, a year's lag for new ones), the national bibliography PDFs, the lookup flow and cache as shipped on 2026-10-15 (two Open Library calls per found ISBN), how covers are downloaded (the host allowlist, Open Library's archive.org redirects) and stored, the measurement script, and the fallbacks for Romanian books.
-updated: 2026-11-12
+summary: Where a scanned book's title, authors, cover and other details come from. Open Library and Google Books (with the owner's free key) compared, their limits, the hit rates measured on 2026-10-14 (Romanian ISBNs found 12-20% of the time vs 92% for English; every free keyless catalog worse still), why the national library's CIP catalog can't be used, three Romanian library catalogs over Z39.50 measured on 2026-10-17 (33/40 for 2012-2015 books, a year's lag for new ones), the national bibliography PDFs, the lookup flow and cache as shipped on 2026-10-15 (two Open Library calls per found ISBN), where the cover goes (covers.md has the download and the sizes), the measurement script, and the fallbacks for Romanian books.
+updated: 2026-12-02
 ---
 
 # Metadata lookup
@@ -153,20 +153,8 @@ ISBN costs two Open Library calls, so 300 found books take about four minutes,
 
 ## Covers
 
-Download the chosen cover once, on the server, from an allowlist of cover hosts
-(the SSRF guard), and store it in the `covers` table; serve it from our API
-([features/covers/routes.ts](../../server/src/features/covers/routes.ts)). The allowlist is
-`covers.openlibrary.org`, `books.google.com` and
-`books.googleusercontent.com`, https on the default port only, checked again
-at every redirect, 2 MB and 10 s at most. Open Library's covers live at the
-Internet Archive: on 2026-10-15 every cover URL answered 302 to `archive.org`,
-which answered 302 to an `iaNNNNNN.us.archive.org` node. Those two are allowed
-as redirect targets only, never as the URL asked for. Google's cover host
-answered directly.
-Photos taken in the app are resized in the browser before upload. Rejected: hotlinking
-Open Library or Google, which breaks offline, leaks every page view to them
-and runs into the cover rate limit. When there is no cover, the user can take
-a photo of the book in the book page.
+The chosen cover is downloaded once on the server, from an allowlist of cover hosts, and stored in `covers`; it is
+served at the size the screen needs. How, and the archive.org redirects: [covers.md](covers.md).
 
 ## Romanian fallbacks
 
