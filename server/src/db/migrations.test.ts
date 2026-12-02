@@ -300,3 +300,43 @@ describe("migration 3", () => {
     expect(() => insertView(db, "A", "a", "{}", -1)).toThrow(/CHECK/);
   });
 });
+
+describe("migration 6", () => {
+  const insertRecommendation = (db: Database.Database, key: string, closeTo?: string) =>
+    db
+      .prepare(
+        `INSERT INTO recommendations (key, title, title_key, reasons, source, score, refreshed_at${closeTo === undefined ? "" : ", close_to"})
+         VALUES (?, ?, ?, ?, 'similar', 0.5, ?${closeTo === undefined ? "" : ", ?"})`,
+      )
+      .run(
+        key,
+        `Title ${key}`,
+        `title ${key}`,
+        '["Close to “Ion”, rated 4."]',
+        NOW,
+        ...(closeTo === undefined ? [] : [closeTo]),
+      );
+
+  it("adds close_to to the recommendations already stored, empty, and keeps the rest of each row", () => {
+    const db = new Database(":memory:");
+    migrate(db, migrations.slice(0, 5));
+    insertRecommendation(db, "OL1W");
+    insertRecommendation(db, "OL2W");
+
+    migrate(db);
+
+    expect(version(db)).toBe(6);
+    expect(db.prepare("SELECT key, title, reasons, source, close_to AS closeTo FROM recommendations").all()).toEqual([
+      { key: "OL1W", title: "Title OL1W", reasons: '["Close to “Ion”, rated 4."]', source: "similar", closeTo: null },
+      { key: "OL2W", title: "Title OL2W", reasons: '["Close to “Ion”, rated 4."]', source: "similar", closeTo: null },
+    ]);
+    db.close();
+  });
+
+  it("takes a JSON object or nothing", () => {
+    const db = open();
+    insertRecommendation(db, "OL1W", '{"bookId":1,"title":"Ion","rating":4,"collection":"owned"}');
+    expect(() => insertRecommendation(db, "OL2W", "not json")).toThrow(/CHECK/);
+    expect(() => insertRecommendation(db, "OL3W", "[1]")).toThrow(/CHECK/);
+  });
+});

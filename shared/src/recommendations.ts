@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { collectionSchema } from "./book.js";
 
 export const RECOMMENDATIONS_MAX = 30;
 
@@ -7,6 +8,14 @@ export const FRENCH_MAX = 3;
 
 export const recommendationSourceSchema = z.enum(["claude", "series", "similar"]);
 export type RecommendationSource = z.infer<typeof recommendationSourceSchema>;
+
+export const closeToSchema = z.object({
+  bookId: z.number().int().positive(),
+  title: z.string().min(1),
+  rating: z.number().int().min(1).max(5).nullable(),
+  collection: collectionSchema,
+});
+export type CloseTo = z.infer<typeof closeToSchema>;
 
 export const recommendationSchema = z.object({
   key: z.string().min(1),
@@ -17,6 +26,7 @@ export const recommendationSchema = z.object({
   coverUrl: z.string().nullable(),
   isbn13: z.string().nullable(),
   reasons: z.array(z.string()),
+  closeTo: closeToSchema.nullable(),
   source: recommendationSourceSchema,
   openLibraryUrl: z.string().nullable(),
 });

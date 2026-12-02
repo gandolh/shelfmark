@@ -1,4 +1,4 @@
-import { FRENCH_MAX } from "@shelfmark/shared";
+import { FRENCH_MAX, type CloseTo } from "@shelfmark/shared";
 import { surname } from "../keys.js";
 import { isFrench } from "../languages.js";
 import type { CatalogWork } from "../openlibrary.js";
@@ -10,6 +10,7 @@ export interface Ranked {
   work: CatalogWork;
   score: number;
   reason: string;
+  closeTo: CloseTo;
 }
 
 function dot(a: Float32Array, b: Float32Array): number {
@@ -24,6 +25,10 @@ export function reasonFor(seed: Seed): string {
   if (seed.rating !== null) return `Close to “${seed.title}”, rated ${seed.rating}.`;
   if (seed.collection === "wishlist") return `Close to “${seed.title}” on your wishlist.`;
   return `Close to “${seed.title}” in your library.`;
+}
+
+export function closeToOf(seed: Seed): CloseTo {
+  return { bookId: seed.id, title: seed.title, rating: seed.rating, collection: seed.collection };
 }
 
 export function rank(
@@ -48,7 +53,9 @@ export function rank(
         bestScore = score;
       }
     }
-    if (bestSeed !== null) scored.push({ work, score: bestScore, reason: reasonFor(bestSeed) });
+    if (bestSeed !== null) {
+      scored.push({ work, score: bestScore, reason: reasonFor(bestSeed), closeTo: closeToOf(bestSeed) });
+    }
   }
 
   const frenchLast = (entry: Ranked) => (isFrench(entry.work.language) ? 1 : 0);

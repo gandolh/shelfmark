@@ -2,6 +2,7 @@ import { fold, looseStem, surname } from "../keys.js";
 import type { LibraryBook } from "../store.js";
 
 export interface Seed {
+  id: number;
   title: string;
   weight: number;
   rating: number | null;
@@ -107,6 +108,7 @@ export function profileOf(books: readonly LibraryBook[]): Profile {
 
   return {
     seeds: weighed.map(({ book, weight }) => ({
+      id: book.id,
       title: book.title,
       weight,
       rating: book.bestRating,

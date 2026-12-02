@@ -145,6 +145,11 @@ export const migrations: readonly Migration[] = [
     }
     db.exec("ALTER TABLE books DROP COLUMN status; ALTER TABLE books DROP COLUMN rating;");
   },
+
+  `
+  ALTER TABLE recommendations ADD COLUMN close_to TEXT
+    CHECK (close_to IS NULL OR (json_valid(close_to) AND json_type(close_to) = 'object'));
+  `,
 ];
 
 function earliestOwner(db: Database, books: number): string {

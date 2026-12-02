@@ -81,7 +81,7 @@ export function createRefreshJob({ catalog, store, embedder, log }: RefreshJobDe
     const seedVectors = vectors.slice(0, profile.seeds.length);
     const candidateVectors = vectors.slice(profile.seeds.length);
     const ranked = rank(candidates, candidateVectors, profile.seeds, seedVectors, RECOMMENDATIONS_MAX);
-    const rows: StoredRecommendation[] = ranked.map(({ work, score, reason }) => ({
+    const rows: StoredRecommendation[] = ranked.map(({ work, score, reason, closeTo }) => ({
       key: work.workKey,
       workKey: work.workKey,
       title: work.title,
@@ -91,6 +91,7 @@ export function createRefreshJob({ catalog, store, embedder, log }: RefreshJobDe
       coverUrl: work.coverUrl,
       isbns: work.isbns,
       reasons: [reason],
+      closeTo,
       source: "similar",
       score,
     }));

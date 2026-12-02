@@ -64,6 +64,36 @@ describe("the recommendation replies through their response schemas", () => {
     expect(serialize(recommendationListSchema, list)).toBe(JSON.stringify(list));
   });
 
+  it("send a Similar row's close-to book byte for byte, and refuse one out of shape", () => {
+    const { store } = setup();
+    const closeTo = { bookId: 4, title: "Moby-Dick", rating: null, collection: "wishlist" as const };
+    store.replaceSource("similar", [
+      {
+        key: "OL5W",
+        workKey: "OL5W",
+        title: "Typee",
+        authors: ["Herman Melville"],
+        year: 1846,
+        language: "en",
+        coverUrl: null,
+        isbns: [],
+        reasons: ["Close to “Moby-Dick” on your wishlist."],
+        closeTo,
+        source: "similar",
+        score: 0.5,
+      },
+    ]);
+    const list = { recommendations: store.list(30) };
+    expect(list.recommendations).toEqual([expect.objectContaining({ closeTo })]);
+    expect(serialize(recommendationListSchema, list)).toBe(JSON.stringify(list));
+    const [row] = list.recommendations;
+    expect(
+      serializationFailure(recommendationListSchema, {
+        recommendations: [{ ...row, closeTo: { ...closeTo, rating: 6 } }],
+      }),
+    ).toBeTruthy();
+  });
+
   it("strip a field it doesn't declare, and refuse a state or a count out of shape", async () => {
     const { job } = setup();
     const state = job.state();

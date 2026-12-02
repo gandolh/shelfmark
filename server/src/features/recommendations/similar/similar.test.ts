@@ -21,7 +21,7 @@ import {
 import type { Embedder } from "./embedder.js";
 import { createRefreshJob } from "./job.js";
 import { profileOf, weightOf } from "./profile.js";
-import { PER_AUTHOR_MAX, rank, reasonFor } from "./rank.js";
+import { closeToOf, PER_AUTHOR_MAX, rank, reasonFor } from "./rank.js";
 
 const opened: Db[] = [];
 afterEach(() => {
@@ -36,6 +36,7 @@ function open(): Db {
 const instant: Clock = { now: () => 0, sleep: async () => undefined };
 
 const book = (over: Partial<LibraryBook> = {}): LibraryBook => ({
+  id: 1,
   title: "A Book",
   subtitle: null,
   authors: ["Ann Writer"],
@@ -184,8 +185,8 @@ describe("the candidates", () => {
 
 describe("the ranking", () => {
   const seeds = [
-    { title: "Moby-Dick", weight: 0.5, rating: null, collection: "owned" as const, text: "whale sea ship" },
-    { title: "Jane Eyre", weight: 3, rating: 5, collection: "owned" as const, text: "governess love moors" },
+    { id: 7, title: "Moby-Dick", weight: 0.5, rating: null, collection: "owned" as const, text: "whale sea ship" },
+    { id: 9, title: "Jane Eyre", weight: 3, rating: 5, collection: "owned" as const, text: "governess love moors" },
   ];
   const seedVectors = seeds.map((seed) => wordVector(seed.text));
 
@@ -205,6 +206,30 @@ describe("the ranking", () => {
     expect(ranked[0]?.reason).toBe("Close to “Jane Eyre”, rated 5.");
     expect(ranked[1]?.reason).toBe("Close to “Moby-Dick” in your library.");
     expect(reasonFor({ ...seeds[0], collection: "wishlist" } as never)).toBe("Close to “Moby-Dick” on your wishlist.");
+  });
+
+  it("carries the closest book's id, title, rating and collection beside the reason, the rating null when unrated", () => {
+    const candidates = [
+      work({ workKey: "OL1W", title: "Sea", subjects: ["whale", "ship", "sea"] }),
+      work({ workKey: "OL2W", title: "Moors", authors: ["Other"], subjects: ["governess", "moors", "love"] }),
+    ];
+    const ranked = rank(
+      candidates,
+      candidates.map((c) => wordVector(c.subjects.join(" "))),
+      seeds,
+      seedVectors,
+      10,
+    );
+    expect(ranked.map((entry) => [entry.work.title, entry.closeTo])).toEqual([
+      ["Moors", { bookId: 9, title: "Jane Eyre", rating: 5, collection: "owned" }],
+      ["Sea", { bookId: 7, title: "Moby-Dick", rating: null, collection: "owned" }],
+    ]);
+    expect(closeToOf({ ...seeds[0], collection: "wishlist" } as never)).toEqual({
+      bookId: 7,
+      title: "Moby-Dick",
+      rating: null,
+      collection: "wishlist",
+    });
   });
 
   it("keeps at most three books by one author, and the limit", () => {
@@ -246,6 +271,7 @@ function insertBook(
       "INSERT INTO books (title, authors, language, collection, created_at, updated_at) VALUES (?, ?, ?, 'owned', 'now', 'now')",
     )
     .run(title, JSON.stringify(authors), options.language ?? "en");
+  const id = Number(lastInsertRowid);
   if (options.rating !== undefined) {
     db.prepare(
       "INSERT INTO readings (book_id, user_id, status, rating, updated_at) VALUES (?, 'u1', 'read', ?, 'now')",
@@ -258,6 +284,7 @@ function insertBook(
       tag.toLowerCase(),
     );
   }
+  return id;
 }
 
 const doc = (key: string, title: string, author: string, subjects: string[]) => ({
@@ -292,7 +319,7 @@ describe("the Similar refresh", () => {
   it("stores the closest books it doesn't hold, each with its reason, and its states pass the response schema", async () => {
     const db = open();
     insertBook(db, "Moby-Dick", ["Herman Melville"], { rating: 5, tags: ["sea"] });
-    insertBook(db, "Jane Eyre", ["Charlotte Brontë"], { rating: 4, tags: ["sea"] });
+    const janeEyre = insertBook(db, "Jane Eyre", ["Charlotte Brontë"], { rating: 4, tags: ["sea"] });
     const { store, job, fetch } = setup(db);
     expect(serialize(refreshJobSchema, job.state())).toBe(JSON.stringify(job.state()));
 
@@ -309,6 +336,12 @@ describe("the Similar refresh", () => {
     expect(list.map((item) => item.title).sort()).toEqual(["Billy Budd", "Shirley", "Typee"]);
     expect(list.every((item) => item.source === "similar")).toBe(true);
     expect(list.find((item) => item.title === "Shirley")?.reasons).toEqual(["Close to “Jane Eyre”, rated 4."]);
+    expect(list.find((item) => item.title === "Shirley")?.closeTo).toEqual({
+      bookId: janeEyre,
+      title: "Jane Eyre",
+      rating: 4,
+      collection: "owned",
+    });
   });
 
   it("leaves a work Claude named to Claude, and replaces only its own rows on the next refresh", async () => {
@@ -486,8 +519,36 @@ describe("the list", () => {
       coverUrl: null,
       isbns: [],
     };
-    store.replaceSource("similar", [{ ...base, reasons: ["Close to …"], source: "similar", score: 0.8 }]);
+    const closeTo = { bookId: 3, title: "Moby-Dick", rating: 5, collection: "owned" as const };
+    store.replaceSource("similar", [{ ...base, reasons: ["Close to …"], closeTo, source: "similar", score: 0.8 }]);
+    expect(store.list(30)).toEqual([expect.objectContaining({ source: "similar", closeTo })]);
     store.append([{ ...base, reasons: ["Claude's reason."], source: "claude", score: 0 }]);
-    expect(store.list(30)).toEqual([expect.objectContaining({ source: "claude", reasons: ["Claude's reason."] })]);
+    expect(store.list(30)).toEqual([
+      expect.objectContaining({ source: "claude", reasons: ["Claude's reason."], closeTo: null }),
+    ]);
+  });
+
+  it("reads a stored close_to that is not the shape it expects as no close_to, and keeps the row", () => {
+    const db = open();
+    const store = createRecommendationStore(db);
+    store.replaceSource("similar", [
+      {
+        key: "OL6W",
+        workKey: "OL6W",
+        title: "Omoo",
+        authors: ["Herman Melville"],
+        year: null,
+        language: null,
+        coverUrl: null,
+        isbns: [],
+        reasons: ["Close to “Moby-Dick”, rated 5."],
+        source: "similar",
+        score: 0.5,
+      },
+    ]);
+    db.prepare("UPDATE recommendations SET close_to = ?").run('{"bookId":"three","title":"Moby-Dick"}');
+    expect(store.list(30)).toEqual([
+      expect.objectContaining({ title: "Omoo", reasons: ["Close to “Moby-Dick”, rated 5."], closeTo: null }),
+    ]);
   });
 });

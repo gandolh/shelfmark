@@ -1,4 +1,11 @@
-import { FRENCH_MAX, recommendationSchema, type Recommendation, type RecommendationSource } from "@shelfmark/shared";
+import {
+  closeToSchema,
+  FRENCH_MAX,
+  recommendationSchema,
+  type CloseTo,
+  type Recommendation,
+  type RecommendationSource,
+} from "@shelfmark/shared";
 import type { Db } from "../../db/open.js";
 import type { Known } from "./dedup.js";
 import { array, record } from "../lookup/index.js";
@@ -15,11 +22,13 @@ export interface StoredRecommendation {
   coverUrl: string | null;
   isbns: readonly string[];
   reasons: readonly string[];
+  closeTo?: CloseTo | null;
   source: RecommendationSource;
   score: number;
 }
 
 export interface LibraryBook {
+  id: number;
   title: string;
   subtitle: string | null;
   authors: readonly string[];
@@ -52,12 +61,23 @@ interface Row {
   isbns: string;
   title_key: string;
   reasons: string;
+  close_to: string | null;
   source: RecommendationSource;
   score: number;
 }
 
 const strings = (json: string): string[] =>
   (JSON.parse(json) as unknown[]).filter((v): v is string => typeof v === "string");
+
+function parseCloseTo(json: string | null): CloseTo | null {
+  if (json === null) return null;
+  try {
+    const parsed = closeToSchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 export function cachedWorkKey(response: string): string | null {
   try {
@@ -89,16 +109,18 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
     "SELECT cover_url AS coverUrl FROM recommendations WHERE key = ?",
   );
   const insert = db.prepare(`
-    INSERT INTO recommendations (key, title, authors, year, language, cover_url, isbn13, isbns, title_key, reasons, source, score, refreshed_at)
-    VALUES (@key, @title, @authors, @year, @language, @coverUrl, @isbn13, @isbns, @titleKey, @reasons, @source, @score, @at)
+    INSERT INTO recommendations (key, title, authors, year, language, cover_url, isbn13, isbns, title_key, reasons, close_to, source, score, refreshed_at)
+    VALUES (@key, @title, @authors, @year, @language, @coverUrl, @isbn13, @isbns, @titleKey, @reasons, @closeTo, @source, @score, @at)
     ON CONFLICT (key) DO UPDATE SET
-      reasons = excluded.reasons, source = excluded.source, score = excluded.score, refreshed_at = excluded.refreshed_at`);
+      reasons = excluded.reasons, close_to = excluded.close_to, source = excluded.source, score = excluded.score,
+      refreshed_at = excluded.refreshed_at`);
   const sources = db.prepare<[], { key: string; title_key: string; source: RecommendationSource }>(
     "SELECT key, title_key, source FROM recommendations",
   );
   const library = db.prepare<
     [],
     {
+      id: number;
       title: string;
       subtitle: string | null;
       authors: string;
@@ -110,7 +132,7 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
       statuses: string;
     }
   >(`
-    SELECT b.title, b.subtitle, b.authors, b.subjects, b.language, b.collection,
+    SELECT b.id, b.title, b.subtitle, b.authors, b.subjects, b.language, b.collection,
       (SELECT json_group_array(t.name) FROM book_tags bt JOIN tags t ON t.id = bt.tag_id WHERE bt.book_id = b.id) AS tags,
       (SELECT max(r.rating) FROM readings r WHERE r.book_id = b.id) AS best_rating,
       (SELECT json_group_array(r.status) FROM readings r WHERE r.book_id = b.id AND r.status <> 'unread') AS statuses
@@ -150,6 +172,7 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
     isbns: JSON.stringify(pick.isbns),
     titleKey: titleKey(pick.title, pick.authors),
     reasons: JSON.stringify(pick.reasons),
+    closeTo: pick.closeTo ? JSON.stringify(pick.closeTo) : null,
     source: pick.source,
     score: pick.score,
     at,
@@ -159,6 +182,7 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
     known,
     library: () =>
       library.all().map((row) => ({
+        id: row.id,
         title: row.title,
         subtitle: row.subtitle,
         authors: strings(row.authors),
@@ -203,6 +227,7 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
             coverUrl: row.cover_url,
             isbn13: isbns[0] ?? null,
             reasons: strings(row.reasons),
+            closeTo: parseCloseTo(row.close_to),
             source: row.source,
             openLibraryUrl: workKey === null ? null : `https://openlibrary.org/works/${workKey}`,
           }),
