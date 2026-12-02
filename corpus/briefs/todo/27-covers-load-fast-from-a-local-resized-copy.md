@@ -11,6 +11,8 @@ a local copy, with a long browser cache; the recommendation covers stop being ho
 
 ## Context
 
+**Library note (2026-12-02, my-personal-skills task 54):** build the resize-and-store code in a self-contained folder with one entry file and no Shelfmark imports or types in its API, so the planned `libraries` repository can take it later without a rewrite.
+
 On 2026-12-02 the owner said: "They look good in rest, but they load pretty slow. We should keep a copy locally for all
 the covers and optimize or make media querries for it."
 
