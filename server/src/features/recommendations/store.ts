@@ -39,6 +39,7 @@ export interface RecommendationStore {
   append(picks: readonly StoredRecommendation[]): void;
   replaceSource(source: RecommendationSource, picks: readonly StoredRecommendation[]): void;
   dismiss(key: string): boolean;
+  coverUrl(key: string): string | null;
 }
 
 interface Row {
@@ -84,6 +85,9 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
   );
   const rows = db.prepare<[], Row>("SELECT * FROM recommendations ORDER BY score DESC, rowid");
   const byKey = db.prepare<[string], Row>("SELECT * FROM recommendations WHERE key = ?");
+  const coverOf = db.prepare<[string], { coverUrl: string | null }>(
+    "SELECT cover_url AS coverUrl FROM recommendations WHERE key = ?",
+  );
   const insert = db.prepare(`
     INSERT INTO recommendations (key, title, authors, year, language, cover_url, isbn13, isbns, title_key, reasons, source, score, refreshed_at)
     VALUES (@key, @title, @authors, @year, @language, @coverUrl, @isbn13, @isbns, @titleKey, @reasons, @source, @score, @at)
@@ -231,5 +235,6 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
       })();
       return true;
     },
+    coverUrl: (key) => coverOf.get(key)?.coverUrl ?? null,
   };
 }
