@@ -74,3 +74,13 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): keep only the interesting filters in the dropdown. Which 12 is the controller's call
   (owner may overrule): add or drop a column by editing `FILTERABLE`.
+
+## Outcome
+
+- `FILTERABLE` (an ordered `ColumnId` list in `FilterPanel.tsx`) replaces `FIRST` and the long list: Shelf, Status,
+  Authors, Language, Year, Tags, Rating, Publisher, Format, Condition, Signed, Added. `SORTABLE` is built from every
+  column that is not `showOnly` (Readers), sorted by label, as before: the test compares it with the 29 ids the old list held.
+- Saved filters on dropped columns are untouched; the test checks a Notes filter still yields a chip and still filters.
+  `FilterPanel.test.ts` also pins the 12 and that each id exists, and that Wishlist drops Shelf and Condition.
+- Shots: `corpus/verify/2026-12-02-filter-list/` (before and after, the Filter panel at light 1280 and dark 390, taken
+  on a scratch library of six books). `npm run check` exits 0. Web only; Ready for deploy.

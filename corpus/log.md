@@ -950,3 +950,6 @@ bold title and filled stars. The `Ask Claude` rename is promoted out of the unsl
 Column separators are always drawn, the ISBN box takes the surface fill (5 points of OKLCH lightness off the ground in
 both modes), and every Claude label on the Wishlist reads "your AI" (tab: From your AI). Web only; Ready for deploy.
 [Outcome](briefs/done/23-three-small-fixes-separators-isbn-fill-ask-your-ai.md).
+
+The Library's Filter by list keeps 12 columns (Shelf, Status, Authors, Language, Year, Tags, Rating, Publisher, Format, Condition, Signed, Added) in one `FILTERABLE` constant; the rest stay columns, sortable, and in saved views, where their filters still apply and show as chips. Web only; Ready for deploy.
+[Outcome](briefs/done/24-the-filter-list-keeps-the-filters-worth-having.md).
