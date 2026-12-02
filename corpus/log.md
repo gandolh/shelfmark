@@ -944,3 +944,9 @@ becomes "From your AI"); 24 the Filter by list cut to 12 columns; 25 a Shelvesâ€
 26 recommendations only in Romanian, English or at most 3 French; 27 covers served as 160/320/640 px WebP from a separate
 cache file with a 400 MB cap, recommendation covers cached once; 28 the "Close to" line becomes a source book's cover,
 bold title and filled stars. The `Ask Claude` rename is promoted out of the unslop todo. See [briefs/todo/](briefs/todo/).
+
+## 2026-12-02: task 23, three small fixes
+
+Column separators are always drawn, the ISBN box takes the surface fill (5 points of OKLCH lightness off the ground in
+both modes), and every Claude label on the Wishlist reads "your AI" (tab: From your AI). Web only; Ready for deploy.
+[Outcome](briefs/done/23-three-small-fixes-separators-isbn-fill-ask-your-ai.md).

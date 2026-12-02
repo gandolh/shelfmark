@@ -92,3 +92,19 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): always visible separators; a background on the ISBN input; "Ask your AI" in place of "Ask
   Claude". The fill colour, the line tone and the tab rename are the controller's calls.
+
+## Outcome (2026-12-02)
+
+Built in b6f902d, web only.
+
+- Separators: the 2 px handle line is `bg-divider` at rest (it was transparent until the head was hovered); hover, focus and
+  drag still turn it accent. At 1280x800 light the computed line colour is `rgb(213, 217, 223)`.
+- ISBN box: `bg-surface` with its `outline` edge; the X key is `bg-control` with `hover:bg-control-hover`. OKLCH
+  lightness against the ground: light white 100.0 vs `#eceef1` 94.8 (5.2 points); dark `#1d2024` 24.2 vs `#111316` 18.6
+  (5.6 points). Before, in dark, the field `#16171a` sat on the same ground.
+- Names: Recommendations, AskClaudeDialog and prompt.ts now say "your AI"; the tab reads From your AI. DESIGN.md,
+  glossary (From your AI), design.md and recommendations.md follow. The ai-tells row was already marked superseded.
+- Left with "Claude" in `web/src`: component names (`AskClaudeDialog`, `ClaudeHeader`) and one test title in
+  `prompt.test.ts`, which describes the prompt text the user copies (unchanged). No test pinned the old UI strings.
+- Shots: `corpus/verify/2026-12-02-small-fixes/` (before and after: library light 1280, Add a book Type ISBN dark 390,
+  Wishlist From your AI tab 1280). `npm run check` exits 0.
