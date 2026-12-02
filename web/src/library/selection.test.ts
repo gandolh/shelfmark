@@ -1,3 +1,4 @@
+import type { Book } from "@shelfmark/shared";
 import { LIBRARY_COLUMN_IDS } from "@shelfmark/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { defaultPrefs, type Layout } from "./prefs";
@@ -12,6 +13,7 @@ import {
   summarizeSelection,
   toggleAll,
   toggleBook,
+  toggleRange,
   withBooks,
   withoutIds,
 } from "./selection";
@@ -200,5 +202,41 @@ describe("the selection", () => {
   it("counts the selected books and those owned", () => {
     expect(summarizeSelection([library[0]!, library[2]!, library[4]!])).toEqual({ count: 3, owned: 2 });
     expect(summarizeSelection([])).toEqual({ count: 0, owned: 0 });
+  });
+});
+
+describe("toggleRange", () => {
+  const rows = [1, 2, 3, 4, 5, 6].map((id) => book({ id }));
+  const at = (index: number): Book => {
+    const row = rows[index];
+    if (!row) throw new Error("no row");
+    return row;
+  };
+  const ids = (selection: ReturnType<typeof toggleBook>) => [...selection.keys()].sort();
+
+  it("ticks the rows between the anchor and the row, forwards", () => {
+    const anchored = toggleBook(NO_SELECTION, at(1));
+    expect(ids(toggleRange(anchored, rows, 2, at(4)))).toEqual([2, 3, 4, 5]);
+  });
+
+  it("ticks backwards too", () => {
+    const anchored = toggleBook(NO_SELECTION, at(4));
+    expect(ids(toggleRange(anchored, rows, 5, at(1)))).toEqual([2, 3, 4, 5]);
+  });
+
+  it("unticks a range when the anchor was unticked", () => {
+    const all = withBooks(NO_SELECTION, rows, true);
+    const anchored = toggleBook(all, at(0));
+    expect(ids(toggleRange(anchored, rows, 1, at(3)))).toEqual([5, 6]);
+  });
+
+  it("keeps ticks outside the range", () => {
+    const start = withBooks(NO_SELECTION, [at(0), at(2)], true);
+    expect(ids(toggleRange(start, rows, 3, at(5)))).toEqual([1, 3, 4, 5, 6]);
+  });
+
+  it("falls back to one row with no anchor or an anchor off the page", () => {
+    expect(ids(toggleRange(NO_SELECTION, rows, null, at(2)))).toEqual([3]);
+    expect(ids(toggleRange(NO_SELECTION, rows, 99, at(2)))).toEqual([3]);
   });
 });

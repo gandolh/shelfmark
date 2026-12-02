@@ -23,6 +23,19 @@ export function toggleBook(selection: Selection, book: Book): Selection {
   return withBooks(selection, [book], !isSelected(selection, book));
 }
 
+export function toggleRange(
+  selection: Selection,
+  rows: readonly Book[],
+  anchorId: number | null,
+  book: Book,
+): Selection {
+  const to = rows.findIndex((row) => row.id === book.id);
+  const from = anchorId === null ? -1 : rows.findIndex((row) => row.id === anchorId);
+  const anchor = rows[from];
+  if (to < 0 || !anchor) return toggleBook(selection, book);
+  return withBooks(selection, rows.slice(Math.min(from, to), Math.max(from, to) + 1), isSelected(selection, anchor));
+}
+
 export function withoutIds(selection: Selection, ids: readonly number[]): Selection {
   if (!ids.some((id) => selection.has(id))) return selection;
   const next = new Map(selection);

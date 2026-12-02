@@ -32,7 +32,9 @@ import { SortIcon } from "./icons";
 import { TAB_BAR_HEIGHT } from "../layout/viewport";
 import { normalizeOrder, normalizeSizing, normalizeVisibility, type Layout, type LibraryPrefs } from "./prefs";
 import { rememberScroll } from "./scroll";
+import type { Choice } from "./bulk";
 import { isSelected, selectAllState, type Selection } from "./selection";
+import { ShelfCell } from "./ShelfCell";
 import { directionLabel, toggleSort, type Sorting } from "./sort";
 import { updatePrefs } from "./state";
 
@@ -75,6 +77,15 @@ interface RowNav {
   onFocus: (index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number, part: RowPart) => void;
   onToggle: (book: Book) => void;
+  onRange: (book: Book) => void;
+  shelf: ShelfTools | null;
+}
+
+interface ShelfTools {
+  selection: Selection;
+  selected: readonly Book[];
+  shelves: readonly Choice[];
+  onMove: (book: Book, shelf: string) => void;
 }
 
 const RowNavContext = createContext<RowNav>({
@@ -82,6 +93,8 @@ const RowNavContext = createContext<RowNav>({
   onFocus: () => {},
   onKeyDown: () => {},
   onToggle: () => {},
+  onRange: () => {},
+  shelf: null,
 });
 
 const STATUS: Record<Book["status"], string> = {
@@ -95,11 +108,26 @@ const CELL =
   "flex min-w-0 items-center overflow-hidden px-3 text-meta leading-meta text-ink-2 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap";
 const EDGES = "[&>:first-child]:pl-6 [&>:last-child]:pr-6 max-md:[&>:first-child]:pl-4 max-md:[&>:last-child]:pr-4";
 const ROW =
-  "absolute top-0 left-0 grid h-[91px] w-[max(100%,var(--library-width))] cursor-pointer grid-cols-[var(--library-columns)] border-t border-divider transition-[background-color] duration-(--duration-fast) ease-out hover:bg-(--library-row-hover) data-[index=0]:border-t-transparent data-selected:bg-accent-tint has-[a:focus-visible]:bg-(--library-row-hover) has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-focus-ring";
+  "group/row absolute top-0 left-0 grid h-[91px] w-[max(100%,var(--library-width))] cursor-pointer grid-cols-[var(--library-columns)] border-t border-divider transition-[background-color] duration-(--duration-fast) ease-out hover:bg-(--library-row-hover) data-[index=0]:border-t-transparent data-selected:bg-accent-tint has-[a:focus-visible]:bg-(--library-row-hover) has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-focus-ring";
 
 function Cell({ column, book, index }: { column: LibraryColumn; book: Book; index: number }) {
+  const nav = useContext(RowNavContext);
   if (column.id === BOOK_COLUMN_ID) return <BookCell book={book} index={index} />;
   const text = column.text(book);
+  if (column.id === "shelf" && nav.shelf && book.collection === "owned") {
+    return (
+      <ShelfCell
+        book={book}
+        text={text}
+        ticked={isSelected(nav.shelf.selection, book)}
+        selected={nav.shelf.selected}
+        shelves={nav.shelf.shelves}
+        tabIndex={nav.tabbable === index ? 0 : -1}
+        onFocus={() => nav.onFocus(index)}
+        onMove={nav.shelf.onMove}
+      />
+    );
+  }
   if (column.id === "status") return <span className={STATUS[book.status]}>{text}</span>;
   if (column.id === "readers") return <p className="max-h-full min-w-0 overflow-y-auto wrap-anywhere">{text}</p>;
   return <span title={text.length > 24 ? text : undefined}>{text}</span>;
@@ -147,9 +175,22 @@ function SelectCell({ book, index, selected }: { book: Book; index: number; sele
           checked={selected}
           aria-label={`Select “${book.title}”`}
           tabIndex={nav.tabbable === index ? 0 : -1}
-          onChange={() => nav.onToggle(book)}
+          onChange={(event) => {
+            if ((event.nativeEvent as globalThis.MouseEvent).shiftKey) nav.onRange(book);
+            else nav.onToggle(book);
+          }}
           onFocus={() => nav.onFocus(index)}
-          onKeyDown={(event) => nav.onKeyDown(event, index, "select")}
+          onKeyDown={(event) => {
+            if (event.key === " " && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+              event.preventDefault();
+              nav.onRange(book);
+              return;
+            }
+            nav.onKeyDown(event, index, "select");
+          }}
+          onKeyUp={(event) => {
+            if (event.key === " " && event.shiftKey) event.preventDefault();
+          }}
         />
       </label>
     </div>
@@ -191,6 +232,7 @@ interface SelectAllCellProps {
 
 function onRowClick(event: MouseEvent<HTMLDivElement>, book: Book): void {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!event.currentTarget.contains(event.target as Node)) return;
   if ((event.target as HTMLElement).closest("a, button, input, label")) return;
   if (window.getSelection()?.type === "Range") return;
   rememberScroll();
@@ -207,7 +249,11 @@ export interface BookTableProps {
   selection: Selection;
   everything: number;
   onToggle: (book: Book) => void;
+  onRange: (book: Book) => void;
   onToggleAll: () => void;
+  selected: readonly Book[];
+  shelves: readonly Choice[];
+  onMoveShelf: (book: Book, shelf: string) => void;
 }
 
 export function BookTable({
@@ -220,7 +266,11 @@ export function BookTable({
   selection,
   everything,
   onToggle,
+  onRange,
   onToggleAll,
+  selected,
+  shelves,
+  onMoveShelf,
 }: BookTableProps) {
   const desktop = layout === "desktop";
   const selectWidth = SELECT_WIDTH[layout];
@@ -340,6 +390,8 @@ export function BookTable({
     tabbable,
     onFocus: setActive,
     onToggle,
+    onRange,
+    shelf: desktop ? { selection, selected, shelves, onMove: onMoveShelf } : null,
     onKeyDown: (event, index, part) => {
       const steps: Record<string, () => number> = {
         ArrowDown: () => index + 1,

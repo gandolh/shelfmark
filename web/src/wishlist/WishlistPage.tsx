@@ -56,6 +56,7 @@ export function WishlistPage() {
               selection={NO_SELECTION}
               onPress={noop}
               onToggle={noop}
+              onRange={noop}
             />
           )}
         </section>

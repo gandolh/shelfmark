@@ -161,6 +161,7 @@ are drawn by [BookTable.tsx](../../web/src/library/BookTable.tsx) outside
 TanStack's columns and are not in `LIBRARY_COLUMN_IDS`, so the column picker,
 layout memory and saved views never list or store them. In a row, Tab goes
 from the box to the title and the arrows move between rows from either.
+Shift range ticks and the Shelf cell's quick move: [library-quick-shelf-move.md](library-quick-shelf-move.md).
 
 In the covers, a long press (half a second, a finger or a pen, or the mouse
 on the phone's layout) selects a cover. While anything is selected each cover

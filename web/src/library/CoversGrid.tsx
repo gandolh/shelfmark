@@ -39,6 +39,7 @@ export interface CoversGridProps {
   selection: Selection;
   onPress: (book: Book) => void;
   onToggle: (book: Book) => void;
+  onRange: (book: Book) => void;
 }
 
 const COVER = [
@@ -57,6 +58,7 @@ export function CoversGrid({
   selection,
   onPress,
   onToggle,
+  onRange,
 }: CoversGridProps) {
   const desktop = layout === "desktop";
   const grid = useRef<HTMLDivElement>(null);
@@ -177,7 +179,8 @@ export function CoversGrid({
     }
     if (selecting) {
       event.preventDefault();
-      onToggle(book);
+      if (event.shiftKey && desktop) onRange(book);
+      else onToggle(book);
       return;
     }
     rememberScroll();

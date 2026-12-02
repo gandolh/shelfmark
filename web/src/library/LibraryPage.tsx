@@ -1,7 +1,8 @@
 import { buttonClass } from "../components/Button";
 import type { Book } from "@shelfmark/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useBooks } from "../books/store";
+import { isApiError } from "../api";
+import { bulkChangeBooks, refreshBooks, useBooks } from "../books/store";
 import { Button, ButtonLink } from "../components/Button";
 import { setSearchQuery } from "../layout/search";
 import { Page } from "../layout/Page";
@@ -9,6 +10,7 @@ import { useIsDesktop } from "../layout/viewport";
 import { ADD_BOOK } from "../router";
 import { BookTable } from "./BookTable";
 import { BulkBar, type BulkNotice } from "./BulkBar";
+import { describeResult, shelfChoices } from "./bulk";
 import type { ColumnId } from "./columns";
 import { ColumnPicker } from "./ColumnPicker";
 import { CoversGrid } from "./CoversGrid";
@@ -17,6 +19,8 @@ import { FilterPanel } from "./FilterPanel";
 import { activeFilters } from "./filters";
 import { LibraryMessage, LibrarySkeleton } from "./LibraryStates";
 import { Pager } from "./Pager";
+import { shelfMove } from "./shelfMove";
+import { messageOf } from "./ViewDialog";
 import { showsPager, type PageSize } from "./pagination";
 import { Panel } from "./ui/Panel";
 import type { Layout, ViewMode } from "./prefs";
@@ -30,6 +34,7 @@ import {
   selectionLine,
   toggleAll,
   toggleBook,
+  toggleRange,
   withBooks,
   type Selection,
   type SelectionLine,
@@ -62,6 +67,9 @@ type PanelState = {
 function books(count: number): string {
   return count === 1 ? "1 book" : `${count.toLocaleString("en-GB")} books`;
 }
+
+const MOVE_STALE =
+  "Nothing was moved: some of these books are no longer in your library. The list is up to date now, so try again.";
 
 export function LibraryPage() {
   const desktop = useIsDesktop();
@@ -143,7 +151,36 @@ export function LibraryPage() {
   };
   const tick = (next: Selection, nextScope: SelectionScope = "page") =>
     setSelection(next, view.pageBasis, view.page, nextScope);
-  const onToggle = (book: Book) => tick(toggleBook(pageTicks(ticksNow().books, view.pageRows), book));
+  const anchor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!selecting) anchor.current = null;
+  }, [selecting]);
+  const onToggle = (book: Book) => {
+    anchor.current = book.id;
+    tick(toggleBook(pageTicks(ticksNow().books, view.pageRows), book));
+  };
+  const onRange = (book: Book) => {
+    const now = pageTicks(ticksNow().books, view.pageRows);
+    if (anchor.current === null || !view.pageRows.some((row) => row.id === anchor.current)) anchor.current = book.id;
+    tick(toggleRange(now, view.pageRows, anchor.current, book));
+  };
+  const shelves = useMemo(() => shelfChoices(allBooks), [allBooks]);
+  const onMoveShelf = (book: Book, shelf: string) => {
+    const move = shelfMove(book, isSelected(ticksNow().books, book), selected);
+    const change = { kind: "shelf", shelf } as const;
+    const said = (text: string) => setNotice({ text, visible: true, selection: getSelection() });
+    bulkChangeBooks({ ids: move.targets.map((target) => target.id), change }).then(
+      (result) => said(describeResult(change, result)),
+      (error: unknown) => {
+        if (isApiError(error, "validation")) {
+          void refreshBooks();
+          said(MOVE_STALE);
+        } else {
+          said(messageOf(error, "The books weren't moved. Try again."));
+        }
+      },
+    );
+  };
   const onPress = (book: Book) => {
     const now = ticksNow().books;
     if (!isSelected(now, book)) tick(withBooks(pageTicks(now, view.pageRows), [book], true));
@@ -262,7 +299,11 @@ export function LibraryPage() {
               selection={ticked}
               everything={scope === "all" ? selected.length : 0}
               onToggle={onToggle}
+              onRange={onRange}
               onToggleAll={onToggleAll}
+              selected={selected}
+              shelves={shelves}
+              onMoveShelf={onMoveShelf}
             />
           ) : (
             <CoversGrid
@@ -274,6 +315,7 @@ export function LibraryPage() {
               selection={ticked}
               onPress={onPress}
               onToggle={onToggle}
+              onRange={onRange}
             />
           )}
           {showsPager(view.rows.length, view.pageSize) && (
