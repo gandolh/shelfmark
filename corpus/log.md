@@ -985,3 +985,14 @@ hot-linked. The resize-and-store code is a self-contained folder, `server/src/do
 planned libraries repository. The covers section of metadata-lookup.md became [covers.md](wiki/covers.md). Server
 and web; Ready for deploy (`node cli.ts shelfmark all`).
 [Outcome](briefs/done/27-covers-load-fast-from-a-local-resized-copy.md).
+
+## 2026-12-02: task 28, "Close to" a book shows its cover and its stars
+
+A Similar row no longer ends in "Close to “The Devils”, rated 5." as plain text. It shows the library book it is
+closest to as a strip on control grey: that book's 28 px cover (the 160 px variant, or its placeholder), "Close to"
+and the title in semibold, and five stars filled to the household's best rating, or "on your wishlist" / "in your
+library" when nobody rated it. The whole strip links to the book, and a screen reader hears the old sentence. Of three
+drawn options (a strip, a chip, a quote line) the strip won the brief's rubric; the drawings, scores and shots are in
+`verify/2026-12-02-close-to/`. Migration 6 adds `recommendations.close_to`, filled by the ranking from the best seed;
+older rows and From your AI rows keep their sentence. Server and web; Ready for deploy (`node cli.ts shelfmark all`,
+then Find again on the Similar tab). [Outcome](briefs/done/28-close-to-a-book-shows-its-cover-and-stars.md).

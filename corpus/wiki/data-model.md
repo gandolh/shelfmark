@@ -1,5 +1,5 @@
 ---
-summary: The SQLite schema as shipped on 2026-10-15 on 2026-10-14 and extended since. One row per physical copy (decided) with bibliographic fields, personal fields and provenance, wishlist rows in the same table; each person's own status and rating in readings (migration 5, 2026-11-17); tags (matched case-insensitively), covers (as BLOBs; their resized copies in cover-cache.db, a second file), the lookup cache and saved views (migration 3, unique names via name_key) as their own tables; bulk changes in one transaction; no isbn10 column; defaults, CHECKs and what null means; how ISBNs, authors, author sort, money and dates are stored; and why there is no full-text index.
+summary: The SQLite schema as shipped on 2026-10-15 on 2026-10-14 and extended since. One row per physical copy (decided) with bibliographic fields, personal fields and provenance, wishlist rows in the same table; each person's own status and rating in readings (migration 5, 2026-11-17); tags (matched case-insensitively), covers (as BLOBs; their resized copies in cover-cache.db, a second file), the lookup cache and saved views (migration 3, unique names via name_key) as their own tables; the recommendation tables (migration 4) and their close_to column (migration 6, 2026-12-02); bulk changes in one transaction; no isbn10 column; defaults, CHECKs and what null means; how ISBNs, authors, author sort, money and dates are stored; and why there is no full-text index.
 updated: 2026-12-02
 ---
 
@@ -95,6 +95,14 @@ but doubles the join and the edit UI for a case that hardly happens.
   column a later version drops leaves the view rather than breaking it.
   `position` is the view's place in the Views menu, kept dense (0, 1, 2…) by
   the store, which is the only module that runs SQL on the table.
+- **`recommendations`**, `recommendation_dismissals` and `catalog_query_cache`
+  (migration 4, 2026-11-11) are described in
+  [recommendations.md](recommendations.md#storage-and-api). Migration 6
+  (2026-12-02) added `recommendations.close_to`, nullable TEXT CHECKed to be a
+  JSON object: `{ bookId, title, rating, collection }`, the library book a
+  Similar row was ranked by. Rows stored before it, and From your AI rows, hold
+  null; the next Similar refresh fills it. `bookId` is not a foreign key: a
+  deleted book leaves the row and its title and rating as they were.
 - Auth tables come from the vendored `ward-auth` library, as in Satchel.
 
 ## Storage rules

@@ -115,3 +115,69 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): filled stars and an emphasised "close to" book, with a look at the design. The three
   options and the expected winner (A, the source strip) are the controller's calls (owner may overrule the pick after
   seeing the shots).
+
+## Outcome (2026-12-02)
+
+Built on local `main` in six commits: `b88ecf3` (before shots), `908e4c9` (the three drawn options), `ee12f9f`
+(migration 6, the shared schema, the store and the ranking), `402e7be` (`CloseTo` and the row), `12d800e` (after
+shots), `9176dda` (the link stretched over the whole strip). Ready for deploy: `node cli.ts shelfmark all`, then
+"Find again" on the Similar tab. Shots and the drawn pages: `corpus/verify/2026-12-02-close-to/`.
+
+**The pick.** Three options drawn as static pages with the app's tokens and fonts (`option-a.html`, `option-b.html`,
+`option-c.html`, and `today.html` as the baseline drawn the same way), three cases each: Frații Jderi close to
+Baltagul (rated 5, with a stand-in cover), Typee close to Moby-Dick (rated 3, placeholder), Notre-Dame de Paris close
+to Les Misérables (on the wishlist, unrated). Scored 0-2 on the rubric, in its order; growth is a drawn row against
+today's drawn row, at 1280 / at 390.
+
+| Rubric, in order | A, source strip | B, chip | C, quote line |
+|---|---|---|---|
+| 1. Source book recognisable at a glance at 390 | 2: a 28 px cover and the bold title | 1: a 20 px cover; a long title cut to "Les Misérabl…" | 0: no cover, a title among words |
+| 2. Rating as a pattern, no digit | 2 | 2 | 2 |
+| 3. Grows at most 28 px | 2: +26 / +0 | 2: +14 / +0 to +17 | 2: +0 / +0 |
+| 4. Keeps surfaces and edges | 2: a control-grey island | 2: a control-grey pill | 0: flat text |
+| 5. No cover, no rating | 2: the placeholder's initial reads at 28 px; the word replaces the stars | 1: the 20 px initial barely reads; the word squeezed beside a cut title | 2: nothing to draw |
+| Total | 10 | 8 | 6 |
+
+**A wins** (on the first criterion already), the controller's expected winner.
+
+**Data.** Migration 6: `ALTER TABLE recommendations ADD COLUMN close_to TEXT CHECK (close_to IS NULL OR
+(json_valid(close_to) AND json_type(close_to) = 'object'))`. Tested on a version-5 database with stored rows (they
+keep everything, `close_to` null) and on the scratch database the shots used (7 rows migrated, then refilled).
+`closeToSchema` / `CloseTo` in `shared/src/recommendations.ts`; `recommendationSchema.closeTo` is
+`closeToSchema.nullable()`. `LibraryBook` and `Seed` carry `id`; `rank.ts` exports `closeToOf(seed)` and fills
+`Ranked.closeTo` beside `reason`; `similar/job.ts` stores it. `StoredRecommendation.closeTo` is optional, so the From
+your AI import (`features/recommendations/job.ts`) stays untouched and stores null. The upsert sets `close_to` too, so
+a Claude import that takes over a Similar row clears it. `store.list` reads it with `safeParse`: a value out of shape
+is null, never a failed list.
+
+**Web.** `web/src/wishlist/CloseTo.tsx`: `CloseTo` (the strip) and `RecommendationReason` (the strip, or the sentence
+when `closeTo` is null). `RatingStars` (five `StarIcon`s, `role="img"`, `aria-label="Rated N out of 5"`) is exported
+from `RatingField.tsx`. The cover comes from the library copy (`useBooks` in `SourceList`): `coverUrl(id,
+coverUpdatedAt, 160)` when the book has a cover, so the URL is the versioned one the table already cached; no copy or
+no cover gives the placeholder from `closeTo.title`, with no request. The title's `Link` is stretched over the strip
+(`after:absolute after:inset-0`), so a tap on the cover or the stars opens the book and the focus ring circles the
+strip (a ring on the inline title sat inside the clamped paragraph, which hides overflow). The link's accessible name
+is the stored sentence (an `sr-only` span; the visible "Close to", title and stars are `aria-hidden`), checked in the
+browser: one link, "Close to “Baltagul”, rated 5.", to `/books/17`.
+
+**Heights** (`li`, scratch data: the 27 demo-seed books plus Moby-Dick rated 3, Les Misérables on the wishlist, a
+stand-in cover on Baltagul; rows from `search-languages.json` and a word-hash embedder, no network):
+
+- 390x844: 183 px before and after on every row; the 96 px cover still sets the height.
+- 1280x800: 149 px before, 175 px after (+26).
+- Long titles at 390 (scratch rows retitled): a two-line title +22, a three-line title with a two-line source +20, a
+  two-line source alone +14, each against the same row's sentence. The bound is the strip (48 px plus 4 px margin)
+  minus a one-line sentence (26 px): +26, so no row grows more than 26 px.
+
+**Checks.** `npm run check` exits 0 (1019 tests). New tests: migration 6 (old rows, the CHECK), the ranking's
+`closeTo` (id, title, rating, null when unrated), the refresh storing it, the Claude takeover clearing it, a bad
+stored value, the list serializing it byte for byte and refusing a rating of 6, and `CloseTo.test.ts` (cover URL at
+160, link, stars filled and outlined, placeholder with no image, collection words, the sentence fallback for older
+and From your AI rows). Browser checks on the scratch servers: no request left the dev server; the only cover
+request was `/api/books/17/cover?v=…&w=160`.
+
+**Deviations.** The sentence is the link's name through an `sr-only` span, not an `aria-label` on the strip, and the
+stars' own label sits under `aria-hidden` there (a screen reader would otherwise hear the rating twice);
+`RatingStars` keeps its `role="img"` label for other uses. `replies.test.ts` gained one serializer test. The verify
+folder also holds `today.html`, `drawing.css` and `stand-in-cover.svg`; the pages load the fonts from the
+checkout's `node_modules`.
