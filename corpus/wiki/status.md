@@ -1,6 +1,6 @@
 ---
 summary: Snapshot as of 2026-11-04, per area (Similar books judged 2026-11-24: kept); the Covers, typeset redesign (brief 09) built on local main 2026-11-13, web only, not deployed; each reader their own status and rating (briefs 11, server, and 12, web) built on local main 2026-11-17, not deployed; Similar books (brief 16) built on local main 2026-11-23, not deployed. v1 built 2026-10-14/15; Romanian catalogs and the CIP index 2026-10-17; the scanning changes to 2026-10-21; Base UI and the v1.x set 2026-10-23; change the username 2026-10-24; pages in the Library 2026-11-02 (pushed); ten a page, the page's tick box, the full width and a header card 2026-11-04 (built, not deployed); the toolbar on the card and "Export library" in the account menu 2026-11-04 (built, not deployed). Deployed 2026-10-24 and pushed. What waits on the owner (a lookup check, the phone checks on the scanner and the camera readout, the CIP photos, the owner-setup checks).
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # Status
@@ -141,6 +141,7 @@ estate calls of 2026-11-09. The product calls are in
 - [Enter waits for the keyboard to finish a word](../todos/enter-waits-for-the-keyboard-to-finish-a-word.md)
   (2026-11-23, unverified): the tags field and the shelf picker act on an Enter the phone keyboard is still
   composing. Confirm on Android first.
-- [Unslop the UI text and look](../todos/unslop-the-ui.md) (2026-12-01): researched in [ai-tells](ai-tells.md); 22 words rows and 3 look findings (borderless inputs) wait for the owner's go, with three owner calls.
+- [Unslop the UI text and look](../todos/unslop-the-ui.md) (2026-12-01): researched in [ai-tells](ai-tells.md); 22 words rows and 3 look findings (borderless inputs) built 2026-12-05 as [task 30](../briefs/done/30-unslop-the-ui.md), the three owner calls kept; `node cli.ts shelfmark all`.
+- [The wishlist's tab panel takes a Tab stop with no ring](../todos/the-wishlist-panel-takes-a-tab-stop-with-no-ring.md) (2026-12-05): found by task 30; the floor spec's wishlist focus test fails on `main`.
 
 The Atrium link and the pinned bulk bar were dropped on 2026-10-23 (their todos record why).

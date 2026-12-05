@@ -1,12 +1,13 @@
 ---
-summary: What an unslop pass would change in Shelfmark's UI text and look, researched 2026-12-01 (brief 22, nothing changed). The words are nearly clean (22 Change, 3 Owner, 14 Keep of 39 findings; no AI vocabulary, no exclamation mark, no emoji, no em dash). The look is clean to the detector (0 hits on 190 files, with and without config); 15 judged findings, 3 Change (borderless inputs that drifted from the approved 3:1 edge), 12 Keep, 0 Owner. The Change rows wait in the todo for the owner's go.
-updated: 2026-12-01
+summary: What an unslop pass would change in Shelfmark's UI text and look, researched 2026-12-01 (brief 22, nothing changed). The words are nearly clean (22 Change, 3 Owner, 14 Keep of 39 findings; no AI vocabulary, no exclamation mark, no emoji, no em dash). The look is clean to the detector (0 hits on 190 files, with and without config); 15 judged findings, 3 Change (borderless inputs that drifted from the approved 3:1 edge), 12 Keep, 0 Owner. Built 2026-12-05 as task 30, the three owner calls kept and the two drawn strings taken curly.
+updated: 2026-12-05
 ---
 
 # AI tells in Shelfmark's text and look
 
 Research for [brief 22](../briefs/done/22-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 22 words rows and the 3 look findings (9 rows)
-are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's go. Strings below are copied from the
+are in [the todo](../todos/unslop-the-ui.md). The owner approved them on 2026-12-05 and
+[task 30](../briefs/done/30-unslop-the-ui.md) built them with each owner call's recommendation. Strings below are copied from the
 source as of 2026-12-01 and keep its apostrophes (straight in most places, curly in a few).
 
 ## Summary

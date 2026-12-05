@@ -1,7 +1,7 @@
 ---
 title: Unslop Shelfmark's UI text and look
 created: 2026-12-01
-status: open
+status: promoted (task 30, [30-unslop-the-ui](../briefs/done/30-unslop-the-ui.md))
 tags: [web, server, research]
 ---
 
