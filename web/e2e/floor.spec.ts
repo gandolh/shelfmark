@@ -96,15 +96,15 @@ test.describe("themes", () => {
   test("the first visit is light", async ({ page }) => {
     await open(page, "");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("light");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(246, 243, 239)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(236, 238, 241)");
   });
   test("dark and system render the dark ground", async ({ page, browser }) => {
     await open(page, "", "dark");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(20, 19, 16)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 19, 22)");
     const context = await browser.newContext({ colorScheme: "dark", serviceWorkers: "block" });
     const second = await context.newPage();
     await open(second, "", "system");
-    expect(await second.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(20, 19, 16)");
+    expect(await second.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 19, 22)");
     await context.close();
   });
 });
