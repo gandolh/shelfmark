@@ -40,7 +40,7 @@ export const backupRoutes: FastifyPluginAsyncZod<BackupRoutesOptions> = async (a
         .send(stream);
     } catch {
       await cleanup();
-      throw new ApiError("internal", "The backup could not be made. Try again.");
+      throw new ApiError("internal", "The backup couldn't be made. Try again.");
     }
   });
 };

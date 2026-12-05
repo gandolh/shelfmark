@@ -50,7 +50,7 @@ export function mapError(error: unknown): MappedError {
   }
 
   const fault = error instanceof ResponseSerializationError ? "reply" : "unhandled";
-  return { status: 500, body: errorBody("internal", "Something went wrong on the server."), fault };
+  return { status: 500, body: errorBody("internal", "The server hit an error. Try again in a moment."), fault };
 }
 
 const errorHandling: FastifyPluginAsync = async (app) => {

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ApiError } from "../lib/api-error.js";
 import { mapError } from "./errors.js";
 
-const internal = { error: { code: "internal", message: "Something went wrong on the server." } };
+const internal = { error: { code: "internal", message: "The server hit an error. Try again in a moment." } };
 
 function schemaFailure(schema: z.ZodType, value: unknown): Error {
   const validate = validatorCompiler({ schema, method: "POST", url: "/api/x", httpStatus: "" });
