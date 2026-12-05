@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { themeBoot } from "./vendor/theme/theme-vite.js";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -126,6 +127,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       ocrAssets(),
+      themeBoot({ app: "shelfmark" }),
       ...(https ? [basicSsl()] : []),
       VitePWA({
         strategies: "injectManifest",
