@@ -85,6 +85,11 @@ estate calls of 2026-11-09. The product calls are in
   the account menu writes every book as Excel or CSV
   ([export.md](export.md)); the filtered "This view" export is gone. Web
   only; not deployed.
+- **The theme store from the vendored theme library** (2026-12-05, brief 29). `web/vendor/theme/` holds theme 1.0.0
+  (never edited; a newer version is vendored over it). `web/src/theme/theme.ts` is its store with
+  `{ app: "shelfmark" }` and keeps `THEMES` and `resolveTheme`; the boot script comes from its `themeBoot` plugin
+  in `web/vite.config.ts`, in the page's `<head>`, in place of the inline copy in `web/index.html`. Same key, same
+  dialog, light on a first visit. Web only; not deployed (`node cli.ts shelfmark deploy`).
 
 ## Next (owner)
 
@@ -136,6 +141,8 @@ estate calls of 2026-11-09. The product calls are in
 - [Enter waits for the keyboard to finish a word](../todos/enter-waits-for-the-keyboard-to-finish-a-word.md)
   (2026-11-23, unverified): the tags field and the shelf picker act on an Enter the phone keyboard is still
   composing. Confirm on Android first.
+- [The floor spec's themes tests still expect the beige page](../todos/the-themes-test-reads-beige.md) (2026-12-05,
+  from brief 29): three colour literals predate brief 21's gray page, so both tests fail on `main`.
 - [Unslop the UI text and look](../todos/unslop-the-ui.md) (2026-12-01): researched in [ai-tells](ai-tells.md); 22 words rows and 3 look findings (borderless inputs) wait for the owner's go, with three owner calls.
 
 The Atrium link and the pinned bulk bar were dropped on 2026-10-23 (their todos record why).

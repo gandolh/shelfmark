@@ -996,3 +996,14 @@ drawn options (a strip, a chip, a quote line) the strip won the brief's rubric; 
 `verify/2026-12-02-close-to/`. Migration 6 adds `recommendations.close_to`, filled by the ranking from the best seed;
 older rows and From your AI rows keep their sentence. Server and web; Ready for deploy (`node cli.ts shelfmark all`,
 then Find again on the Similar tab). [Outcome](briefs/done/28-close-to-a-book-shows-its-cover-and-stars.md).
+
+## [2026-12-05] done | Brief 29: the theme store comes from the vendored theme library
+
+`web/vendor/theme/` holds theme 1.0.0; `web/src/theme/theme.ts` is its store with `{ app: "shelfmark" }`, keeping
+`THEMES` and `resolveTheme`, and the boot script comes from its Vite plugin in place of the inline copy in
+`index.html`. Same key, same dialog, light on a first visit; the tests moved to `localStorage` fakes. The floor spec's
+"themes" tests fail on `main` with or without this change, as they still expect the beige ground from before brief 21:
+filed as [a todo](todos/the-themes-test-reads-beige.md); a copy with today's colours passed. The copy is wicket's, as
+the libraries repository was not reachable; the owner re-vendors to confirm it. Web only, not deployed. Not on
+brief-board: it was not reachable from this session.
+[Outcome](briefs/done/29-the-theme-store-comes-from-the-vendored-theme-library.md).

@@ -82,3 +82,38 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): shared code gathered as libraries in one repository and vendored as compiled copies.
   The theme library, its options and the five follow-up switches are task 54's and task 59's calls.
+
+## Outcome
+
+Built 2026-12-05 (`41f18fd`). `web/vendor/theme/` holds theme 1.0.0. `web/src/theme/theme.ts` is
+`createThemeStore({ app: "shelfmark" })` with `getTheme`, `setTheme` and `useTheme`, re-exports `isTheme` and
+`Theme`, and keeps `THEMES` and `resolveTheme`; `THEME_KEY`, `readTheme`, `writeTheme` and the `browserStorage`
+import are gone. `web/vite.config.ts` adds `themeBoot({ app: "shelfmark" })`; `web/index.html` has no inline script
+and keeps its `color-scheme` and `theme-color` metas. `ThemeDialog.tsx`, `AccountMenu.tsx`, `prefs.ts` and
+`web/e2e/` are unchanged. No wiki page said where the boot script lived; `wiki/status.md` says it now.
+
+The tests run in Node with small fakes for `window`, `document` and `localStorage`, re-importing the store after
+`vi.resetModules()`: each of the three choices set by `setTheme` lands in `shelfmark.theme` and on
+`<html data-theme>`, and a fresh store reads it back and applies it; a corrupt value reads as light; storage that
+throws gives light and a pick still applies. The `resolveTheme` cases stay, the first one on a fresh store's
+`getTheme()`. No new test dependency.
+
+- **Commits:** `41f18fd` (the code), then the closeout commit.
+- **Checks run:** `npm run check` exit 0 (`theme.test.ts` 6 of 6). `npx tsc -b shared`, then
+  `npm run build -w @shelfmark/web`: the built `<head>` holds the boot script. The "themes" tests in
+  `web/e2e/floor.spec.ts` against `npm run dev` on a scratch data folder (in the session's scratch folder) with the
+  `demo` account and `docs/images/demo-seed.mjs`'s 27 books, as `docs/images/shots.md` sets it up: **2 failed**, at
+  the first page-colour check of each. They fail the same way on `main` without this change: they expect the beige
+  ground from before brief 21 (`rgb(246, 243, 239)`, `rgb(20, 19, 16)`), and the page is gray. A copy with only those
+  literals changed passed 2 of 2, so the first visit, Dark and System all work on the library; the copy was deleted.
+  `bash corpus/lint.sh` passed.
+- **Checks skipped:** `brief-board` calls (not reachable from this session).
+- **Acceptance not met as written:** "the 'themes' tests in `web/e2e/floor.spec.ts` pass unchanged". `web/e2e/` is
+  outside the brief's files, so the stale literals are [a todo](../../todos/the-themes-test-reads-beige.md).
+- **Deviations:** the `libraries` repository is local to the owner's machine and was not reachable, so the copy was
+  not written by `npm run vendor -- theme shelfmark/web`. It is wicket's vendored theme 1.0.0 (written by that script
+  on 2026-12-04), byte for byte, with the README's "Vendored with" line naming `shelfmark/web`, the one line the
+  script writes per consumer.
+- **Owner steps:** from the libraries checkout, `npm run vendor -- theme shelfmark/web`, then
+  `git diff --stat web/vendor/theme` here should be empty. Then `node cli.ts shelfmark deploy` from the vps-deploy
+  checkout (the web build only).
