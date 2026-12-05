@@ -42,7 +42,7 @@ describe("describeResult", () => {
     );
     expect(
       describeResult({ kind: "shelf", shelf: "Bedroom · B1" }, { books: moved, deleted: [], skipped: [9, 10] }),
-    ).toBe("Moved 3 books to Bedroom · B1. Left out 2 wishlist books: only owned books sit on shelves.");
+    ).toBe("Moved 3 books to Bedroom · B1. Left out 2 wishlist books, because only owned books sit on shelves.");
     expect(describeResult({ kind: "shelf", shelf: null }, { books: moved.slice(0, 1), deleted: [], skipped: [] })).toBe(
       "Took 1 book off its shelf.",
     );

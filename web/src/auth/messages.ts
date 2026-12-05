@@ -2,6 +2,8 @@ import type { AuthError } from "../../vendor/ward/ward-auth-react.js";
 
 const UNREACHABLE = "Shelfmark can't be reached. Check your connection and try again.";
 
+export const MIN_PASSWORD_LENGTH = 8;
+
 export function waitText(seconds: number): string {
   if (seconds < 90) {
     const whole = Math.max(1, Math.ceil(seconds));
@@ -70,7 +72,7 @@ export function accountMessage(error: AuthError): string {
     case "invalid_credentials":
       return "That isn't your current password.";
     case "password_too_short":
-      return "Use at least 8 characters.";
+      return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
     case "password_too_long":
       return "That password is too long. Use at most 1,024 characters.";
     case "too_many_attempts":

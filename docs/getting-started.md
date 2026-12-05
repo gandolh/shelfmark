@@ -127,4 +127,4 @@ npm run build       # tsc for shared and server, then the web app
 - **A library "didn't answer".** The library catalogs are reached over TCP
   port 9991. A network that blocks it makes every library lookup an error;
   BCU Timișoara also misses the 10 s deadline now and then. Errors aren't
-  cached, so "Look it up again" asks once more.
+  cached, so "Look up again" asks once more.

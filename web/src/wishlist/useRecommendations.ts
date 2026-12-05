@@ -59,7 +59,7 @@ export function useRecommendations(): RecommendationsState {
       setError(null);
     } catch (e) {
       if (!alive.current) return;
-      setError(e instanceof Error ? e.message : "The recommendations did not load.");
+      setError(e instanceof Error ? e.message : "The recommendations didn't load.");
       setStatus((was) => (was === "loading" ? "error" : was));
     }
   }, []);
@@ -88,7 +88,7 @@ export function useRecommendations(): RecommendationsState {
       setJob(await recommendationsApi.startImport(picks));
       return null;
     } catch (e) {
-      return startFailure(e, "The import did not start.");
+      return startFailure(e, "The import didn't start.");
     }
   }, []);
 
@@ -97,7 +97,7 @@ export function useRecommendations(): RecommendationsState {
       setRefresh(await recommendationsApi.startRefresh());
       return null;
     } catch (e) {
-      return startFailure(e, "Finding similar books did not start.");
+      return startFailure(e, "Finding similar books didn't start.");
     }
   }, []);
 

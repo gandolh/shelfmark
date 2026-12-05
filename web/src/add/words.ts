@@ -162,7 +162,7 @@ export function lookupFailure(error: unknown): Failure {
     };
   }
   if (isApiError(error)) return { message: `The lookup didn't work: ${error.message}`, network: false };
-  return { message: "The lookup didn't work. Try again.", network: false };
+  return { message: "The lookup didn’t work. Try again.", network: false };
 }
 
 export function noOfflineCopy(): Failure {
@@ -229,7 +229,7 @@ export function offlineStatus(answer: OfflineAnswer): string {
 }
 
 export function offlineNote(answer: OfflineAnswer): string {
-  return `This is the offline answer: Shelfmark can't be reached, so it comes from the copy of your library on this device, as of ${asOf(answer.savedAt)}.`;
+  return `This is the offline answer. Shelfmark can't be reached, so it comes from the copy of your library on this device, as of ${asOf(answer.savedAt)}.`;
 }
 
 export function saveFailure(error: unknown): Failure {

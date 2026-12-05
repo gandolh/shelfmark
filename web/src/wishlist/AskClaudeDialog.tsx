@@ -1,3 +1,4 @@
+import { RECOMMENDATIONS_MAX } from "@shelfmark/shared";
 import { useRef, useState, type ReactNode } from "react";
 import { useBooks } from "../books/store";
 import { Button } from "../components/Button";
@@ -58,7 +59,7 @@ export function AskClaudeDialog({
       const { exportLibrary } = await import("../export/exportLibrary");
       await exportLibrary(books, "csv");
     } catch {
-      setMessage("The library could not be downloaded. Try again.");
+      setMessage("The library couldn't be downloaded. Try again.");
     }
   };
 
@@ -83,7 +84,7 @@ export function AskClaudeDialog({
           </Step>
           <Step n={2} title="Copy the prompt">
             <p className={TEXT}>
-              Send it to your AI with the file. It asks for up to 30 books you don’t have, as JSON.
+              Send it to your AI with the file. It asks for up to {RECOMMENDATIONS_MAX} books you don’t have, as JSON.
             </p>
             <Button size="compact" onClick={() => void copyPrompt()}>
               {copy === "copied" ? "Prompt copied" : "Copy the prompt"}
@@ -91,7 +92,7 @@ export function AskClaudeDialog({
             {copy === "failed" && (
               <>
                 <p className={TEXT} role="alert">
-                  The prompt could not be copied. Select it here and copy it by hand.
+                  The prompt couldn't be copied. Select it here and copy it by hand.
                 </p>
                 <textarea
                   aria-label="The prompt for your AI"

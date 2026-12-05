@@ -47,7 +47,7 @@ export function describeResult(change: BulkChange, result: BookBulkResult): stri
       const moved = change.shelf === null ? `Took ${books} off ${off}.` : `Moved ${books} to ${change.shelf}.`;
       const skipped = result.skipped.length;
       if (skipped === 0) return moved;
-      const left = `Left out ${skipped === 1 ? "1 wishlist book" : `${skipped} wishlist books`}: only owned books sit on shelves.`;
+      const left = `Left out ${skipped === 1 ? "1 wishlist book" : `${skipped} wishlist books`}, because only owned books sit on shelves.`;
       return result.books.length === 0 ? left : `${moved} ${left}`;
     }
     case "status":

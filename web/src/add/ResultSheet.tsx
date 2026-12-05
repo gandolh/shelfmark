@@ -746,7 +746,7 @@ function FormIntro({
       <p>{notice}</p>
       {uncertain && (
         <Button variant="quiet" className="-ml-1" onClick={onRetry}>
-          Look it up again
+          Look up again
         </Button>
       )}
     </div>
@@ -754,9 +754,9 @@ function FormIntro({
 }
 
 const COVER_PROMPTS: Record<FormReason, string> = {
-  manual: "Add a cover: take a photo of the front.",
-  barcode: "Add a cover: take a photo of the front.",
-  failed: "Add a cover: take a photo of the front.",
+  manual: "Add a cover. Take a photo of the front.",
+  barcode: "Add a cover. Take a photo of the front.",
+  failed: "Add a cover. Take a photo of the front.",
   "not-found": "No cover found. Take a photo of the front.",
   untitled: "No cover found. Take a photo of the front.",
   copy: "No cover found. Take a photo of the front.",

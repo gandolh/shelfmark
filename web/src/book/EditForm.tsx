@@ -90,7 +90,7 @@ function AreaField({
       <textarea
         {...area}
         id={id}
-        className="h-10.5 h-auto min-h-24 w-full resize-y appearance-none rounded-field bg-field px-3 px-3 py-2.5 text-input-phone leading-body text-ink focus-visible:outline-2 focus-visible:outline-offset-[0] focus-visible:outline-focus-ring aria-invalid:outline-[1.5px] aria-invalid:outline-offset-[-1.5px] aria-invalid:outline-ink-2 focus-visible:aria-invalid:outline-2 focus-visible:aria-invalid:outline-offset-[0] focus-visible:aria-invalid:outline-focus-ring data-filled:bg-accent-tint-soft data-filled:shadow-[inset_0_0_0_1.5px_var(--color-accent)] max-md:h-touch"
+        className="h-auto min-h-24 w-full resize-y appearance-none rounded-control border border-outline bg-field px-3 py-2.5 text-input-phone leading-body text-ink focus-visible:outline-2 focus-visible:outline-offset-[0] focus-visible:outline-focus-ring aria-invalid:outline-[1.5px] aria-invalid:outline-offset-[-1.5px] aria-invalid:outline-ink-2 focus-visible:aria-invalid:outline-2 focus-visible:aria-invalid:outline-offset-[0] focus-visible:aria-invalid:outline-focus-ring data-filled:bg-accent-tint-soft data-filled:shadow-[inset_0_0_0_1.5px_var(--color-accent)] max-md:h-touch"
         rows={4}
         aria-invalid={error !== undefined}
       />
@@ -181,7 +181,7 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
           optional
           {...text("authors")}
           autoCapitalize="words"
-          hint="Several authors: put & between them."
+          hint="For several authors, put & between them."
         />
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5">
           <TextField label="Publisher" optional {...text("publisher")} autoCapitalize="words" />
@@ -227,7 +227,7 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
           autoCapitalize="characters"
           spellCheck={false}
           maxLength={24}
-          hint="ISBN-10 or ISBN-13; the ISBN-10 is worked out from it."
+          hint="ISBN-10 or ISBN-13. Shelfmark works out the ISBN-10 from it."
         />
         <TagsField label="Subjects" value={values.subjects} onChange={(next) => set("subjects", next)} />
         <AreaField

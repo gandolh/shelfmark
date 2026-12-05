@@ -139,7 +139,7 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
             lookup.run();
           }}
         >
-          Re-run lookup
+          Look up again
         </Button>
       )}
     </div>

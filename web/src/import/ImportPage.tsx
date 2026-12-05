@@ -120,7 +120,7 @@ function ChooseFile({
       <h2 className="text-row-title font-semibold">Choose a CSV file</h2>
       <p className="text-meta leading-body text-ink-2">
         A Goodreads, Libib or LibraryThing export, a Shelfmark export, or a spreadsheet saved as CSV. A file with only a
-        column of ISBNs works: the details can be looked up afterwards.
+        column of ISBNs works too, and the details can be looked up afterwards.
       </p>
       <input
         ref={input}
@@ -274,7 +274,7 @@ function Preview({
     setProgress({ kind: "idle" });
     if (run.stoppedBy === "signal") setLookupNote(`Stopped after ${plural(run.done, "row", "rows")}.`);
     else if (run.stoppedBy === "error")
-      setLookupNote("The lookups stopped: the server can't be reached. Try again in a moment.");
+      setLookupNote("The lookups stopped because the server can't be reached. Try again in a moment.");
   };
 
   const save = async () => {
@@ -481,7 +481,9 @@ function Done({
         <li>{plural(skippedDuplicates, "row", "rows")} skipped as duplicates</li>
         {leftOut > 0 && <li>{plural(leftOut, "row", "rows")} left out (unticked, invalid or without a title)</li>}
         <li>{plural(report.failed.length, "row", "rows")} failed</li>
-        {report.untried > 0 && <li>{plural(report.untried, "row", "rows")} not tried: the server stopped answering</li>}
+        {report.untried > 0 && (
+          <li>{plural(report.untried, "row", "rows")} not tried because the server stopped answering</li>
+        )}
       </ul>
       {report.failed.length > 0 && (
         <ul className="pl-5 text-meta">

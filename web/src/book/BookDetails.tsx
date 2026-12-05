@@ -128,7 +128,7 @@ export function BookDetails({ book }: { book: Book }) {
         </dl>
         {!book.publisher && book.publishedYear === null && book.pages === null && !book.description && (
           <p className="text-meta text-muted">
-            Nothing recorded about this book yet. Edit adds details; Re-run lookup finds them from the ISBN.
+            Nothing recorded about this book yet. Edit adds details, and Look up again finds them from the ISBN.
           </p>
         )}
       </section>

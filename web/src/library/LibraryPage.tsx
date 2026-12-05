@@ -255,7 +255,7 @@ export function LibraryPage() {
         <LibrarySkeleton mode={mode} />
       ) : status === "error" ? (
         <LibraryMessage
-          title="Your books didn't load"
+          title="Your books didn’t load"
           action={
             <Button size={desktop ? "regular" : "large"} pill onClick={() => void refresh()}>
               Try again

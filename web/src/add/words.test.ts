@@ -162,7 +162,7 @@ describe("failures", () => {
       message: "Not saved: isbn13: must be 13 digits starting with 978 or 979",
       network: false,
     });
-    expect(lookupFailure(new Error("boom"))).toEqual({ message: "The lookup didn't work. Try again.", network: false });
+    expect(lookupFailure(new Error("boom"))).toEqual({ message: "The lookup didn’t work. Try again.", network: false });
   });
 });
 

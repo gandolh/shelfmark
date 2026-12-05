@@ -8,7 +8,7 @@ import {
 } from "../../vendor/ward/ward-auth-react.js";
 import { AuthField } from "../auth/Field";
 import { AlertIcon } from "../auth/icons";
-import { accountMessage } from "../auth/messages";
+import { accountMessage, MIN_PASSWORD_LENGTH } from "../auth/messages";
 import "../auth/session";
 import { Button } from "../components/Button";
 import { useIsDesktop } from "../layout/viewport";
@@ -20,8 +20,6 @@ const passwordDialog = dialogSwitch();
 export function openChangePassword(): void {
   passwordDialog.show();
 }
-
-export const MIN_PASSWORD_LENGTH = 8;
 
 export interface PasswordEntry {
   current: string;

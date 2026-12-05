@@ -327,7 +327,7 @@ function Row({
           className="col-start-2 mt-1.5 text-meta leading-meta font-semibold text-ink max-md:col-span-2 max-md:col-start-1"
           role="alert"
         >
-          The book did not save. Try again.
+          Not saved. Try again.
         </p>
       )}
     </li>

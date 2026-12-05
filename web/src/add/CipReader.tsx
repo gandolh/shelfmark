@@ -277,7 +277,7 @@ export function CipReader({ onRead, disabled }: CipReaderProps) {
         >
           <summary>The text read from the photo</summary>
           <textarea
-            className="block w-full resize-y rounded-field bg-field px-3 py-2.5 text-input-phone leading-[1.4] text-ink"
+            className="block w-full resize-y rounded-control border border-outline bg-field px-3 py-2.5 text-input-phone leading-[1.4] text-ink"
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={9}

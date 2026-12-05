@@ -78,13 +78,13 @@ export async function downloadBackup(): Promise<void> {
   try {
     response = await fetch(apiUrl("/api/backup"), { credentials: "same-origin" });
   } catch {
-    throw new Error("The backup could not be downloaded. Check the connection and try again.");
+    throw new Error("The backup couldn't be downloaded. Check the connection and try again.");
   }
   if (response.status === 401) {
     window.location.replace(pathFor(LOGIN));
     throw new Error("You are signed out. Sign in and try again.");
   }
-  if (!response.ok) throw new Error("The backup could not be made. Try again.");
+  if (!response.ok) throw new Error("The backup couldn't be made. Try again.");
 
   const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "shelfmark.db";
   const url = URL.createObjectURL(await response.blob());

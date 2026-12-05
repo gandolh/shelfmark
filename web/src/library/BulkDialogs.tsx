@@ -81,7 +81,7 @@ export function ShelfDialog({ owned, wishlist, shelves, desktop, returnFocus, on
             {wishlist === 1
               ? "1 selected book is on the wishlist and stays"
               : `${wishlist} selected books are on the wishlist and stay`}{" "}
-            as {wishlist === 1 ? "it is" : "they are"}: only owned books sit on shelves.
+            as {wishlist === 1 ? "it is" : "they are"}, because only owned books sit on shelves.
           </p>
         )}
         <fieldset

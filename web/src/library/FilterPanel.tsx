@@ -315,7 +315,7 @@ function TextEditor({ column, filter, onChange }: EditorProps) {
       />
       {op === "contains" && (
         <input
-          className="min-h-control w-full appearance-none rounded-control bg-field px-2.5 text-meta text-ink focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
+          className="min-h-control w-full appearance-none rounded-control border border-outline bg-field px-2.5 text-meta text-ink focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
           type="text"
           aria-label={`${column.label} contains`}
           placeholder={`Part of the ${column.label.toLowerCase()}`}
@@ -357,7 +357,7 @@ function PickEditor({ column, filter, books, filters, query, onChange }: EditorP
     <div className="flex flex-col items-stretch gap-2.5 px-2.5 py-1">
       {options.length > 8 && (
         <input
-          className="min-h-control w-full appearance-none rounded-control bg-field px-2.5 text-meta text-ink focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
+          className="min-h-control w-full appearance-none rounded-control border border-outline bg-field px-2.5 text-meta text-ink focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
           type="search"
           aria-label={`Find a ${column.label.toLowerCase()} value`}
           placeholder={`Find ${column.label === "Tags" ? "a tag" : `a ${column.label.toLowerCase()}`}`}
@@ -464,7 +464,7 @@ function RangeEditor({ column, filter, books, onChange }: EditorProps) {
           </label>
           <input
             id={lowId}
-            className="min-h-control w-full appearance-none rounded-control bg-field px-2.5 text-meta text-ink tabular-nums focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
+            className="min-h-control w-full appearance-none rounded-control border border-outline bg-field px-2.5 text-meta text-ink tabular-nums focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
             autoComplete="off"
             placeholder={placeholder(range?.min)}
             value={low}
@@ -482,7 +482,7 @@ function RangeEditor({ column, filter, books, onChange }: EditorProps) {
           </label>
           <input
             id={highId}
-            className="min-h-control w-full appearance-none rounded-control bg-field px-2.5 text-meta text-ink tabular-nums focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
+            className="min-h-control w-full appearance-none rounded-control border border-outline bg-field px-2.5 text-meta text-ink tabular-nums focus-visible:outline-offset-[0] max-md:min-h-touch max-md:text-input-phone [&::-webkit-calendar-picker-indicator]:opacity-60 [&[type=date]]:pr-1.5"
             autoComplete="off"
             placeholder={placeholder(range?.max)}
             value={high}
