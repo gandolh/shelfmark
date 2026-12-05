@@ -1007,3 +1007,10 @@ filed as [a todo](todos/the-themes-test-reads-beige.md); a copy with today's col
 the libraries repository was not reachable; the owner re-vendors to confirm it. Web only, not deployed. Not on
 brief-board: it was not reachable from this session.
 [Outcome](briefs/done/29-the-theme-store-comes-from-the-vendored-theme-library.md).
+
+## [2026-12-05] done | The floor spec's themes tests read the gray page
+
+On the owner's go, a follow-up from brief 29 in `3693e6e`: the "themes" tests in `web/e2e/floor.spec.ts` expected the
+beige ground from before brief 21; their three colour literals now read the gray page and both pass against
+`npm run dev` on a scratch library ([the todo](todos/the-themes-test-reads-beige.md), done). `npm run check` exit 0.
+Pushed to `main` on the owner's call.
