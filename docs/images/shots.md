@@ -12,22 +12,11 @@ publisher's artwork appears.
 
 | File | Shows | How to reach that state | Viewport | Taken |
 |---|---|---|---|---|
-| hero.webp | Library, Covers view, 27 books | Fresh seed, sign in, press Covers | 1440×900 @2x, scaled to 1600 px wide | 2026-10-31 |
-| library-table.webp | Table sorted by year, three rows ticked for a bulk edit | Press Table, click the Year header, tick the first three rows; the bulk-edit bar replaces the toolbar | 1440×900 @2x, scaled to 1600 px | 2026-10-31 |
-| book-page.webp | The book page for Enigma Otiliei | Click Enigma Otiliei in the table | 1440×900 @2x, scaled to 1600 px | 2026-10-31 |
-| phone-search.webp | Search for `padurea` finding Pădurea spânzuraților | `set device "iPhone 14"`, open `/shelfmark/`, type `padurea` in the search box; cropped to the top 1300 px | iPhone 14, 390×844 @3x, crop scaled to 780 px | 2026-10-31 |
-| phone-add.webp | Add a book after a lookup that found nothing | Add a book, Type ISBN, `9789730000009` (a made-up ISBN with a valid check digit), Look up. On 2026-10-31 the workspace could reach none of the catalogs, so the note says they didn't answer, and the screen shows the offer to read the CIP block | iPhone 14, scaled to 780 px | 2026-10-31 |
-
-## Due for a retake
-
-- **hero.webp and library-table.webp** (noted 2026-11-04). Since then the
-  Library's title, caption and toolbar sit on a white card, the page fills
-  the window, it shows 10 books a page with the pager under them, and the
-  toolbar is the Table / Covers switch with Views, Filter and Columns as
-  quiet icon buttons (no Add a book or Export; Export is "Export library" in
-  the account menu). Both changes are built, so one pass covers them; the
-  retake is left for later. phone-search.webp shows the old phone header
-  too.
+| hero.webp | Library, Covers view, the first page of 27 books | Fresh seed, sign in, press Covers (a radio in the header card); crop to the top 1700 px to drop the pager | 1440×900 @2x, scaled to 1600 px wide | 2026-12-06 |
+| library-table.webp | Table sorted by year, three rows ticked for a bulk edit | The Library opens in Table. Click the Year header (a button; its label ends in "sorted Newest first"), tick the first three rows; the bulk-edit bar replaces the toolbar | 1440×900 @2x, scaled to 1600 px | 2026-12-06 |
+| book-page.webp | The book page for Enigma Otiliei | Click Enigma Otiliei in the table | 1440×900 @2x, scaled to 1600 px | 2026-12-06 |
+| phone-search.webp | Search for `padurea` finding Pădurea spânzuraților | `set device "iPhone 14"`, open `/shelfmark/`, type `padurea` in the search box; cropped to the top 1300 px | iPhone 14, 390×844 @3x, crop scaled to 780 px | 2026-12-06 |
+| phone-add.webp | Add a book after a lookup that found nothing | Add a book, Type ISBN, `9789730000009` (a made-up ISBN with a valid check digit), Look up, wait 20 s, scroll back to the top. On 2026-10-31 and 2026-12-06 the workspace could reach none of the catalogs, so the note says they didn't answer, and the screen shows the offer to read the CIP block | iPhone 14, scaled to 780 px | 2026-12-06 |
 
 ## Not taken
 
@@ -64,7 +53,7 @@ publisher's artwork appears.
 
 ## Capture method
 
-- Browser: on 2026-10-31, Playwright with Chrome, a 1440×900 @2x context for
+- Browser: on 2026-12-06 and 2026-10-31, Playwright with Chromium, a 1440×900 @2x context for
   desktop and the `iPhone 14` device for the phone; earlier,
   `agent-browser --session shelfmark-readme` with the same sizes. Sign in through the login page once; the session cookie
   carries over, and so does the column layout, which the app remembers.

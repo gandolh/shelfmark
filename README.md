@@ -3,10 +3,10 @@
 A catalog of the paper books on your shelves at home. Scan a barcode with your phone and the book lands in a table you can sort, filter and export to Excel or CSV. It's built for one person and a library that is mostly Romanian.
 
 <p align="center">
-  <img src="docs/images/hero.webp" width="100%" alt="Shelfmark's Library in the Covers view: 27 books, newest first, as a grid of plain coloured covers that show each title and author, such as Amintiri din copilărie by Ion Creangă, Pride and Prejudice by Jane Austen and Enigma Otiliei by George Călinescu">
+  <img src="docs/images/hero.webp" width="100%" alt="Shelfmark's Library in the Covers view: the first ten of 27 books, newest first, as a grid of plain coloured covers that show each title and author, such as Amintiri din copilărie by Ion Creangă, Pride and Prejudice by Jane Austen and Enigma Otiliei by George Călinescu">
 </p>
 
-**Status:** Personal project, deployed on 2026-10-24 with everything up to the change of username. The camera scanner and the home-screen install still wait to be tried on a real phone.
+**Status:** Personal project, deployed on 2026-10-24 with everything up to the change of username. The redesign of 2026-11-13, each reader's own status and rating, and Similar books are built on `main` but not deployed; the images show `main` on 2026-12-06. The camera scanner and the home-screen install still wait to be tried on a real phone.
 
 ## What it does
 
@@ -15,6 +15,8 @@ A catalog of the paper books on your shelves at home. Scan a barcode with your p
 - Shows the library as a table or as covers, with a sort on several columns, a filter on each column, and search that ignores diacritics, so `padurea` finds *Pădurea spânzuraților*. The columns you show, hide, reorder and resize are remembered, and a filter and sort can be saved as a named view.
 - Edits many books at once from the table: move them to a shelf, set their status, add or remove tags, or delete them.
 - Keeps a wishlist beside the books you own, imports a CSV, and shows stats on the library from the account menu.
+- Suggests books to want next, in two tabs: Similar books, ranked on the server by a small local model against Open Library's catalog, and From Claude, a list you ask Claude for and import. Your tags never leave the server.
+- Tracks status and rating per reader, so two people sharing the shelves keep their own.
 - Answers "do I own this?" offline, and queues scans made offline to look them up when the phone is back online.
 - Reads the CIP block from a photo of the copyright page, to fill the form when no catalog knows the ISBN.
 - Keeps your own details on every book: shelf, reading status, rating, tags, notes, format, condition, and where, when and for how much you got it.
@@ -25,9 +27,9 @@ Libib, BookBuddy and CLZ Books do much of this as hosted apps. Shelfmark keeps t
 
 ## Screenshots
 
-| The table, sorted by year, with three books picked for a bulk edit | A book page, with About the book and About this copy |
+| The table, sorted by year, with three books picked for a bulk edit | A book page, with About this copy and About the book |
 |---|---|
-| ![Library table sorted by year, newest first, with Owned 27 and Wishlist 0 tabs and columns for book, publisher, year, shelf, status and added date; three rows are ticked and the bar above offers Move to shelf, Set status, Add tags, Remove tags and Delete](docs/images/library-table.webp) | ![Book page for Enigma Otiliei by George Călinescu: a large generated cover with a Change cover button, an About the book card with publisher, year, pages and language, and an About this copy card with shelf, status, format, condition, tags and a note](docs/images/book-page.webp) |
+| ![Library table: 27 books, by year, newest first, with columns for book, publisher, year, shelf, your status, readers and added; three rows are ticked and the bar above offers Move to shelf, Set your status, Add tags, Remove tags and Delete](docs/images/library-table.webp) | ![Book page for Enigma Otiliei by George Călinescu: a large generated cover with a Change cover button, the shelf and your status, an About this copy card with format, condition, a tag, a note and the date added, and the start of an About the book card with publisher, year and pages](docs/images/book-page.webp) |
 
 | Search ignores diacritics | The lookup found nothing, so you fill in what the book says |
 |---|---|

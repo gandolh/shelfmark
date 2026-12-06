@@ -169,7 +169,7 @@ with Ward" in the account menu.
 
 Open `<production origin>/shelfmark/`, sign in, then install it: on Android
 Chrome use Install app; on iPhone Safari use Share, then Add to Home Screen. The
-install checks are in [12-pwa.md](../corpus/briefs/done/12-pwa.md).
+install checks are in [12-pwa.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/12-pwa.md).
 
 ## Backups
 
@@ -210,10 +210,10 @@ Two checks after the first deploy with the Romanian catalogs and the CIP index. 
 ## Owner checks waiting from earlier briefs
 
 - **Scanner on Android and iPhone**: the steps are in the outcomes of
-  [07-camera-scanner.md](../corpus/briefs/done/07-camera-scanner.md),
-  [09-add-a-book-page.md](../corpus/briefs/done/09-add-a-book-page.md),
-  [19-scan-on-a-press.md](../corpus/briefs/done/19-scan-on-a-press.md) and
-  [21-read-until-found.md](../corpus/briefs/done/21-read-until-found.md). Once the
+  [07-camera-scanner.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/07-camera-scanner.md),
+  [09-add-a-book-page.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/09-add-a-book-page.md),
+  [19-scan-on-a-press.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/19-scan-on-a-press.md) and
+  [21-read-until-found.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/21-read-until-found.md). Once the
   app is live, try them on the production site (HTTPS is already there).
 - **The camera readout**: in the phone's browser (not the installed app,
   which has no address bar), sign in, open Add a book, then add `?camera`
@@ -224,12 +224,12 @@ Two checks after the first deploy with the Romanian catalogs and the CIP index. 
   stream's size or the lens ([scanning.md](../corpus/wiki/scanning.md),
   "Camera quality").
 - **Ward round trip, locally**: needs Docker Desktop's WSL integration. See
-  [06-accounts-and-sign-in.md](../corpus/briefs/done/06-accounts-and-sign-in.md).
+  [06-accounts-and-sign-in.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/06-accounts-and-sign-in.md).
 - **PWA install**: step 8, details in
-  [12-pwa.md](../corpus/briefs/done/12-pwa.md).
+  [12-pwa.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/12-pwa.md).
 - **CSV and XLSX exports in Excel**: export both from the account menu's
   "Export library" and open them; see [export.md](../corpus/wiki/export.md).
 - **Google measurement**: once the key exists, run `server/scripts/measure-lookup.ts`
   on the Romanian samples as described in
-  [05-lookup-and-covers.md](../corpus/briefs/done/05-lookup-and-covers.md), and
+  [05-lookup-and-covers.md](https://github.com/gandolh/shelfmark/blob/ad0fb1a233cef16945dc096853d491c8b1dfae16/corpus/briefs/done/05-lookup-and-covers.md), and
   record the numbers in `corpus/wiki/metadata-lookup.md`.
