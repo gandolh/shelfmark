@@ -44,3 +44,15 @@ All settled, none open. The controller's calls, 2026-12-09:
 ## Owner steps
 
 - `node cli.ts shelfmark deploy` from vps-deploy: the web bundle changed, the server did not.
+
+## Outcome (2026-12-09)
+
+Built as briefed: `outline-none` is gone from the Recommendations `TabsPanel`, so the panel takes the base layer's ring.
+The wishlist ring test failed before (`div Shelfmark’s own model co`) and passes after, run against a local dev server
+on a scratch data folder; the spec is untouched.
+
+**Ticket:** moved to ready_for_deploy.
+**Commits:** `31ea276` (promotion), `3bb1e6d` (the fix) and this commit (corpus).
+**Checks run:** `npm run check` (exit 0); the one e2e test; `bash corpus/lint.sh` (exit 0).
+**Checks skipped:** the rest of `floor.spec.ts`.
+**Owner steps:** `node cli.ts shelfmark deploy` from vps-deploy.

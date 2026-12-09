@@ -1018,3 +1018,7 @@ Pushed to `main` on the owner's call.
 ## [2026-12-05] done | Task 30: Unslop Shelfmark's UI text and look
 
 The owner approved the unslop pass on 2026-12-05, each owner call at its recommendation. The 22 words rows are in: joined sentences split or say "because", both lookup retries are "Look up again", the "could not" errors match the rest, the 500 text reads "The server hit an error. Try again in a moment." The two strings the board drew curly are curly. Nine inputs got the 3:1 outline edge. The prompt dialog reads `RECOMMENDATIONS_MAX` and the password hint `MIN_PASSWORD_LENGTH`. The browser run found the wishlist's tab panel taking a Tab stop with no ring, on `main` too: [a todo](todos/the-wishlist-panel-takes-a-tab-stop-with-no-ring.md). See [briefs/done/30-unslop-the-ui.md](briefs/done/30-unslop-the-ui.md).
+
+## [2026-12-09] done | Task 31: The wishlist's tab panel shows the focus ring
+
+Dropped `outline-none` from the Recommendations `TabsPanel` so the base layer's `:focus-visible` ring shows. The floor spec's wishlist ring test failed before and passes after, on a local server with a scratch data folder. `npm run check` exit 0. Built on local `main`, web only, not deployed (`node cli.ts shelfmark deploy`). See [briefs/done/31-the-wishlists-tab-panel-shows-the-focus-ring.md](briefs/done/31-the-wishlists-tab-panel-shows-the-focus-ring.md).

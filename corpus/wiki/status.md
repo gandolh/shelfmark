@@ -142,6 +142,6 @@ estate calls of 2026-11-09. The product calls are in
   (2026-11-23, unverified): the tags field and the shelf picker act on an Enter the phone keyboard is still
   composing. Confirm on Android first.
 - [Unslop the UI text and look](../todos/unslop-the-ui.md) (2026-12-01): researched in [ai-tells](ai-tells.md); 22 words rows and 3 look findings (borderless inputs) built 2026-12-05 as [task 30](../briefs/done/30-unslop-the-ui.md), the three owner calls kept; `node cli.ts shelfmark all`.
-- [The wishlist's tab panel takes a Tab stop with no ring](../todos/the-wishlist-panel-takes-a-tab-stop-with-no-ring.md) (2026-12-05): found by task 30; the floor spec's wishlist focus test fails on `main`.
+- [The wishlist's tab panel takes a Tab stop with no ring](../todos/the-wishlist-panel-takes-a-tab-stop-with-no-ring.md) (2026-12-05): found by task 30; fixed by task 31 (2026-12-09, built, not deployed: `node cli.ts shelfmark deploy`).
 
 The Atrium link and the pinned bulk bar were dropped on 2026-10-23 (their todos record why).
