@@ -60,7 +60,7 @@ export function Recommendations({ recs }: { recs: RecommendationsState }) {
           ))}
         </TabsList>
         {TABS.map(({ value }) => (
-          <TabsPanel key={value} value={value} className="outline-none">
+          <TabsPanel key={value} value={value}>
             {value === "similar" ? (
               <SimilarHeader recs={recs} has={counts.similar > 0} />
             ) : (
