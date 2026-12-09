@@ -1,7 +1,7 @@
 ---
 title: The wishlist's tab panel takes a Tab stop with no ring
 created: 2026-12-05
-status: open
+status: promoted (task 31, [31-the-wishlists-tab-panel-shows-the-focus-ring](../briefs/todo/31-the-wishlists-tab-panel-shows-the-focus-ring.md))
 ---
 
 Found by task 30 on 2026-12-05. `web/e2e/floor.spec.ts`'s "every Tab stop on /wishlist shows a ring" fails on `main`,
