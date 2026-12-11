@@ -1022,3 +1022,7 @@ The owner approved the unslop pass on 2026-12-05, each owner call at its recomme
 ## [2026-12-09] done | Task 31: The wishlist's tab panel shows the focus ring
 
 Dropped `outline-none` from the Recommendations `TabsPanel` so the base layer's `:focus-visible` ring shows. The floor spec's wishlist ring test failed before and passes after, on a local server with a scratch data folder. `npm run check` exit 0. Built on local `main`, web only, not deployed (`node cli.ts shelfmark deploy`). See [briefs/done/31-the-wishlists-tab-panel-shows-the-focus-ring.md](briefs/done/31-the-wishlists-tab-panel-shows-the-focus-ring.md).
+
+## [2026-12-11] done | Task 32: dependency install scripts run only when approved
+
+b9a5b36. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `onnxruntime-node`, `better-sqlite3`, `esbuild`, `protobufjs`, `tesseract.js`. See [the brief](briefs/done/32-house-style-1-7-0-install-scripts-run-only-when-approved.md).
