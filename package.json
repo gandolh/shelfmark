@@ -50,6 +50,10 @@
     "zod": "4.6.7"
   },
   "allowScripts": {
-    "onnxruntime-node": false
+    "onnxruntime-node": false,
+    "better-sqlite3": false,
+    "esbuild": false,
+    "protobufjs": false,
+    "tesseract.js": false
   }
 }
