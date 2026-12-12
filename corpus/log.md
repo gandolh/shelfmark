@@ -1034,3 +1034,7 @@ b9a5b36. house-style 1.7.0: `npm ci` fails on an install script `package.json` h
 ## [2026-12-12] todo | Task 34 filed: security updates: Node 24.24.0, Debian 13 and SQLite
 
 The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Shelfmark's image runs a Node two security releases old on Debian 12, which left regular support on 2026-07-11. [Task 34](briefs/todo/34-security-updates-node-24-24-0-debian-13-and-sqlite.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
+
+## [2026-12-12] todo | Task 35 filed: Node 26.15.0 and npm 11.21.3
+
+The owner asked to move every repo to Node 26, and npm with it. [Task 35](briefs/todo/35-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 34. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.

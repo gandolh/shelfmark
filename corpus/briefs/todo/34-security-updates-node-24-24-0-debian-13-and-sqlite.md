@@ -22,7 +22,7 @@ In the running API: `fast-uri` (Fastify's address checks). The rest is in the li
 |---|---|---|
 | root | 16 (1 critical, 14 moderate, 1 low) | 0 |
 
-The After column was tested on a copy of each lockfile only. No install, test or image build has run with the new versions yet; that is this brief's job.
+The After column was tested on a copy of each lockfile. On 2026-12-12 that lockfile also went through an install, the typecheck, the tests and a build in a container on Node 26.15.0; Task 35 has the result. No lint, no image build and no run on Node 24 yet; that is this brief's job.
 
 | Package | Now | To | Where | Why |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@ These follow inside the ranges the lockfile already allows: `cross-spawn` 7.1.2,
 All settled. None is open.
 
 - **`poppler-utils` goes from 22 to 25** with Debian 13. Its text layout can differ a little, so the CIP reader gets its own check below.
+- **Node 26 comes next, in Task 35.** 24.24.0 is the safe stop on the way, and the fallback. Built in one run, the two need one image build, after Task 35.
 - **If one new version breaks something a small change can't fix, leave that one at its old version**, finish the rest, and say so in the outcome and in a todo. Nothing here is worth a rewrite.
 - **Never `npm audit fix --force`.** What it offers here are downgrades.
 
