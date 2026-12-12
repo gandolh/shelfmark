@@ -1026,3 +1026,7 @@ Dropped `outline-none` from the Recommendations `TabsPanel` so the base layer's 
 ## [2026-12-11] done | Task 32: dependency install scripts run only when approved
 
 b9a5b36. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `onnxruntime-node`, `better-sqlite3`, `esbuild`, `protobufjs`, `tesseract.js`. See [the brief](briefs/done/32-house-style-1-7-0-install-scripts-run-only-when-approved.md).
+
+## [2026-12-12] todo | Task 33 filed, and TasteDive waits for the owner
+
+[33](briefs/todo/33-the-shelf-field-shows-its-focus-ring.md) brings back the shelf field's focus ring. The TasteDive half of the recommendations spike stays blocked, now until the owner has researched TasteDive.
