@@ -55,7 +55,7 @@ More in [docs/architecture.md](docs/architecture.md).
 
 ## Run it locally
 
-Requires Node 24 or later and npm.
+Requires Node 26 or later and npm 11.21.3 or later.
 
 ```bash
 npm install

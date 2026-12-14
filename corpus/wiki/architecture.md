@@ -10,7 +10,7 @@ page and it disagree.
 
 ## Pieces
 
-npm workspaces, the Satchel layout (`satchel`), Node 24, exact versions
+npm workspaces, the Satchel layout (`satchel`), Node 26, exact versions
 (`save-exact=true`), TypeScript strict, Vitest, ESLint:
 
 - `shared`: zod schemas for every route, the book field definitions, ISBN

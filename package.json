@@ -10,7 +10,8 @@
     "web"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26",
+    "npm": ">=11.21.3"
   },
   "scripts": {
     "dev": "tsc -b shared && concurrently --names server,web --kill-others-on-fail \"npm run dev -w @shelfmark/server\" \"npm run dev -w @shelfmark/web\"",
@@ -30,7 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "24.19.1",
+    "@types/node": "26.6.12",
     "@vitest/eslint-plugin": "1.6.28",
     "concurrently": "10.0.5",
     "dependency-cruiser": "18.7.2",

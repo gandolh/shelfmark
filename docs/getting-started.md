@@ -5,7 +5,7 @@ separate, hand-run step in [owner-setup.md](owner-setup.md).
 
 ## Prerequisites
 
-- Node 24 or later and npm. `engines` in `package.json` sets the Node floor.
+- Node 26 or later and npm 11.21.3 or later (`.nvmrc` names 26.15.0). `engines` in `package.json` sets the Node floor.
 - Optional, for Google Books lookups: an API key, made as step 1 of
   [owner-setup.md](owner-setup.md) describes. Without it Shelfmark asks Open
   Library, the Romanian library catalogs and the CIP index only.
