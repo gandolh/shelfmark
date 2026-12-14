@@ -86,3 +86,12 @@ All settled. None is open.
 - The controller's image build passes, its container answers its health check, and `node --version` in it says v24.24.0.
 - The outcome names the owner step: deploy `shelfmark`.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome
+
+Done 2026-12-14. Commits c5994e9 (house-style 1.9.0, eslint 10.17.0, typescript-eslint 8.75.0; no new lint error and the new focus-ring check passes), a001aa1 (`better-sqlite3` 13.2.0, the `workbox-build` > `glob` override, lockfile fixes by `npm install --ignore-scripts`, `npm update --ignore-scripts serialize-javascript minimatch glob`, `npm audit fix --ignore-scripts`), 40bfd4f (image on `node:24.24.0-alpine` and `node:24.24.0-trixie-slim`; the status page line that named bookworm).
+
+- `npm audit`: root 16 to 0. `npm ci` passes with `strict-allow-scripts=true`; `npm install-scripts ls` reports no unreviewed script. `allowScripts` already named `better-sqlite3: false`, so the deny step changed nothing. SQLite reports 3.54.1.
+- Full `npm run check` exit 0: 91 test files, 1019 tests (one package: the root workspace).
+- No application source changed.
+- Not run here (the controller's step): image build, health check, `node --version` (expect v24.24.0), and two checks in the new image. First, the CIP reader: `node server/dist/features/lookup/cip/cli.js refresh 2026-08` on a scratch data folder in the old and the new image should store the same 1,954 records (brief 17 found poppler 22.12 and 25.03 byte-identical on that issue; `pdftotext -layout -enc UTF-8` is the call). Second, Similar books: the model loads and a refresh answers. Owner step: deploy once for Briefs 33 to 35 together (`node cli.ts shelfmark all`).

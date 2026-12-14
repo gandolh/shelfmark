@@ -1033,7 +1033,7 @@ b9a5b36. house-style 1.7.0: `npm ci` fails on an install script `package.json` h
 
 ## [2026-12-12] todo | Task 34 filed: security updates: Node 24.24.0, Debian 13 and SQLite
 
-The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Shelfmark's image runs a Node two security releases old on Debian 12, which left regular support on 2026-07-11. [Task 34](briefs/todo/34-security-updates-node-24-24-0-debian-13-and-sqlite.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. Shelfmark's image runs a Node two security releases old on Debian 12, which left regular support on 2026-07-11. [Task 34](briefs/done/34-security-updates-node-24-24-0-debian-13-and-sqlite.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
 
 ## [2026-12-12] todo | Task 35 filed: Node 26.15.0 and npm 11.21.3
 
@@ -1042,3 +1042,7 @@ The owner asked to move every repo to Node 26, and npm with it. [Task 35](briefs
 ## [2026-12-14] done | Task 33: the shelf field shows its focus ring
 
 a26e7fa. Dropped `outline-none` from the shelf field's classes; in the browser, light and dark, its outline is solid. `npm run check` exit 0. See [the brief](briefs/done/33-the-shelf-field-shows-its-focus-ring.md).
+
+## [2026-12-14] done | Task 34: security updates, Node 24.24.0, Debian 13 and SQLite
+
+c5994e9, a001aa1, 40bfd4f. `npm audit` 16 to 0; `better-sqlite3` 13.2.0; the image moves to `node:24.24.0` on Debian 13. `npm run check` exit 0 (1019 tests). Image build and the CIP and Similar books checks in it are the controller's. See [the brief](briefs/done/34-security-updates-node-24-24-0-debian-13-and-sqlite.md).
