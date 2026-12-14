@@ -1,4 +1,4 @@
-FROM node:24.22.1-alpine AS deps
+FROM node:24.24.0-alpine AS deps
 # better-sqlite3 13 ships Node-API prebuilds including linuxmusl-x64, so this is
 # a fallback rather than the normal path — but a version bump that drops the
 # musl prebuild would otherwise fail the build with a cryptic node-gyp error.
@@ -15,7 +15,7 @@ COPY shared ./shared
 COPY server ./server
 RUN npx tsc -b server
 
-FROM node:24.22.1-bookworm-slim AS proddeps
+FROM node:24.24.0-trixie-slim AS proddeps
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
  && rm -rf /var/lib/apt/lists/*
@@ -50,7 +50,7 @@ RUN cd node_modules \
  && find onnxruntime-node/bin/napi-v6/linux -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -rf {} + \
  && find onnxruntime-web \( -name '*.wasm' -o -name '*.map' \) -delete
 
-FROM node:24.22.1-bookworm-slim AS prod
+FROM node:24.24.0-trixie-slim AS prod
 LABEL org.opencontainers.image.title="Shelfmark" \
       org.opencontainers.image.description="Shelfmark API: the book catalog"
 RUN apt-get update \
