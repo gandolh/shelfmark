@@ -40,3 +40,7 @@ All settled. None is open.
 ## Owner steps
 
 - Deploy Shelfmark (web only: `node cli.ts shelfmark deploy`).
+
+## Outcome
+
+Done 2026-12-14, commit a26e7fa. Deleted `outline-none` from the shelf field's class list in `web/src/library/ui/ShelfCombobox.tsx`; no other file changed. Checked in headless Chromium against a local server with a scratch data folder, in light and dark: after Tab-and-Enter opens the picker, the field has focus, `:focus-visible` matches and `getComputedStyle(el).outlineStyle` is `solid` (2 px, offset 2 px); a close screenshot shows the whole ring inside the popup. `npm run check` exit 0 (91 test files, 1019 tests). Owner step: deploy Shelfmark once for Briefs 33 to 35 together (`node cli.ts shelfmark all`, from the vps-deploy checkout).

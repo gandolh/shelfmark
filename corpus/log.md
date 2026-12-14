@@ -1029,7 +1029,7 @@ b9a5b36. house-style 1.7.0: `npm ci` fails on an install script `package.json` h
 
 ## [2026-12-12] todo | Task 33 filed, and TasteDive waits for the owner
 
-[33](briefs/todo/33-the-shelf-field-shows-its-focus-ring.md) brings back the shelf field's focus ring. The TasteDive half of the recommendations spike stays blocked, now until the owner has researched TasteDive.
+[33](briefs/done/33-the-shelf-field-shows-its-focus-ring.md) brings back the shelf field's focus ring. The TasteDive half of the recommendations spike stays blocked, now until the owner has researched TasteDive.
 
 ## [2026-12-12] todo | Task 34 filed: security updates: Node 24.24.0, Debian 13 and SQLite
 
@@ -1038,3 +1038,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 ## [2026-12-12] todo | Task 35 filed: Node 26.15.0 and npm 11.21.3
 
 The owner asked to move every repo to Node 26, and npm with it. [Task 35](briefs/todo/35-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 34. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
+
+## [2026-12-14] done | Task 33: the shelf field shows its focus ring
+
+a26e7fa. Dropped `outline-none` from the shelf field's classes; in the browser, light and dark, its outline is solid. `npm run check` exit 0. See [the brief](briefs/done/33-the-shelf-field-shows-its-focus-ring.md).
