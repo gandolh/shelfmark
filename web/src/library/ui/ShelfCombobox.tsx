@@ -65,7 +65,7 @@ export function ShelfCombobox({
             <Combobox.Input
               placeholder="Find a shelf or name a new one"
               aria-label="Shelf"
-              className="mb-1 h-control w-full rounded-control border border-divider bg-surface px-3 text-meta text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus-ring"
+              className="mb-1 h-control w-full rounded-control border border-divider bg-surface px-3 text-meta text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus-ring"
             />
             <Combobox.Empty className="px-3 py-2 text-meta text-ink-2 empty:hidden">
               No shelves yet. Type a name for the first.
