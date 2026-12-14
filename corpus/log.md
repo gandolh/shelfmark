@@ -1037,7 +1037,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 
 ## [2026-12-12] todo | Task 35 filed: Node 26.15.0 and npm 11.21.3
 
-The owner asked to move every repo to Node 26, and npm with it. [Task 35](briefs/todo/35-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 34. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
+The owner asked to move every repo to Node 26, and npm with it. [Task 35](briefs/done/35-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 34. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. A trial run in a container passed. No code or version changed here.
 
 ## [2026-12-14] done | Task 33: the shelf field shows its focus ring
 
@@ -1046,3 +1046,7 @@ a26e7fa. Dropped `outline-none` from the shelf field's classes; in the browser, 
 ## [2026-12-14] done | Task 34: security updates, Node 24.24.0, Debian 13 and SQLite
 
 c5994e9, a001aa1, 40bfd4f. `npm audit` 16 to 0; `better-sqlite3` 13.2.0; the image moves to `node:24.24.0` on Debian 13. `npm run check` exit 0 (1019 tests). Image build and the CIP and Similar books checks in it are the controller's. See [the brief](briefs/done/34-security-updates-node-24-24-0-debian-13-and-sqlite.md).
+
+## [2026-12-14] done | Task 35: Node 26.15.0 and npm 11.21.3
+
+3019122. `.nvmrc`, the image, `engines` and `@types/node` move to Node 26.15.0 (npm 11.21.3). `npm ci` and `npm run check` exit 0 on it, 1019 tests as before. Image build is the controller's. See [the brief](briefs/done/35-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md).

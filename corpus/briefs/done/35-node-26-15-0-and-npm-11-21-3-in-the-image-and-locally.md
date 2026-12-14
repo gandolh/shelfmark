@@ -67,3 +67,7 @@ All settled. None is open.
 - The controller's image build passes, the container answers its health check, and `node --version` in it says v26.15.0.
 - The outcome names the owner step: deploy `shelfmark`, once for this and Task 34 together.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome
+
+Done 2026-12-14, commit 3019122. `.nvmrc` says 26.15.0; both image lines (`node:26.15.0-alpine`, `node:26.15.0-trixie-slim`) moved; `engines` is `node >=26` and `npm >=11.21.3`; `@types/node` is 26.6.12. `npm ci` and `npm run check` exit 0 on Node 26.15.0 with 91 test files and 1019 tests, the same as before the move (Task 34's run). `nvm exec npm --version` at the root runs Node v26.15.0 with npm v11.21.3. No application source changed. README, `docs/getting-started.md`, `corpus/wiki/architecture.md` and the status line name the new floor. Not run here: the image build, its health check and `node --version` in it (v26.15.0), which are the controller's. Owner step: deploy once for Tasks 34 and 35 (and 33) together, `node cli.ts shelfmark all` from the vps-deploy checkout.
