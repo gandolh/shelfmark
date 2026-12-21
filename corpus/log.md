@@ -1054,3 +1054,7 @@ c5994e9, a001aa1, 40bfd4f. `npm audit` 16 to 0; `better-sqlite3` 13.2.0; the ima
 ## [2026-12-21] done | Task 36: the sign-in words, form and origin check come from Ward 1.3.0
 
 1bef985, 67a1722. ward-auth 1.3.0 vendored in the server and the web app; `authMessages`, `useSignInForm` and `sameOrigin` replace the local copies. `npm run check` exit 0 (1019 tests), `npm run build` exit 0. Image build is the controller's. See [the brief](briefs/done/36-the-sign-in-words-the-sign-in-form-and-the-origin-check-come-from-ward-1-3-0.md).
+
+## [2026-12-21] done | Task 37: house-style 1.10.0, the vendored check and fast check
+
+6b432c9. Synced house-style 1.10.0; the gate calls the vendored `check.mjs` and `check-fast.mjs`, and the two copies in `scripts/` are gone. `npm run check` exit 0. See [the brief](briefs/done/37-house-style-1-10-0-the-vendored-check-and-fast-check.md).
