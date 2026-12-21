@@ -150,6 +150,6 @@ describe("the account actions", () => {
 
   it("says a password must come before unlinking", async () => {
     serve(409, { error: "no_local_password" });
-    await expect(unlinkWard("pw")).rejects.toThrow("Set a Shelfmark password first");
+    await expect(unlinkWard("pw")).rejects.toThrow("Set your Shelfmark password first");
   });
 });

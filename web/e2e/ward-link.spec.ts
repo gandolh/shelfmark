@@ -88,7 +88,7 @@ test("an account with no password is sent to set one first", async ({ page }) =>
   const stub = await stubApi(page, { linked: true, hasPassword: false });
   await openMenuItem(page, /Sign in with Ward/);
   const dialog = page.getByRole("dialog", { name: "Unlink Ward" });
-  await expect(dialog.getByText(/Set a Shelfmark password first/)).toBeVisible();
+  await expect(dialog.getByText(/Set your Shelfmark password first/)).toBeVisible();
   await dialog.getByRole("button", { name: "Set a password" }).click();
   await expect(page.getByRole("dialog", { name: "Set a password" })).toBeVisible();
   expect(stub.posted).toEqual([]);
