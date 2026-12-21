@@ -90,3 +90,7 @@ All settled. None is open.
 
 - 2026-12-21, owner: one set of sign-in words for every app, with the app's name in them; a sign-in cancelled
   at Ward reads "Sign-in cancelled.". The form hook and the origin check are task 15's technical calls.
+
+## Outcome
+
+Done 2026-12-21, commits 1bef985 (vendor ward-auth 1.3.0 in both folders) and 67a1722 (the switch). `messages.ts` is `authMessages("Shelfmark")` with `MIN_PASSWORD_LENGTH` kept; `LoginView` uses `useSignInForm` (destructured at the call, `login` spread under `exactOptionalPropertyTypes`); `crossOriginWrite` calls `sameOrigin`, `guard.test.ts` unchanged. One sentence changed in tests: `no_local_password` now reads "Set your Shelfmark password first", updated in `web/src/account/account.test.ts` and `web/e2e/ward-link.spec.ts`. `npm run check` exit 0 (91 files, 1019 tests, as before) and `npm run build` exit 0. Not run: image build and health check (the controller). Owner step: `node cli.ts shelfmark all` from the vps-deploy checkout.
