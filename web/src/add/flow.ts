@@ -110,6 +110,7 @@ export type FlowEvent =
   | { type: "save" }
   | { type: "saved"; book: { id: number; title: string; shelf: string | null }; outcome?: SavedOutcome }
   | { type: "save-failed"; failure: Failure }
+  | { type: "refused"; lookup: LookupResponse }
   | { type: "cover-failed"; book: { id: number; title: string } }
   | { type: "dismiss-notice"; id: number };
 
@@ -243,6 +244,24 @@ export function bodyFromProposal(
   return { ...proposal.details, shelf, status, ...(collection === "wishlist" ? { collection } : {}) };
 }
 
+export function lookupFromLibrary(
+  isbn13: string,
+  books: readonly Book[],
+  shown: LookupResponse | null,
+): LookupResponse {
+  const copies = books.filter((book) => book.isbn13 === isbn13);
+  const same = shown?.isbn13 === isbn13 ? shown : null;
+  return {
+    isbn13,
+    draft: same?.draft ?? null,
+    tried: same?.tried ?? [],
+    owned: copies
+      .filter((book) => book.collection === "owned")
+      .map(({ id, shelf, createdAt }) => ({ id, shelf, createdAt })),
+    wishlisted: copies.filter((book) => book.collection === "wishlist").map(({ id }) => ({ id })),
+  };
+}
+
 export function wishlistedCopy(lookup: LookupResponse): LookupResponse["wishlisted"][number] | null {
   return lookup.wishlisted[0] ?? null;
 }
@@ -335,7 +354,8 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
   const next = reduce(state, event);
   if (next === state) return state;
   if (event.type === "open-queued") return { ...next, queued: next.step === state.step ? state.queued : event.id };
-  const same = next.step.id === state.step.id || event.type === "edit" || event.type === "another-copy";
+  const keeps = event.type === "edit" || event.type === "another-copy" || event.type === "refused";
+  const same = next.step.id === state.step.id || keeps;
   return same || next.queued === null ? next : { ...next, queued: null };
 }
 
@@ -496,6 +516,10 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "save-failed":
       if (!saving || (step.kind !== "found" && step.kind !== "form" && step.kind !== "wishlisted")) return state;
       return { ...state, step: { ...step, save: { saving: false, failure: event.failure } } };
+
+    case "refused":
+      if (!saving) return state;
+      return go(answered(event.lookup, id));
 
     case "cover-failed":
       return {

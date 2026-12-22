@@ -463,11 +463,11 @@ describe("a save is stored and its answer is lost", () => {
     copies = (await server.books()).length;
   });
 
-  it.fails("the library has one copy", () => {
+  it("the library has one copy", () => {
     expect(copies).toBe(1);
   });
 
-  it.fails("the page doesn't say that a stored book is not saved", () => {
+  it("the page doesn't say that a stored book is not saved", () => {
     expect(said).not.toMatch(/^Not saved/);
   });
 });
@@ -492,7 +492,7 @@ describe("two tabs have the same waiting scan", () => {
     copies = (await server.books()).length;
   });
 
-  it.fails("the library has one copy", () => {
+  it("the library has one copy", () => {
     expect(copies).toBe(1);
   });
 
@@ -517,7 +517,7 @@ describe("a book that waits is scanned again with a network", () => {
     copies = (await server.books()).length;
   });
 
-  it.fails("the library has one copy", () => {
+  it("the library has one copy", () => {
     expect(copies).toBe(1);
   });
 });
@@ -543,7 +543,7 @@ describe("the page is left while it saves", () => {
     copies = (await server.books()).length;
   });
 
-  it.fails("the library has one copy", () => {
+  it("the library has one copy", () => {
     expect(copies).toBe(1);
   });
 });
@@ -565,7 +565,7 @@ describe("the lookup of a book the library has is refused", () => {
     copies = (await server.books()).length;
   });
 
-  it.fails("the library has one copy", () => {
+  it("the library has one copy", () => {
     expect(copies).toBe(1);
   });
 });

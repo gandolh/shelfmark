@@ -1,6 +1,6 @@
 # Task 44: "Look up again" ends the scan it came from
 
-**Depends on:** none. [Task 43](43-a-second-copy-is-saved-only-when-you-ask-for-one.md) goes first: until then this
+**Depends on:** none. [Task 43](../done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) goes first: until then this
 fault also ends in a second copy.
 
 **Builder:** Sonnet: a few lines in one reducer and one handler.

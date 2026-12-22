@@ -154,6 +154,9 @@ const bookFields = {
 export const bookCreateSchema = z.strictObject({ title: titleSchema, ...bookFields });
 export type BookCreate = z.infer<typeof bookCreateSchema>;
 
+export const bookSaveSchema = bookCreateSchema.extend({ knownCopies: z.number().int().min(0).optional() });
+export type BookSave = z.infer<typeof bookSaveSchema>;
+
 export const bookPatchSchema = z.strictObject({ title: titleSchema.optional(), ...bookFields });
 export type BookPatch = z.infer<typeof bookPatchSchema>;
 

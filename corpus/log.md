@@ -1089,7 +1089,7 @@ From a dependency audit. `semver` 6.3.1 to 6.3.2 and 7.8.5 to 7.8.6 (GHSA-rfgr-c
 
 In the order to build them. Each fix passed the model alone and with the others.
 
-- [Task 43](briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md), A second copy is saved only when you
+- [Task 43](briefs/done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md), A second copy is saved only when you
   ask for one: a lost answer, a second tab, a book scanned again, a page left while it saves or a refused lookup could
   put one book in the library twice.
 - [Task 44](briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md), "Look up again" ends the scan it came from: the
@@ -1128,3 +1128,9 @@ brief. Nothing was built.
   arrows, Page Down, Home and End work in the library table.
 - [Task 54](briefs/todo/54-only-your-own-books-hide-a-recommendation.md), Only your own books hide a recommendation:
   looking a book up without saving it no longer hides it from the recommendations.
+
+## [2026-12-22] done | Task 43: a second copy is saved only when you ask for one
+
+The page sends with each book how many copies of it you were shown, and the server refuses a book it has more of. The
+five paths to a second copy are closed, and a save that gets no answer says that the book may be saved. Deploy `all`,
+not done. See [the brief](briefs/done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md).

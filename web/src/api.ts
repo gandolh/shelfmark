@@ -5,8 +5,8 @@ import {
   type Book,
   type BookBulk,
   type BookBulkResult,
-  type BookCreate,
   type BookPatch,
+  type BookSave,
   type ImportJob,
   type Recommendation,
   type RecommendationImport,
@@ -151,7 +151,7 @@ export const booksApi = {
   get: (id: number, options?: CallOptions): Promise<Book> =>
     apiRequest(`/api/books/${id}`, { ...options, schema: bookSchema }),
 
-  create: (body: BookCreate, options?: CallOptions): Promise<Book> =>
+  create: (body: BookSave, options?: CallOptions): Promise<Book> =>
     apiRequest("/api/books", { ...options, method: "POST", body, schema: bookSchema }),
 
   patch: (id: number, patch: BookPatch, options?: CallOptions): Promise<Book> =>

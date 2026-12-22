@@ -24,13 +24,13 @@ CONSTANTS
               \*   "closed"         a page is closed while something of it is under way
               \*   "opened again"   a page is closed with nothing under way, or the phone starts again
   Copies,     \* what POST /api/books does when the book is there already:
-              \*   "adds another"      always a new book (the code today)
+              \*   "adds another"      always a new book
               \*   "knows a repeat"    each save has a name, and a repeat gets the book it made
               \*   "asks for a word"   it refuses, unless the person pressed "Add another copy"
-              \*   "compares"          the page sends how many copies it showed, and more than that is refused
+              \*   "compares"          the page sends how many copies it showed, and more than that is refused (the code today)
   NoAnswer,   \* what the page says when a save gets no answer:
-              \*   "not saved"      (the code today)
-              \*   "not sure"
+              \*   "not saved"
+              \*   "not sure"       (the code today)
   Checks,     \* how queueScan knows that the book is waiting already:
               \*   "its list"       it looks in the tab's memory, then stores the scan (the code today)
               \*   "the store"      it looks and stores in one transaction
@@ -324,7 +324,7 @@ Saved(i) ==
   /\ sheet' = [sheet EXCEPT ![t] = IF Shows(t, i) THEN NoSheet ELSE @]
   /\ UNCHANGED <<store, kept, books, open, adding, trouble, wanted, settled, offered>>
 
-(* Not in the code today: the server refused, and the sheet says "Already in your library". *)
+(* AddBookPage.tsx, save's catch on "conflict": a fresh book list makes the sheet "Already in your library". *)
 AlreadyThere(i) ==
   LET t == save[i].tab IN
   /\ save[i].stage = "refused"
@@ -336,7 +336,7 @@ AlreadyThere(i) ==
   /\ UNCHANGED <<store, kept, books, open, list, answer, adding, removing, trouble, wanted, settled, done,
                  offered>>
 
-(* AddBookPage.tsx, save's catch, with a network error: the server may have the book, or get it later. *)
+(* AddBookPage.tsx, save's catch with no answer: the server may have the book, or get it later. *)
 SaveFailed(i) ==
   LET t == save[i].tab IN
   /\ "no answer" \in Happens

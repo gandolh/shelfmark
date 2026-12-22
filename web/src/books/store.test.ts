@@ -152,6 +152,19 @@ describe("loading", () => {
     expect(titles(store.getState().books)).toEqual(["Solenoid", "Orbitor"]);
   });
 
+  it("reloads with a list asked for after the call, not one already on its way", async () => {
+    const server = fakeSource([makeBook(1, "Solenoid")]);
+    const store = createBooksStore(server.source);
+    store.ensureLoaded();
+
+    const reloaded = store.reload();
+    await server.answerList([makeBook(1, "Solenoid")]);
+    await flush();
+    await server.answerList([makeBook(1, "Solenoid"), makeBook(2, "Orbitor")]);
+
+    expect(titles(await reloaded)).toEqual(["Solenoid", "Orbitor"]);
+  });
+
   it("reports a failed first load, and a retry recovers", async () => {
     const server = fakeSource([makeBook(1, "Solenoid")]);
     const store = createBooksStore(server.source);

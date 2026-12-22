@@ -21,14 +21,18 @@ in every order the steps can happen, and a test replays each broken path on the 
 **`NoScanIsLost` holds** in the code of 2026-12-22 (`Queue.today-waits.cfg`): closed pages, lost answers and failed
 removals included. It would break if the scan left before its book is saved (`Queue.take-first.cfg`).
 
-The other four break. Each path was replayed on the real code and has a brief.
+Two broke and are fixed:
 
-- **`NoCopyNobodyAskedFor` and `WhatThePageSaysIsTrue`.** The server never compares, and the page saves on the word of a
-  lookup that can be old. Five ways lead there: a lost answer, two tabs, a waiting book that is scanned again, a page
-  that is left while it saves, a refused lookup. [Task
-  43](../../../corpus/briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md). Knowing a repeated save by
+- **`NoCopyNobodyAskedFor` and `WhatThePageSaysIsTrue`.** The server never compared, and the page saved on the word of a
+  lookup that could be old. Five ways led there: a lost answer, two tabs, a waiting book that was scanned again, a page
+  that was left while it saved, a refused lookup. Now the page sends how many copies it showed, and the server refuses a
+  book it has more of ([task
+  43](../../../corpus/briefs/done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md)). Knowing a repeated save by
   its name leaves the book that is scanned again and the refused lookup open (`Queue.knows-a-repeat.cfg`). Refusing
   until "Add another copy" is pressed stores that copy twice when its answer is lost (`Queue.asks-for-a-word.cfg`).
+
+The other two break. Each path was replayed on the real code and has a brief.
+
 - **`ADoneScanStaysDone`, one tab, nothing goes wrong.** "Look up again" finds the book of a waiting scan, and the scan
   stays after the save. [Task 44](../../../corpus/briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md). Keeping
   the scan through every step loses it on the offline answer (`Queue.keeps-it-all-the-way.cfg`).
@@ -37,7 +41,7 @@ The other four break. Each path was replayed on the real code and has a brief.
 - **`ADoneScanStaysDone`, the rest.** The browser refuses to delete the scan, the page is closed before it is deleted,
   or another tab still lists it. [Task 46](../../../corpus/briefs/todo/46-a-scan-that-is-done-stays-done.md).
 
-The three `Queue.fixed-*.cfg` hold with all four fixes. Each fix was also checked alone, in the model and on a copy of
+The three `Queue.fixed-*.cfg` hold with all the fixes. Each fix was also checked alone, in the model and on a copy of
 the code.
 
 ## Run it
@@ -80,7 +84,7 @@ Google Books.
   runs were tried once and changed nothing: two tabs with two scans and two saves, one tab with two scans.
 - A save that gets no answer has reached the server, reaches it later, or never does.
 - **"I bought it" is not in the model.** `buy` changes one book by its id, so pressing it twice gives the same book. It
-  says "Not saved" after a lost answer as `save` does, and task 43's sentence covers both.
+  answers a lost answer with the same sentence as `save`.
 - **Left out:** the sentences in `words.ts` and the buttons in `ResultSheet.tsx` (a change there doesn't ask for another
   look), signing out, a book without an ISBN, the lookups remembered by a tab, CSV import, the cover that is attached
   after a save, and a browser that clears its storage by itself.

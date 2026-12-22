@@ -21,7 +21,7 @@ after that, and nobody looks at how it went. Three paths bring the scan back:
 3. Another tab read the list before. It still offers the scan, with the answer from before the book was saved.
 
 **What it costs you:** a scan you removed or saved asks for you again. Until [task
-43](43-a-second-copy-is-saved-only-when-you-ask-for-one.md) is in, path 3 also ends in a second copy.
+43](../done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) is in, path 3 also ends in a second copy.
 
 The model is `Takes` and `Opens` in the [verify-scan-queue skill](../../../.claude/skills/verify-scan-queue/SKILL.md).
 It needs both: reading the store first (`Opens`) doesn't help while a scan leaves the list before it leaves the store.

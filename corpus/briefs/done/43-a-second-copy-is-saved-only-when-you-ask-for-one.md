@@ -79,3 +79,17 @@ All settled. None is open.
 - A route test: the same body twice with `knownCopies: 0` answers 201, then 409, and the library has one book. With
   `knownCopies: 1` the second one is 201. Without the field both are.
 - `npm run check` exits 0. Deploy step: `all`, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 43)".
+
+- The six replays lost their `.fails` and pass. The route test is `server/src/features/books/routes.test.ts`.
+- `saveFailure` takes the book being added as a second argument. The new sentences are for the add page's save and
+  "I bought it" only: deleting, a cover or an edit keep their "Not saved" and the callers that rewrite it. So the old
+  assertion in `words.test.ts` stays, and a new test covers the new sentences.
+- After a refusal the page asks for a book list made after the refusal (`reloadBooks`). If that list fails and shows
+  no copy, the sheet says "Not saved: This book is already in your library."
+- The model has two new configs that keep the old values: `Queue.adds-another.cfg` and `Queue.says-not-saved.cfg`.
+  All 22 give their recorded result.
+- `docs/user-flows.md`, the scan chart, now shows the refusal.

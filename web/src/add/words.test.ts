@@ -156,6 +156,22 @@ describe("failures", () => {
     });
   });
 
+  it("doesn't say a book is not saved when the save of it got no answer", () => {
+    const offline = new ApiError(0, "network", "Shelfmark can't be reached. Check your connection.");
+    const garbled = new ApiError(502, "bad_response", "Shelfmark isn't answering right now.");
+    expect(saveFailure(offline, { isbn13: ISIDOR })).toEqual({
+      message:
+        "Shelfmark didn't answer, so the book may be saved already. Save it again when you're online. " +
+        "A book that is there isn't added twice.",
+      network: true,
+    });
+    expect(saveFailure(garbled, { isbn13: null })).toEqual({
+      message:
+        "Shelfmark didn't answer, so the book may be saved already. Look in your library before you save it again.",
+      network: false,
+    });
+  });
+
   it("passes the server's own message through", () => {
     const invalid = new ApiError(400, "validation", "isbn13: must be 13 digits starting with 978 or 979");
     expect(saveFailure(invalid)).toEqual({

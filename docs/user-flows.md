@@ -18,9 +18,8 @@ stateDiagram-v2
   s4: The book, and a shelf to pick
   s5: Already in your library
   s6: Saving…
-  s7: Not saved
+  s7: Shelfmark didn't answer
   s8: Saved, ready for the next one
-  s9: Saved, and twice in your library
   [*] --> s0
   s0 --> s1: you tap Scan the barcode, and it reads an ISBN
   s1 --> s2: the server refuses the lookup
@@ -40,20 +39,18 @@ stateDiagram-v2
   s6 --> s7: no answer comes
   s6 --> s8: the server has it
   s7 --> s6: you save again
-  s6 --> s9: the server has it [and had it before]
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s9 breaks
+  s6 --> s5: the server has it already
 ```
 
-"Not saved" means that no answer came. The server can have the book all the same, and then the second save adds it
-again: [task 43](../corpus/briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md). A lookup that is
-refused says nothing about the books you have, so "Add by hand" can also add one twice.
+"Shelfmark didn't answer" means just that: the server can have the book all the same. The page sends with each book
+how many copies of it you were shown, and the server refuses a book it has more of, so a second save doesn't add it
+again. The same holds after "Add by hand" on a lookup that was refused.
 
 Left out: typing the ISBN or adding a book by hand from the start, a barcode that isn't an ISBN, "Add to wishlist",
 "Cancel" during the lookup, a save the server refuses (the sheet says why, and you change what is wrong), and the
 cover, which is fetched after the save and can fail by itself.
 
-Read from `e7a35e7` (2026-12-22).
+Read from `e7a35e7`, and changed with the refusal of a second copy (2026-12-22).
 
 ## Scan in a shop without a network, look up later
 
@@ -113,17 +110,16 @@ stateDiagram-v2
   s2: The offline answer says On your wishlist
   s3: The book's page
   s4: The scan says On your wishlist
-  s5: On your shelf, and still on your wishlist
   s6: Where does it go?
   s7: Saving…
-  s8: Not saved, still on your wishlist or moved already
+  s8: Shelfmark didn't answer, still on your wishlist or moved already
   s9: On the shelf you picked, off the wishlist
   [*] --> s0
   s0 --> s1: you scan it, the lookup is refused, and you press Add by hand
   s0 --> s2: you scan it without a network
   s0 --> s3: you open it on the Wishlist page
   s0 --> s4: you scan it
-  s1 --> s5: you save it as a new book
+  s1 --> s4: you press Save, and the server has the wish already
   s2 --> s0: you press Scan the next one
   s2 --> s4: you press Try again online, and there is a network
   s3 --> s6: you press I bought it
@@ -134,13 +130,10 @@ stateDiagram-v2
   s7 --> s8: no answer comes
   s7 --> s9: the server has moved it
   s8 --> s7: you press I bought it again, which is safe
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s5 breaks
 ```
 
 "I bought it" moves the wish: it is the same book, now on a shelf and with today as the day you got it. When the
-server can't look the book up and you add it by hand, you get a new book and the wish stays. After [task
-43](../corpus/briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) the page finds the wish and offers
+server can't look the book up and you add it by hand, the save is refused, and the page finds the wish and offers
 "I bought it" instead.
 
 Left out: adding a wish, "Open the book" on the scan's sheet, and a wish that was deleted in another tab, which

@@ -19,7 +19,7 @@ book in the list this tab has in memory, and stores the scan after that. Two pat
 2. Two tabs, or the installed app and a tab, each keep the book. Neither knows the other's list.
 
 **What it costs you:** the same ISBN twice under "Waiting to look up". Until [task
-43](43-a-second-copy-is-saved-only-when-you-ask-for-one.md) is in, saving both makes two copies. After it, the second
+43](../done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) is in, saving both makes two copies. After it, the second
 one says "Already in your library".
 
 The model is `Checks` in the [verify-scan-queue skill](../../../.claude/skills/verify-scan-queue/SKILL.md).

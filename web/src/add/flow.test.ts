@@ -7,6 +7,7 @@ import {
   currentIsbn,
   flowReducer,
   initialFlow,
+  lookupFromLibrary,
   newestCopy,
   proposalFromBook,
   proposalFromDraft,
@@ -259,6 +260,29 @@ describe("the scan flow", () => {
     const form = expectStep(state, "form");
     expect(form.reason).toBe("copy");
     expect(form.initial.isbn).toBe(HOBBIT);
+  });
+
+  it("a refused save of a scan that waited becomes the sheet of a book you have, and still ends that scan", () => {
+    const state = run(
+      "scan",
+      { type: "open-queued", id: 4, isbn13: HOBBIT, lookup: lookup(), shelf: null },
+      { type: "save" },
+      { type: "refused", lookup: OWNED },
+    );
+    expect(expectStep(state, "owned").lookup.owned).toHaveLength(1);
+    expect(state.queued).toBe(4);
+    expect(state.added).toBe(0);
+  });
+
+  it("lists the copies of one ISBN, the wishes apart", () => {
+    const books = [book(), book({ id: 8, collection: "wishlist" }), book({ id: 9, isbn13: ISIDOR })];
+    expect(lookupFromLibrary(HOBBIT, books, null)).toEqual({
+      isbn13: HOBBIT,
+      draft: null,
+      tried: [],
+      owned: [{ id: 7, shelf: "Living room · A3", createdAt: "2026-03-03T10:00:00.000Z" }],
+      wishlisted: [{ id: 8 }],
+    });
   });
 
   it("“Scan the next one” after already owned goes back to scanning", () => {

@@ -1,9 +1,9 @@
 import {
   bookBulkResultSchema,
   bookBulkSchema,
-  bookCreateSchema,
   bookListSchema,
   bookPatchSchema,
+  bookSaveSchema,
   bookSchema,
 } from "@shelfmark/shared";
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
@@ -47,9 +47,14 @@ export const bookRoutes: FastifyPluginAsyncZod<BookRoutesOptions> = async (app, 
     return book;
   });
 
-  app.post("/api/books", { schema: { body: bookCreateSchema, response: { 201: bookSchema } } }, (request, reply) => {
+  app.post("/api/books", { schema: { body: bookSaveSchema, response: { 201: bookSchema } } }, (request, reply) => {
+    const { knownCopies, ...book } = request.body;
+    // No await between the count and the insert, so two saves can't both pass.
+    if (knownCopies !== undefined && book.isbn13 && books.findByIsbn(book.isbn13).length > knownCopies) {
+      throw new ApiError("conflict", "This book is already in your library.");
+    }
     reply.code(201);
-    return books.create(request.body, readerOf(request));
+    return books.create(book, readerOf(request));
   });
 
   app.post(

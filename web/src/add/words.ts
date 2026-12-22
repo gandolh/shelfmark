@@ -232,7 +232,17 @@ export function offlineNote(answer: OfflineAnswer): string {
   return `This is the offline answer. Shelfmark can't be reached, so it comes from the copy of your library on this device, as of ${asOf(answer.savedAt)}.`;
 }
 
-export function saveFailure(error: unknown): Failure {
+/** `adding` is the book the add page is saving: without an answer, it may be in the library already. */
+export function saveFailure(error: unknown, adding?: { isbn13?: string | null }): Failure {
+  if (adding && (isApiError(error, "network") || isApiError(error, "bad_response"))) {
+    const next = adding.isbn13
+      ? "Save it again when you're online. A book that is there isn't added twice."
+      : "Look in your library before you save it again.";
+    return {
+      message: `Shelfmark didn't answer, so the book may be saved already. ${next}`,
+      network: isApiError(error, "network"),
+    };
+  }
   if (isApiError(error, "network")) {
     return {
       message:

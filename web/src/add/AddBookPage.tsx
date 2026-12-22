@@ -1,7 +1,7 @@
 import { cn } from "../lib/cn";
 import type { Book, BookCreate, Collection } from "@shelfmark/shared";
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { createBook, patchBook, useBooks } from "../books/store";
+import { createBook, patchBook, reloadBooks, useBooks } from "../books/store";
 import { isApiError } from "../api";
 import { answerFor, loadLibraryCopy } from "../offline/library";
 import { queueScan, startScanQueue, takeScan, useScanQueue } from "../offline/queueStore";
@@ -24,9 +24,11 @@ import {
   bodyFromForm,
   bodyFromProposal,
   copyProposal,
+  currentIsbn,
   flowReducer,
   initialFlow,
   isSaving,
+  lookupFromLibrary,
   scannerPaused,
   todayIso,
   type CoverPlan,
@@ -173,11 +175,22 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     saving.current = true;
     const scan = fromQueue;
     dispatch({ type: "save" });
+    const shown = "lookup" in step ? step.lookup : null;
+    const knownCopies =
+      shown?.isbn13 === body.isbn13 ? (shown?.owned.length ?? 0) + (shown?.wishlisted.length ?? 0) : 0;
     let book: Book;
     try {
-      book = await createBook(body);
+      book = await createBook({ ...body, knownCopies });
     } catch (error) {
-      dispatch({ type: "save-failed", failure: saveFailure(error) });
+      if (isApiError(error, "conflict") && body.isbn13) {
+        memo.forget(body.isbn13);
+        const lookup = lookupFromLibrary(body.isbn13, await reloadBooks(), shown);
+        if (lookup.owned.length > 0 || lookup.wishlisted.length > 0) {
+          dispatch({ type: "refused", lookup });
+          return;
+        }
+      }
+      dispatch({ type: "save-failed", failure: saveFailure(error, body) });
       return;
     } finally {
       saving.current = false;
@@ -205,7 +218,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     try {
       book = await patchBook(bookId, { collection: "owned", shelf, acquiredOn: todayIso() });
     } catch (error) {
-      dispatch({ type: "save-failed", failure: saveFailure(error) });
+      dispatch({ type: "save-failed", failure: saveFailure(error, { isbn13: currentIsbn(step) }) });
       return;
     } finally {
       saving.current = false;

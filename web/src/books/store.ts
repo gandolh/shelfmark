@@ -1,4 +1,4 @@
-import type { Book, BookBulk, BookBulkResult, BookCreate, BookPatch } from "@shelfmark/shared";
+import type { Book, BookBulk, BookBulkResult, BookPatch, BookSave } from "@shelfmark/shared";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { ApiError, booksApi, isApiError } from "../api";
 import { authClient } from "../auth/session";
@@ -14,7 +14,7 @@ export interface BooksState {
 
 export interface BooksSource {
   list(): Promise<Book[]>;
-  create(body: BookCreate): Promise<Book>;
+  create(body: BookSave): Promise<Book>;
   patch(id: number, patch: BookPatch): Promise<Book>;
   remove(id: number): Promise<void>;
   bulk(body: BookBulk): Promise<BookBulkResult>;
@@ -93,7 +93,14 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
 
     refresh: load,
 
-    async create(body: BookCreate): Promise<Book> {
+    async reload(): Promise<readonly Book[]> {
+      // A list asked for before this call can be from before the change the caller knows about.
+      await inFlight;
+      await load();
+      return state.books;
+    },
+
+    async create(body: BookSave): Promise<Book> {
       const book = await source.create(body);
       apply((books) => (books.some((b) => b.id === book.id) ? replace(books, book) : [...books, book]));
       return book;
@@ -197,7 +204,7 @@ export function useBook(id: number): { book: Book | undefined; status: BooksStat
   return { book, status, error };
 }
 
-export function createBook(body: BookCreate): Promise<Book> {
+export function createBook(body: BookSave): Promise<Book> {
   return store.create(body);
 }
 
@@ -215,6 +222,10 @@ export function bulkChangeBooks(body: BookBulk): Promise<BookBulkResult> {
 
 export function refreshBooks(): Promise<void> {
   return store.refresh();
+}
+
+export function reloadBooks(): Promise<readonly Book[]> {
+  return store.reload();
 }
 
 export function coverChanged(id: number, cover: { updatedAt: string } | null): void {
