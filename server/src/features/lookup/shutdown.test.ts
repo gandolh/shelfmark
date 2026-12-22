@@ -22,7 +22,9 @@ afterEach(async () => {
 
 async function listening(
   options: { openLibrary?: "hang" | "down" } = {},
-): Promise<{ app: FastifyInstance; url: string }> {
+): Promise<{ app: FastifyInstance; url: string; held: Promise<void> }> {
+  let reachedASource = (): void => undefined;
+  const held = new Promise<void>((resolve) => (reachedASource = resolve));
   const app = Fastify();
   open.push(app);
   const db = openDb(":memory:");
@@ -41,23 +43,30 @@ async function listening(
     config: { googleBooksApiKey: undefined },
     db,
     books: createBookStore(db),
-    fetch: fakeFetch((_url, init) => (options.openLibrary === "down" ? undefined : hang(init))),
-    connect: never,
+    fetch: fakeFetch((_url, init) => {
+      if (options.openLibrary === "down") return undefined;
+      reachedASource();
+      return hang(init);
+    }),
+    connect: (host, port) => {
+      reachedASource();
+      return never(host, port);
+    },
     cip,
   });
   const url = await app.listen({ host: "127.0.0.1", port: 0 });
-  return { app, url };
+  return { app, url, held };
 }
 
 describe("a stop with a lookup in flight", () => {
   it("answers it 503 and closes at once, though every source hangs", async () => {
-    const { app, url } = await listening();
+    const { app, url, held } = await listening();
     const answered = fetch(`${url}/api/lookup`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ isbn: PIRAMIDA }),
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await held;
 
     const started = performance.now();
     await app.close();
@@ -69,13 +78,13 @@ describe("a stop with a lookup in flight", () => {
   });
 
   it("closes at once while the lookup is held by a library catalog that never answers", async () => {
-    const { app, url } = await listening({ openLibrary: "down" });
+    const { app, url, held } = await listening({ openLibrary: "down" });
     const answered = fetch(`${url}/api/lookup`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ isbn: PIRAMIDA }),
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await held;
     const started = performance.now();
     await app.close();
     expect((await answered).status).toBe(503);
