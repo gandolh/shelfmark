@@ -17,7 +17,7 @@ import { CoversGrid } from "./CoversGrid";
 import { FilterChips } from "./FilterChips";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilters } from "./filters";
-import { LibraryMessage, LibrarySkeleton } from "./LibraryStates";
+import { BooksLoadError, LibraryMessage, LibrarySkeleton } from "./LibraryStates";
 import { Pager } from "./Pager";
 import { shelfMove } from "./shelfMove";
 import { messageOf } from "./ViewDialog";
@@ -254,16 +254,7 @@ export function LibraryPage() {
       {status === "loading" ? (
         <LibrarySkeleton mode={mode} />
       ) : status === "error" ? (
-        <LibraryMessage
-          title="Your books didn’t load"
-          action={
-            <Button size={desktop ? "regular" : "large"} pill onClick={() => void refresh()}>
-              Try again
-            </Button>
-          }
-        >
-          {error?.message ?? "Something went wrong on the way."}
-        </LibraryMessage>
+        <BooksLoadError message={error?.message} onRetry={() => void refresh()} />
       ) : view.total === 0 ? (
         <LibraryMessage
           title="No books yet"

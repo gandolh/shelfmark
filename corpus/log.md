@@ -1076,7 +1076,7 @@ before it became a brief. Nothing was built.
   Open Library is down: an outage emptied the Similar list and called it "nothing new".
 - [Task 40](briefs/done/40-a-pick-nobody-could-check-is-not-called-missing.md), A pick nobody could check is not
   called missing: an outage made real books read as invented.
-- [Task 41](briefs/todo/41-an-unreachable-server-is-not-an-empty-wishlist.md), An unreachable server is not an empty
+- [Task 41](briefs/done/41-an-unreachable-server-is-not-an-empty-wishlist.md), An unreachable server is not an empty
   wishlist: the wishlist and the stats say when the books couldn't be loaded.
 - [Task 42](briefs/todo/42-the-add-flow-has-no-import-cycles.md), The add flow has no import cycles: two cycles go,
   and the checks become errors again.
@@ -1164,3 +1164,8 @@ A pick whose lookup failed is listed as not checked, and no longer as not found.
 
 A book looked up and not saved no longer hides its recommendation. Deploy server, not done. See
 [the brief](briefs/done/54-only-your-own-books-hide-a-recommendation.md).
+
+## [2026-12-22] done | Task 41: An unreachable server is not an empty wishlist
+
+The wishlist and the stats say when your books didn't load and offer to try again. Deploy web, not done. See
+[the brief](briefs/done/41-an-unreachable-server-is-not-an-empty-wishlist.md).

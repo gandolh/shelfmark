@@ -3,7 +3,7 @@ import { useBooks } from "../books/store";
 import { ButtonLink } from "../components/Button";
 import { Page } from "../layout/Page";
 import { useIsDesktop } from "../layout/viewport";
-import { LibraryMessage } from "../library/LibraryStates";
+import { BooksLoadError, LibraryMessage } from "../library/LibraryStates";
 import { CoversGrid } from "../library/CoversGrid";
 import { NO_SELECTION } from "../library/selection";
 import { ADD_TO_WISHLIST } from "../router";
@@ -14,7 +14,7 @@ const noop = () => undefined;
 
 export function WishlistPage() {
   const desktop = useIsDesktop();
-  const { books, status } = useBooks();
+  const { books, status, error, refresh } = useBooks();
   const wished = useMemo(() => books.filter((book) => book.collection === "wishlist"), [books]);
   const recs = useRecommendations();
 
@@ -34,7 +34,9 @@ export function WishlistPage() {
           <h2 id="wished-heading" className="mb-3 font-book text-heading leading-heading font-semibold">
             Wished for
           </h2>
-          {status === "loading" ? null : wished.length === 0 ? (
+          {status === "loading" ? null : status === "error" ? (
+            <BooksLoadError message={error?.message} onRetry={() => void refresh()} />
+          ) : wished.length === 0 ? (
             <LibraryMessage
               title="Your wishlist is empty"
               action={

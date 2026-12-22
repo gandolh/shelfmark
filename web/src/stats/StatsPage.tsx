@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useBooks } from "../books/store";
 import { formatPrice, languageName } from "../library/columns";
 import { Page } from "../layout/Page";
+import { BooksLoadError } from "../library/LibraryStates";
 import { Link } from "../components/Link";
 import { LIBRARY, WISHLIST } from "../router";
 import { computeStats, top, UNKNOWN_YEAR, type Room, type Tally } from "./count";
@@ -30,7 +31,7 @@ const TABLE =
   "w-full border-collapse bg-surface rounded-container text-body [&_th]:py-2.5 [&_th]:px-4 [&_th]:border-b [&_th]:border-divider [&_th]:text-left [&_th]:font-regular [&_td]:py-2.5 [&_td]:px-4 [&_td]:border-b [&_td]:border-divider [&_td]:text-left [&_td]:font-regular last:[&_td]:text-right last:[&_td]:tabular-nums [&_tr:last-child>*]:border-b-0";
 
 export function StatsPage() {
-  const { books, status } = useBooks();
+  const { books, status, error, refresh } = useBooks();
   const stats = useMemo(() => computeStats(books), [books]);
 
   return (
@@ -38,6 +39,8 @@ export function StatsPage() {
       <div className="flex max-w-page flex-col gap-5">
         {status === "loading" && books.length === 0 ? (
           <p className="text-meta text-muted">Loading your books…</p>
+        ) : status === "error" ? (
+          <BooksLoadError message={error?.message} onRetry={() => void refresh()} />
         ) : stats.owned === 0 ? (
           <p className="text-meta text-muted">No owned books yet. Add one and its counts show here.</p>
         ) : (

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Button } from "../components/Button";
+import { useIsDesktop } from "../layout/viewport";
 import type { ViewMode } from "./prefs";
 
 export function LibrarySkeleton({ mode }: { mode: ViewMode }) {
@@ -56,5 +58,21 @@ export function LibraryMessage({
       {children && <p className="max-w-[46ch] text-body text-muted">{children}</p>}
       {action && <div className="mt-3.5">{action}</div>}
     </section>
+  );
+}
+
+export function BooksLoadError({ message, onRetry }: { message: string | undefined; onRetry: () => void }) {
+  const desktop = useIsDesktop();
+  return (
+    <LibraryMessage
+      title="Your books didn’t load"
+      action={
+        <Button size={desktop ? "regular" : "large"} pill onClick={onRetry}>
+          Try again
+        </Button>
+      }
+    >
+      {message ?? "Something went wrong on the way."}
+    </LibraryMessage>
   );
 }

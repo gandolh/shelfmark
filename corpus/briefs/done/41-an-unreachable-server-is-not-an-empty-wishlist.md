@@ -42,3 +42,14 @@ All settled. None is open.
 
 - Neither page shows its empty sentence after a failed load, and the button loads the books again.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 41)".
+
+- The library page's error state is now `BooksLoadError` in `web/src/library/LibraryStates.tsx`; the library page, the
+  wishlist and the stats use it.
+- One test per page renders it after a failed first load; both failed without the change.
+- In a browser, against a stand-in API whose first book list fails, the wishlist showed the message and "Try again"
+  loaded the books. The stats page was not walked.
+- Deploy: `node cli.ts shelfmark deploy`, not done.
