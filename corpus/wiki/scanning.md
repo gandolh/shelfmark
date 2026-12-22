@@ -1,6 +1,6 @@
 ---
-summary: How the app reads a book's barcode. Browser support for BarcodeDetector (Chrome only by default), the barcode-detector polyfill on ZXing-C++ WASM and why its .wasm is self-hosted, the HTTPS rule, the iOS standalone-PWA camera bug that forces a single-screen scanner, why the picture looks soft (the stream's size, iPhone's lens switching, what Chrome on Android lets a page set) and what we ask for since 2026-10-21 (1080p, continuous focus, a 1×/2× zoom chip, no lens picker), the `?camera` readout, scanning on a press (read until a code is read, *Stop reading*, a minute's limit, a sticker's 1 s wait, the button only while no result is open), ISBN-10/13 validation, non-ISBN barcodes, and USB keyboard-wedge scanners.
-updated: 2026-11-02
+summary: How the app reads a book's barcode. Browser support for BarcodeDetector (Chrome only by default), the barcode-detector polyfill on ZXing-C++ WASM and why its .wasm is self-hosted, the HTTPS rule, the iOS standalone-PWA camera bug that forces a single-screen scanner, why the picture looks soft (the stream's size, iPhone's lens switching, what Chrome on Android lets a page set) and what we ask for since 2026-10-21 (1080p, continuous focus, a 1×/2× zoom chip, no lens picker), the `?camera` readout, scanning on a press (read until a code is read, *Stop reading*, a minute's limit, a sticker's 1 s wait, the button only while no result is open), ISBN-10/13 validation, non-ISBN barcodes, USB keyboard-wedge scanners, and the offline scan queue with what its checked model found.
+updated: 2026-12-22
 ---
 
 # Scanning
@@ -175,6 +175,10 @@ the server refused, opens the by-hand form with the ISBN filled. Opening a scan 
 queued: it leaves the queue only when its book is saved or the owner discards it (the
 sheet's discard or "Remove" in the list), so abandoning the sheet any other way loses
 nothing. Sign out clears it.
+
+A checked model tries this in every order of its steps, with two tabs and lost answers
+([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is
+lost. A second copy, a book on the list twice and a finished scan that comes back can all happen: tasks 43 to 46.
 
 ## What a code means
 

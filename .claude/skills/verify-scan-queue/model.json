@@ -1,0 +1,47 @@
+{
+  "covers": [
+    "web/src/offline/queueStore.ts",
+    "web/src/offline/queue.ts",
+    "web/src/offline/db.ts",
+    "web/src/add/AddBookPage.tsx",
+    "web/src/add/flow.ts",
+    "server/src/features/books/routes.ts",
+    "server/src/features/books/store.ts",
+    "server/src/features/lookup/routes.ts"
+  ],
+  "runs": {
+    "Queue.today-lost-answer.cfg": "NoCopyNobodyAskedFor",
+    "Queue.today-tabs.cfg": "NoCopyNobodyAskedFor",
+    "Queue.today-direct.cfg": "NoCopyNobodyAskedFor",
+    "Queue.today-leave.cfg": "NoCopyNobodyAskedFor",
+    "Queue.today-refused.cfg": "NoCopyNobodyAskedFor",
+    "Queue.today-says.cfg": "WhatThePageSaysIsTrue",
+    "Queue.today-twice.cfg": "ABookWaitsOnce",
+    "Queue.today-two-lists.cfg": "ABookWaitsOnce",
+    "Queue.today-again.cfg": "ADoneScanStaysDone",
+    "Queue.today-removal.cfg": "ADoneScanStaysDone",
+    "Queue.today-closed.cfg": "ADoneScanStaysDone",
+    "Queue.today-other-tab.cfg": "ADoneScanStaysDone",
+    "Queue.today-waits.cfg": "holds",
+    "Queue.take-first.cfg": "NoScanIsLost",
+    "Queue.keeps-it-all-the-way.cfg": "NoScanIsLost",
+    "Queue.knows-a-repeat.cfg": "NoCopyNobodyAskedFor",
+    "Queue.asks-for-a-word.cfg": "NoCopyNobodyAskedFor",
+    "Queue.fixed-one-tab.cfg": "holds",
+    "Queue.fixed-two-tabs.cfg": "holds",
+    "Queue.fixed-two-scans.cfg": "holds"
+  },
+  "confirmed": {
+    "code": {
+      "web/src/offline/queueStore.ts": "7faf356a954e0227afcbcdd7be025e13f2cc3f38",
+      "web/src/offline/queue.ts": "e148a71265425500a1ec2f525858131e45d10c9a",
+      "web/src/offline/db.ts": "0677a5f56a290973a1cf33d55a021cd6b3d820a8",
+      "web/src/add/AddBookPage.tsx": "e338edaff47ab8a7b789cb1c75dd61a208e90ab6",
+      "web/src/add/flow.ts": "25d2247b61e1cc9d9fecc4086726ca172647dc32",
+      "server/src/features/books/routes.ts": "2a726c131465912f8583ca2f3ed6a6fb15fa9686",
+      "server/src/features/books/store.ts": "794a22c042aa2c040cd3f9311c86127ea0791c3c",
+      "server/src/features/lookup/routes.ts": "fa548c296951eb0c1f612f2ad266fa7fe92fe560"
+    },
+    "model": "c543e14ad06ef8cbb37fa896b42fe9c83c64c906818b93d03d61feb67931cedd"
+  }
+}

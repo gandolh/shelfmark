@@ -1065,7 +1065,7 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 
 ## [2026-12-22] todo | Task 38 filed: a checked model of the scan queue, and charts of the main flows
 
-My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the scan queue. The reading left four suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/38-a-checked-model-of-the-scan-queue.md).
+My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the scan queue. The reading left four suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/done/38-a-checked-model-of-the-scan-queue.md).
 
 ## [2026-12-22] todo | Tasks 39 to 42 filed: an improvements sweep
 
@@ -1084,3 +1084,24 @@ before it became a brief. Nothing was built.
 ## [2026-12-22] done | Dependencies: faulty packages moved
 
 From a dependency audit. `semver` 6.3.1 to 6.3.2 and 7.8.5 to 7.8.6 (GHSA-rfgr-cjwv-66j6), in the lockfile only. The 7.x copies reach the server under `fastify` and `sharp`, which compare plugin and library versions with them, not outside input, so it ships with the next deploy. `npm run check` passes (1019 tests) and the build.
+
+## [2026-12-22] todo | Tasks 43 to 46 filed: what the model of the scan queue found
+
+In the order to build them. Each fix passed the model alone and with the others.
+
+- [Task 43](briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md), A second copy is saved only when you
+  ask for one: a lost answer, a second tab, a book scanned again, a page left while it saves or a refused lookup could
+  put one book in the library twice.
+- [Task 44](briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md), "Look up again" ends the scan it came from: the
+  saved book stayed on the waiting list.
+- [Task 45](briefs/todo/45-a-book-waits-to-be-looked-up-once.md), A book waits to be looked up once: two presses or two
+  tabs put it on the list twice.
+- [Task 46](briefs/todo/46-a-scan-that-is-done-stays-done.md), A scan that is done stays done: a failed or late removal,
+  or another tab, brought it back.
+
+## [2026-12-22] done | Task 38: a checked model of the scan queue, and charts of the main flows
+
+`verify-scan-queue` is a TLA+ model with 20 configs, and `web/src/offline/queue.replay.test.ts` replays each broken path
+on the real page, queue and server. All four suspicions were true, and the model found four more paths. No waiting scan
+is lost. `docs/user-flows.md` has four charts. `check:conventions` now fails when a covered file changes and the model
+hasn't been looked at again. No product code changed. See [the brief](briefs/done/38-a-checked-model-of-the-scan-queue.md).

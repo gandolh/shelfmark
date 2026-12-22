@@ -1,0 +1,668 @@
+import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Book, LookupResponse } from "@shelfmark/shared";
+import type { ReactElement, ReactNode } from "react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildApp } from "../../../server/src/app";
+import { loadConfig } from "../../../server/src/config";
+import { databasePath, openDb } from "../../../server/src/db/open";
+import { openAccounts, seedOwner } from "../../../server/src/plugins/auth/accounts";
+import type { FormFields } from "../add/form";
+import type { SheetActions } from "../add/ResultSheet";
+import type { Step } from "../add/flow";
+import type { QueueItem } from "./queueStore";
+
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+vi.mock("../scanner/CameraScanner", () => ({ CameraScanner: "scanner", CameraReadout: "readout" }));
+vi.mock("../add/ResultSheet", () => ({ ResultSheet: "sheet" }));
+vi.mock("../layout/Page", () => ({ Page: "page" }));
+vi.mock("../add/IsbnField", () => ({ IsbnField: "isbn-field" }));
+
+const HOBBIT = "9780547928227";
+
+const nextTask = () => new Promise<void>((done) => setImmediate(done));
+const aMoment = async () => {
+  for (let i = 0; i < 20; i++) await nextTask();
+};
+const until = (seen: () => boolean) => vi.waitFor(() => expect(seen()).toBe(true), { timeout: 20_000, interval: 2 });
+
+function createPhone() {
+  const stores = new Map<string, Map<unknown, unknown>>();
+  let nextId = 1;
+  let turn = Promise.resolve();
+  const phone = {
+    refusesToDelete: false,
+    stopsWorking: false,
+    waiting: () => [...(stores.get("queue")?.keys() ?? [])],
+    indexedDB: { open },
+  };
+
+  function transaction(name: string) {
+    const rows = stores.get(name) ?? new Map<unknown, unknown>();
+    const requests: (() => void)[] = [];
+    const ask = (work: () => unknown) => {
+      const request = { result: undefined as unknown, onsuccess: null as (() => void) | null };
+      requests.push(() => {
+        request.result = work();
+        request.onsuccess?.();
+      });
+      return request;
+    };
+    const tx = {
+      error: null as unknown,
+      oncomplete: null as (() => void) | null,
+      onabort: null as (() => void) | null,
+      objectStore: () => ({
+        getAll: () => ask(() => [...rows.values()]),
+        get: (key: unknown) => ask(() => rows.get(key)),
+        put: (value: unknown, key: unknown) => ask(() => rows.set(key, value)),
+        clear: () => ask(() => rows.clear()),
+        add: (value: object) =>
+          ask(() => {
+            const id = nextId++;
+            rows.set(id, { ...value, id });
+            return id;
+          }),
+        delete: (key: unknown) =>
+          ask(() => {
+            if (phone.refusesToDelete) throw new DOMException("The disk is full.", "QuotaExceededError");
+            rows.delete(key);
+          }),
+      }),
+    };
+    turn = turn.then(async () => {
+      await nextTask();
+      if (phone.stopsWorking) return;
+      try {
+        for (let run = requests.shift(); run !== undefined; run = requests.shift()) run();
+      } catch (error) {
+        tx.error = error;
+        tx.onabort?.();
+        return;
+      }
+      tx.oncomplete?.();
+    });
+    return tx;
+  }
+
+  function open() {
+    const db = {
+      createObjectStore: (name: string) => stores.set(name, new Map()),
+      transaction,
+      close: () => undefined,
+    };
+    const request = {
+      result: db,
+      onupgradeneeded: null as ((event: { oldVersion: number }) => void) | null,
+      onsuccess: null as (() => void) | null,
+    };
+    void nextTask().then(() => {
+      if (stores.size === 0) request.onupgradeneeded?.({ oldVersion: 0 });
+      request.onsuccess?.();
+    });
+    return request;
+  }
+
+  return phone;
+}
+
+type Phone = ReturnType<typeof createPhone>;
+type LookupAnswer = "found" | "a source is down" | "is refused";
+
+async function createServer() {
+  const dataDir = await mkdtemp(join(tmpdir(), "shelfmark-replay-"));
+  const unreachable = () => {
+    throw new Error("A replay asks no catalog.");
+  };
+  const app = await buildApp(loadConfig({ DATA_DIR: dataDir }), { fetch: unreachable, connect: unreachable });
+  const account = { username: "owner", password: randomBytes(12).toString("base64url") };
+  const db = openDb(databasePath(dataDir));
+  await seedOwner(openAccounts(db), account);
+  db.close();
+  const login = await app.inject({ method: "POST", url: "/auth/login", payload: account });
+  const cookie = String(login.headers["set-cookie"]).split(";")[0] ?? "";
+
+  const server = {
+    network: true,
+    answerIsLost: false,
+    lookup: "found" as LookupAnswer,
+    saves: 0,
+    answered: 0,
+    slow: null as Promise<void> | null,
+    ask: async (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: string) => {
+      const headers = { cookie, ...(body === undefined ? {} : { "content-type": "application/json" }) };
+      const reply = await app.inject({ method, url, headers, ...(body === undefined ? {} : { payload: body }) });
+      const text = reply.statusCode === 204 ? null : reply.body;
+      return new Response(text, { status: reply.statusCode, headers: { "content-type": "application/json" } });
+    },
+    books: async () => ((await (await server.ask("GET", "/api/books")).json()) as { books: Book[] }).books,
+    empty: async () => {
+      for (const book of await server.books()) await server.ask("DELETE", `/api/books/${book.id}`);
+    },
+    close: async () => {
+      await app.close();
+      await rm(dataDir, { recursive: true, force: true });
+    },
+    fetch: async (input: string, init: RequestInit = {}) => {
+      if (!server.network) throw new TypeError("Failed to fetch");
+      const url = input.replace("/shelfmark-api", "");
+      if (url === "/api/lookup") return standInLookup();
+      const save = url === "/api/books" && init.method === "POST";
+      if (!save) return server.ask((init.method ?? "GET") as "GET", url, init.body as string | undefined);
+      server.saves += 1;
+      const lost = server.answerIsLost;
+      await server.slow;
+      const reply = await server.ask("POST", url, String(init.body));
+      server.answered += 1;
+      if (lost) throw new TypeError("Failed to fetch");
+      return reply;
+    },
+  };
+
+  async function standInLookup(): Promise<Response> {
+    if (server.lookup === "is refused")
+      return Response.json({ error: { code: "unavailable", message: "The server is stopping." } }, { status: 503 });
+    const copies = (await server.books()).filter((book) => book.isbn13 === HOBBIT);
+    const known = server.lookup === "found";
+    const answer: LookupResponse = {
+      isbn13: HOBBIT,
+      draft: known
+        ? {
+            isbn13: HOBBIT,
+            title: "The Hobbit",
+            subtitle: null,
+            authors: ["J. R. R. Tolkien"],
+            publisher: null,
+            publishedYear: null,
+            pages: null,
+            language: "en",
+            description: null,
+            subjects: [],
+            coverCandidates: [],
+            sources: ["openlibrary"],
+          }
+        : null,
+      tried: [{ source: "openlibrary", outcome: known ? "found" : "error" }],
+      owned: copies.map(({ id, shelf, createdAt }) => ({ id, shelf, createdAt })),
+      wishlisted: [],
+    };
+    return Response.json(answer);
+  }
+
+  return server;
+}
+
+type Server = Awaited<ReturnType<typeof createServer>>;
+
+function createHooks() {
+  type Cell = { value: unknown; deps?: readonly unknown[]; cleanup?: (() => void) | void };
+  let cells: Cell[] = [];
+  let at = 0;
+  let after: (() => void)[] = [];
+  let draw: () => void = () => undefined;
+
+  const cell = (first: () => unknown): Cell => (cells[at++] ??= { value: first() });
+  const changed = (deps: readonly unknown[] | undefined, next: readonly unknown[] | undefined) =>
+    deps === undefined || next === undefined || next.some((dep, i) => !Object.is(dep, deps[i]));
+
+  const reducer = (reduce: (s: unknown, e: unknown) => unknown, seed: unknown, first?: (s: unknown) => unknown) => {
+    const own = cell(() => (first ? first(seed) : seed));
+    const mounted = cells;
+    return [
+      own.value,
+      (event: unknown) => {
+        own.value = reduce(own.value, event);
+        if (mounted === cells) draw();
+      },
+    ];
+  };
+  const memo = (make: () => unknown, deps?: readonly unknown[]) => {
+    const own = cell(() => undefined);
+    if (changed(own.deps, deps)) Object.assign(own, { value: make(), deps });
+    return own.value;
+  };
+  const effect = (run: () => (() => void) | void, deps?: readonly unknown[]) => {
+    const own = cell(() => undefined);
+    if (!changed(own.deps, deps)) return;
+    own.deps = deps ?? [];
+    after.push(() => {
+      own.cleanup?.();
+      own.cleanup = run();
+    });
+  };
+
+  const unmount = () => {
+    for (const own of cells) own.cleanup?.();
+    cells = [];
+  };
+
+  return {
+    react: {
+      useReducer: reducer,
+      useMemo: memo,
+      useEffect: effect,
+      useCallback: (callback: unknown, deps?: readonly unknown[]) => memo(() => callback, deps),
+      useRef: (first: unknown) => cell(() => ({ current: first })).value,
+      useState: (first: unknown) =>
+        reducer(
+          (old, next) => (typeof next === "function" ? (next as (s: unknown) => unknown)(old) : next),
+          undefined,
+          () => (typeof first === "function" ? (first as () => unknown)() : first),
+        ),
+      useSyncExternalStore: (subscribe: (changed: () => void) => () => void, read: () => unknown) => {
+        effect(() => subscribe(() => draw()), [subscribe]);
+        return read();
+      },
+    },
+    unmount,
+    mount(component: () => ReactNode) {
+      unmount();
+      const mounted = cells;
+      const page = { tree: null as ReactNode };
+      draw = () => {
+        if (mounted !== cells) return;
+        at = 0;
+        after = [];
+        page.tree = component();
+        for (const run of after.splice(0)) run();
+      };
+      draw();
+      return page;
+    },
+  };
+}
+
+type Found = ReactElement<Record<string, unknown>>;
+
+function find(node: unknown, test: (element: Found) => boolean): Found | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = find(child, test);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof node !== "object" || node === null || !("props" in node)) return null;
+  const element = node as Found;
+  if (test(element)) return element;
+  return find(Object.values(element.props), test);
+}
+
+interface Sheet {
+  step: Step;
+  queue: readonly QueueItem[];
+  on: SheetActions;
+}
+
+const openTabs: { leaveThePage: () => void }[] = [];
+
+async function openTab() {
+  vi.resetModules();
+  const hooks = createHooks();
+  vi.doMock("react", async (original) => ({ ...(await original<object>()), ...hooks.react }));
+  const { AddBookPage } = await import("../add/AddBookPage");
+  let page = hooks.mount(() => AddBookPage());
+
+  const sheet = () => (find(page.tree, (el) => el.type === "sheet")?.props as Sheet | undefined) ?? null;
+  const step = () => sheet()?.step.kind ?? "ready";
+  const waitingLine = () => {
+    const button = find(page.tree, (el) => el.type === "button" && /\(\d+\)$/.test(String(el.props.children)));
+    return button === null ? null : { says: String(button.props.children), press: button.props.onClick as () => void };
+  };
+  const on = () => {
+    const shown = sheet();
+    if (shown === null) throw new Error("No sheet is open.");
+    return shown.on;
+  };
+  const save = () => {
+    const shown = sheet()?.step;
+    if (shown?.kind === "found") on().saveProposal(shown.proposal, null, "unread", null);
+    else if (shown?.kind === "form") on().saveForm({ ...FIELDS, isbn13: shown.initial.isbn || null }, shown.base, null);
+    else throw new Error(`Nothing to save on the sheet "${step()}".`);
+  };
+
+  const tab = {
+    sheet,
+    step,
+    on,
+    waits: () => waitingLine()?.says ?? null,
+    failure: () => {
+      const shown = sheet()?.step;
+      return shown && "save" in shown ? (shown.save.failure?.message ?? null) : null;
+    },
+    scan: async (then: Step["kind"]) => {
+      const field = find(page.tree, (el) => el.type === "isbn-field");
+      (field?.props.onSubmit as (isbn13: string) => void)(HOBBIT);
+      await until(() => step() === then);
+    },
+    keepForLater: async () => {
+      on().lookLater(HOBBIT, null);
+      await until(() => step() === "ready");
+    },
+    openList: async () => {
+      waitingLine()?.press();
+      await until(() => step() === "queue");
+    },
+    review: async () => {
+      await until(() => tab.waits()?.startsWith("Ready") === true);
+      await tab.openList();
+      on().openQueued(sheet()?.queue[0]?.id ?? 0);
+      await aMoment();
+    },
+    save,
+    saveAndWait: async () => {
+      const before = server.answered;
+      save();
+      await until(() => server.answered > before);
+      await until(() => tab.sheet() === null || !JSON.stringify(tab.sheet()?.step).includes('"saving":true'));
+      await aMoment();
+    },
+    leaveThePage: () => hooks.unmount(),
+    returnToThePage: () => {
+      page = hooks.mount(() => AddBookPage());
+    },
+  };
+  openTabs.push(tab);
+  await nextTask();
+  return tab;
+}
+
+const FIELDS: Omit<FormFields, "isbn13"> = {
+  title: "The Hobbit",
+  subtitle: null,
+  authors: [],
+  publisher: null,
+  publishedYear: null,
+  shelf: null,
+  status: "unread",
+};
+
+let server: Server;
+let phone: Phone;
+const browser = { onLine: true, userAgent: "", platform: "", maxTouchPoints: 0 };
+let page: EventTarget;
+
+function goOffline(): void {
+  server.network = false;
+  browser.onLine = false;
+}
+
+function goOnline(): void {
+  server.network = true;
+  browser.onLine = true;
+  page.dispatchEvent(new Event("online"));
+}
+
+async function keepOneScan() {
+  goOffline();
+  const tab = await openTab();
+  await tab.scan("failed");
+  await tab.keepForLater();
+  return tab;
+}
+
+beforeAll(async () => {
+  server = await createServer();
+});
+
+afterAll(() => server.close());
+
+beforeEach(async () => {
+  Object.assign(server, { network: true, answerIsLost: false, lookup: "found", saves: 0, answered: 0, slow: null });
+  await server.empty();
+  phone = createPhone();
+  browser.onLine = true;
+  page = new EventTarget();
+  const matchMedia = () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined });
+  vi.stubGlobal("window", Object.assign(page, { matchMedia, location: { search: "", pathname: "/shelfmark/add" } }));
+  vi.stubGlobal("navigator", browser);
+  vi.stubGlobal("document", { activeElement: null });
+  vi.stubGlobal("indexedDB", phone.indexedDB);
+  vi.stubGlobal("fetch", server.fetch);
+});
+
+afterEach(() => {
+  for (const tab of openTabs.splice(0)) tab.leaveThePage();
+  vi.doUnmock("react");
+  vi.unstubAllGlobals();
+});
+
+describe("a scan that waits", () => {
+  it("outlives a closed page, and a save that fails", async () => {
+    await keepOneScan();
+    const tab = await openTab();
+    await until(() => tab.waits() === "Waiting to look up (1)");
+    goOnline();
+    await tab.review();
+    goOffline();
+    tab.save();
+    await until(() => tab.failure() !== null);
+    expect(phone.waiting()).toHaveLength(1);
+    expect(await server.books()).toEqual([]);
+  });
+});
+
+describe("a save is stored and its answer is lost", () => {
+  let said = "";
+  let copies = 0;
+
+  it("the page says that it failed, and Save is pressed again", async () => {
+    const tab = await openTab();
+    await tab.scan("found");
+    server.answerIsLost = true;
+    await tab.saveAndWait();
+    expect(await server.books()).toHaveLength(1);
+    said = tab.failure() ?? "";
+    expect(said).not.toBe("");
+
+    server.answerIsLost = false;
+    await tab.saveAndWait();
+    expect(server.saves).toBe(2);
+    copies = (await server.books()).length;
+  });
+
+  it.fails("the library has one copy", () => {
+    expect(copies).toBe(1);
+  });
+
+  it.fails("the page doesn't say that a stored book is not saved", () => {
+    expect(said).not.toMatch(/^Not saved/);
+  });
+});
+
+describe("two tabs have the same waiting scan", () => {
+  let copies = 0;
+  let offeredAgain = "";
+
+  it("one tab saves it, and the other one reviews and saves it", async () => {
+    const one = await keepOneScan();
+    const other = await openTab();
+    goOnline();
+    await until(() => one.waits() === "Ready to confirm (1)" && other.waits() === "Ready to confirm (1)");
+    await one.review();
+    await one.saveAndWait();
+    expect(await server.books()).toHaveLength(1);
+    expect(phone.waiting()).toEqual([]);
+
+    await other.review();
+    offeredAgain = other.step();
+    if (offeredAgain === "found") await other.saveAndWait();
+    copies = (await server.books()).length;
+  });
+
+  it.fails("the library has one copy", () => {
+    expect(copies).toBe(1);
+  });
+
+  it.fails("a scan that one tab finished isn't offered as new in the other", () => {
+    expect(offeredAgain).not.toBe("found");
+  });
+});
+
+describe("a book that waits is scanned again with a network", () => {
+  let copies = 0;
+
+  it("one save is of the new scan, the next one is of the scan that waited", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await until(() => tab.waits() === "Ready to confirm (1)");
+    await tab.scan("found");
+    await tab.saveAndWait();
+    expect(await server.books()).toHaveLength(1);
+
+    await tab.review();
+    if (tab.step() === "found") await tab.saveAndWait();
+    copies = (await server.books()).length;
+  });
+
+  it.fails("the library has one copy", () => {
+    expect(copies).toBe(1);
+  });
+});
+
+describe("the page is left while it saves", () => {
+  let copies = 0;
+
+  it("the scan is reviewed and saved again before the first answer", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await tab.review();
+    let answer: () => void = () => undefined;
+    server.slow = new Promise((done) => (answer = done));
+    tab.save();
+    tab.leaveThePage();
+    tab.returnToThePage();
+    await tab.review();
+    tab.save();
+    expect(server.saves).toBe(2);
+
+    answer();
+    await until(() => server.answered === 2);
+    copies = (await server.books()).length;
+  });
+
+  it.fails("the library has one copy", () => {
+    expect(copies).toBe(1);
+  });
+});
+
+describe("the lookup of a book the library has is refused", () => {
+  let copies = 0;
+
+  it("the book is added by hand", async () => {
+    const tab = await openTab();
+    await tab.scan("found");
+    await tab.saveAndWait();
+    expect(await server.books()).toHaveLength(1);
+
+    server.lookup = "is refused";
+    await tab.scan("failed");
+    tab.on().byHand();
+    expect(tab.step()).toBe("form");
+    await tab.saveAndWait();
+    copies = (await server.books()).length;
+  });
+
+  it.fails("the library has one copy", () => {
+    expect(copies).toBe(1);
+  });
+});
+
+describe("one book is kept for later twice", () => {
+  let afterTwoPresses = 0;
+  let afterTwoTabs = 0;
+
+  it('"Look it up later" is pressed twice, before the scan is stored', async () => {
+    goOffline();
+    const tab = await openTab();
+    await tab.scan("failed");
+    tab.on().lookLater(HOBBIT, null);
+    tab.on().lookLater(HOBBIT, null);
+    await until(() => tab.step() === "ready");
+    await aMoment();
+    expect(phone.waiting()).not.toEqual([]);
+    afterTwoPresses = phone.waiting().length;
+  });
+
+  it("each of two tabs keeps it", async () => {
+    goOffline();
+    const one = await openTab();
+    const other = await openTab();
+    await one.scan("failed");
+    await one.keepForLater();
+    await other.scan("failed");
+    await other.keepForLater();
+    expect(phone.waiting()).not.toEqual([]);
+    afterTwoTabs = phone.waiting().length;
+  });
+
+  it.fails("two presses keep it once", () => {
+    expect(afterTwoPresses).toBe(1);
+  });
+
+  it.fails("two tabs keep it once", () => {
+    expect(afterTwoTabs).toBe(1);
+  });
+});
+
+describe('"Look up again" finds the book of a scan that waits', () => {
+  let stillWaits: string | null = null;
+
+  it("the book is saved", async () => {
+    const tab = await keepOneScan();
+    server.lookup = "a source is down";
+    goOnline();
+    await tab.review();
+    expect(tab.step()).toBe("form");
+    server.lookup = "found";
+    tab.on().retry();
+    await until(() => tab.step() === "found");
+    await tab.saveAndWait();
+    expect(await server.books()).toHaveLength(1);
+    expect(tab.step()).toBe("ready");
+    stillWaits = tab.waits();
+  });
+
+  it.fails("the scan doesn't wait any more", () => {
+    expect(stillWaits).toBeNull();
+  });
+});
+
+describe("a removed scan is still in the store", () => {
+  const shown: Record<string, string | null> = {};
+  const shownNextTime: Record<string, string | null> = {};
+
+  async function removeItWhile(trouble: "refusesToDelete" | "stopsWorking") {
+    const tab = await keepOneScan();
+    await tab.openList();
+    phone[trouble] = true;
+    tab.on().removeQueued(tab.sheet()?.queue[0]?.id ?? 0);
+    await aMoment();
+    tab.on().discard();
+    shown[trouble] = tab.waits();
+    phone[trouble] = false;
+    const next = await openTab();
+    await aMoment();
+    shownNextTime[trouble] = next.waits();
+  }
+
+  it("because the browser refused to delete it, and the next page shows it", async () => {
+    await removeItWhile("refusesToDelete");
+    expect(shownNextTime.refusesToDelete).toBe("Waiting to look up (1)");
+  });
+
+  it("because the page was closed first, and the next page shows it", async () => {
+    await removeItWhile("stopsWorking");
+    expect(shownNextTime.stopsWorking).toBe("Waiting to look up (1)");
+  });
+
+  it.fails("the page said so when the browser refused", () => {
+    expect(shown.refusesToDelete).toBe(shownNextTime.refusesToDelete);
+  });
+
+  it.fails("the page still showed it when it was closed", () => {
+    expect(shown.stopsWorking).toBe(shownNextTime.stopsWorking);
+  });
+});

@@ -6,6 +6,7 @@ Start with the [main README](../README.md). This folder holds what it links to.
 |---|---|
 | [getting-started.md](getting-started.md) | Local setup: prerequisites, env vars, the account, running, scanning from a phone, tests, common problems |
 | [architecture.md](architecture.md) | How the parts fit together, and what happens when you add a book |
+| [user-flows.md](user-flows.md) | The four main flows as charts, failures included: adding a scanned book, scanning in a shop without a network, buying a wish, checking whether you have a book |
 | [owner-setup.md](owner-setup.md) | The owner's hand-run steps: the Google Books key, registering in Ward, the deploy, the account, backups, and the checks that wait on a phone |
 | [images/](images/shots.md) | The screenshots in the README, how each was made, and the demo seed |
 

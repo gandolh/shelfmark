@@ -125,3 +125,28 @@ leaves out, and the commit it was read from.
 - Before: merge my-personal-skills' branch, push the tag `house-style-v1.11.0`, update the plugin to 0.98.0.
 - Before: Java 11 or later on the machine that builds this (`java -version`). TLC downloads itself.
 - After: read what broke, if anything did, and say which fix goes first.
+
+## Outcome
+
+Done 2026-12-22, in two commits: the house-style 1.11.0 sync (no new finding, so no product line to fix), and the one
+ending in "main flows (brief 38)".
+
+| Suspicion | Answer |
+|---|---|
+| 1. A lost answer to `createBook`, then a second copy | True. [Task 43](../todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) |
+| 2. A scan saved in one tab can be saved again in the other | True. Task 43 stops the second copy, [task 46](../todo/46-a-scan-that-is-done-stays-done.md) stops the offer |
+| 3. Two quick scans of one book are both stored | True, but only in the few milliseconds before the first is stored. Two tabs that each keep the book are the likelier way. [Task 45](../todo/45-a-book-waits-to-be-looked-up-once.md) |
+| 4. A failed `removeScan` brings the scan back | True, and so does a page closed before the removal. Task 46 |
+
+The model found four more. Three end in a second copy (task 43): a waiting book scanned again with a network, a page
+left while it saves, and "Add by hand" after a refused lookup. The fourth is "Look up again", which forgets the scan it
+came from ([task 44](../todo/44-look-up-again-ends-the-scan-it-came-from.md)). Rule 3 holds: a scan that waits is never
+lost.
+
+- `verify-scan-queue` has 20 configs: 12 break a rule in today's code, 1 holds in it, 4 are half or wrong fixes that
+  break, and 3 hold with all four fixes. All run in about two minutes.
+- `queue.test.ts` doesn't stand in for the browser's database, as this brief says it does. The replay has its own
+  stand-in, and calls `AddBookPage` through a small driver for React's hooks, because the repo has no DOM for tests.
+- With one line changed in `queue.ts`, `check-models.mjs` exited 1. The line was undone.
+- `npm run check` exit 0: 1030 tests pass and 12 are expected to fail (1019 before).
+- The charts were drawn with Mermaid in a browser. Nobody has looked at them on GitHub, because nothing is pushed.

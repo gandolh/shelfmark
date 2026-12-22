@@ -1,6 +1,6 @@
 ---
 summary: Snapshot as of 2026-11-04, per area (Similar books judged 2026-11-24: kept); the Covers, typeset redesign (brief 09) built on local main 2026-11-13, web only, not deployed; each reader their own status and rating (briefs 11, server, and 12, web) built on local main 2026-11-17, not deployed; Similar books (brief 16) built on local main 2026-11-23, not deployed. v1 built 2026-10-14/15; Romanian catalogs and the CIP index 2026-10-17; the scanning changes to 2026-10-21; Base UI and the v1.x set 2026-10-23; change the username 2026-10-24; pages in the Library 2026-11-02 (pushed); ten a page, the page's tick box, the full width and a header card 2026-11-04 (built, not deployed); the toolbar on the card and "Export library" in the account menu 2026-11-04 (built, not deployed). Deployed 2026-10-24 and pushed. What waits on the owner (a lookup check, the phone checks on the scanner and the camera readout, the CIP photos, the owner-setup checks).
-updated: 2026-12-05
+updated: 2026-12-22
 ---
 
 # Status
@@ -71,6 +71,7 @@ estate calls of 2026-11-09. The product calls are in
 - **Change the username** (2026-10-24), on ward-auth 0.4.0; ward-auth is 1.1.0 since 2026-11-19 (below).
 - **ward-auth 1.1.0, Ward link and unlink ask for the password** (2026-11-19, brief 14). Both vendored copies are on 1.1.0. The account menu's Sign in with Ward opens a dialog with a Current password field (`web/src/account/WardLinkDialog.tsx`); a wrong password or too many tries shows beside the field. A rename onto a look-alike (`AIice` for `alice`) answers `username_taken`. The first boot runs the library's username-key migration, and there is no step back without a backup. Built on local `main`, not pushed, not deployed (`node cli.ts shelfmark all`).
 - **ward-auth 1.3.0, shared words, form hook and origin check** (2026-12-21, brief 36). Both vendored copies are on 1.3.0. `web/src/auth/messages.ts` is `authMessages("Shelfmark")` plus `MIN_PASSWORD_LENGTH`; `LoginView` takes its state from `useSignInForm`; `crossOriginWrite` in `server/src/plugins/auth/guard.ts` calls Ward's `sameOrigin`. A cancelled Ward sign-in reads "Sign-in cancelled.". Built on local `main`, not deployed (`node cli.ts shelfmark all`).
+- **A checked model of the scan queue** (2026-12-22, brief 38). `verify-scan-queue` in `.claude/skills/`, replayed on the real code in `web/src/offline/queue.replay.test.ts`: no waiting scan is lost, but one book can be saved twice. Four fixes are filed, [task 43](../briefs/todo/43-a-second-copy-is-saved-only-when-you-ask-for-one.md) first, then 44 to 46. The main flows are charts in [user-flows.md](../../docs/user-flows.md). house-style is 1.11.0. No product code changed, nothing to deploy.
 - **Pages in the Library** (2026-11-02). The table and the covers show one
   page at a time, with a pager under the list
   ([library-table.md](library-table.md)).
