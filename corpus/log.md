@@ -1058,3 +1058,7 @@ c5994e9, a001aa1, 40bfd4f. `npm audit` 16 to 0; `better-sqlite3` 13.2.0; the ima
 ## [2026-12-21] done | Task 37: house-style 1.10.0, the vendored check and fast check
 
 6b432c9. Synced house-style 1.10.0; the gate calls the vendored `check.mjs` and `check-fast.mjs`, and the two copies in `scripts/` are gone. `npm run check` exit 0. See [the brief](briefs/done/37-house-style-1-10-0-the-vendored-check-and-fast-check.md).
+
+## [2026-12-22] security | Vite 8.3.8
+
+From . GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.
