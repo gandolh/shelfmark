@@ -1120,7 +1120,7 @@ brief. Nothing was built.
   is saved another way, and keeps its shelf.
 - [Task 50](briefs/done/50-a-refused-scan-is-tried-again.md), A waiting scan that met a busy server is tried again: a
   502, a 429 or an ended session no longer marks waiting scans as failed.
-- [Task 51](briefs/todo/51-a-page-left-open-sees-the-other-device.md), A library left open sees what the other device
+- [Task 51](briefs/done/51-a-page-left-open-sees-the-other-device.md), A library left open sees what the other device
   did: the list loads again when you come back to it, and saving tags keeps the tags another device added.
 - [Task 52](briefs/todo/52-the-offline-notice-takes-its-own-row.md), The offline notice stops covering the Add tabs:
   without a network, "Type ISBN" can be tapped on the phone again.
@@ -1185,3 +1185,8 @@ keeps the shelf. Deploy web, not done. See
 
 A 401, a 429, a status of 500 or more or a lost network leaves the scan waiting and stops the run, and the queue runs
 only for somebody signed in. Deploy web, not done. See [the brief](briefs/done/50-a-refused-scan-is-tried-again.md).
+
+## [2026-12-22] done | Task 51: A library left open sees what the other device did
+
+The books load again when the page comes back, and saving an edit keeps the tags and subjects another device added.
+Deploy web, not done. See [the brief](briefs/done/51-a-page-left-open-sees-the-other-device.md).

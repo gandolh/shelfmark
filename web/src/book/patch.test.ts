@@ -115,3 +115,45 @@ describe("helpers", () => {
     expect(isDate("2023-2-1")).toBe(false);
   });
 });
+
+describe("buildPatch, for a list that changed under the form", () => {
+  /** The form opened on `opened`, the person left `typed` in it, and the book has `now` by the time of saving. */
+  function tagsSaved(opened: string[], typed: string[], now: string[]) {
+    const baseline = valuesOf({ ...stored, tags: opened });
+    const result = buildPatch({ ...stored, tags: now }, baseline, { ...baseline, tags: typed });
+    return result.ok ? result.patch : null;
+  }
+
+  it("keeps a tag added on each side", () => {
+    expect(tagsSaved(["roman"], ["roman", "semnată"], ["roman", "de împrumutat"])).toEqual({
+      tags: ["roman", "de împrumutat", "semnată"],
+    });
+  });
+
+  it("removes what was removed here, and keeps what was added there", () => {
+    expect(tagsSaved(["roman", "nou"], ["roman"], ["roman", "nou", "cadou"])).toEqual({ tags: ["roman", "cadou"] });
+  });
+
+  it("doesn't bring back what was removed there", () => {
+    expect(tagsSaved(["roman", "nou"], ["roman", "nou", "semnată"], ["roman"])).toEqual({
+      tags: ["roman", "semnată"],
+    });
+  });
+
+  it("sends nothing when both sides made the same change, in another case too", () => {
+    expect(tagsSaved(["roman", "nou"], ["roman", "Semnată"], ["roman", "semnată"])).toEqual({});
+  });
+
+  it("leaves a list alone that was only changed there", () => {
+    expect(tagsSaved(["roman"], ["roman"], ["roman", "cadou"])).toEqual({});
+  });
+
+  it("treats subjects the same way", () => {
+    const baseline = valuesOf({ ...stored, subjects: ["Fiction"] });
+    const result = buildPatch({ ...stored, subjects: ["Fiction", "Desert"] }, baseline, {
+      ...baseline,
+      subjects: ["Fiction", "Ecology"],
+    });
+    expect(result).toEqual({ ok: true, patch: { subjects: ["Fiction", "Desert", "Ecology"] } });
+  });
+});

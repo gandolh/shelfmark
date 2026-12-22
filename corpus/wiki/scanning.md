@@ -157,7 +157,7 @@ with "This is the offline answer ... as of <date>". It offers no save, only the 
 and "Try again online". With no copy (a device that never loaded the library, or after sign
 out) the step is the ordinary failed one, saying the offline check needs one visit online
 first. Only books with an ISBN are in the copy, and a book added on another device appears
-once this one loads the library again.
+once this one loads the library again, as it does when the page comes back after 30 seconds.
 
 ### The scan queue
 

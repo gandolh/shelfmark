@@ -58,3 +58,20 @@ All settled. None is open.
   book has all three.
 - Ticks, the sort, the filters and the scroll position stay after the list loads again.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 51)".
+
+- `refreshIfStale` in `web/src/books/store.ts` is the quiet load: it asks only for a list that was loaded before, is
+  older than 30 seconds, and while the browser is online. A failure changes nothing, the error included.
+- `EditForm` calls it before saving and builds the patch against the newest copy of the book. `buildPatch` applies what
+  was added to and removed from the tags and subjects since the form opened.
+- The same tag removed on one device and still there on the other: a removal made elsewhere stays, because the form
+  only sends what the person changed since it opened. A tag removed here is removed, also if the other device still
+  shows it. A removal made elsewhere inside the last half minute can come back, when this form changes the same list.
+- A book deleted on the other device while the form is open: at the next load (coming back to the page after 30
+  seconds, or saving) the page says "This book isn't in your library" and the form closes, with what was typed. Nothing
+  brings the book back.
+- "Look up again" still sends its subjects as a whole list.
+- `npm run check` exit 0. Deploy: web only, not done.

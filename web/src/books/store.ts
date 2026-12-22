@@ -20,6 +20,9 @@ export interface BooksSource {
   bulk(body: BookBulk): Promise<BookBulkResult>;
 }
 
+/** A list older than this is loaded again when the page comes back, and before an edit is saved. */
+const STALE_MS = 30_000;
+
 type Update = (books: readonly Book[]) => readonly Book[];
 
 const INITIAL: BooksState = { books: [], status: "loading", error: null };
@@ -32,6 +35,7 @@ export interface BooksHooks {
 export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
   let state = INITIAL;
   let loaded = false;
+  let loadedAt = 0;
   let started = false;
   let inFlight: Promise<void> | null = null;
   let pending: Update[] = [];
@@ -49,22 +53,24 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
     if (loaded) hooks.persist?.(state.books);
   }
 
-  function load(): Promise<void> {
+  function load(quietly = false): Promise<void> {
     if (inFlight) return inFlight;
     started = true;
     pending = [];
     const run = generation;
+    const askedAt = Date.now();
     if (!loaded) set({ status: "loading", error: null });
     const request = source.list().then(
       (books) => {
         if (run !== generation) return;
         const replayed = pending.reduce<readonly Book[]>((list, update) => update(list), books);
         loaded = true;
+        loadedAt = askedAt;
         set({ books: replayed, status: "ready", error: null });
         hooks.persist?.(replayed);
       },
       (error: unknown) => {
-        if (run !== generation) return;
+        if (run !== generation || quietly) return;
         set({ status: loaded ? "ready" : "error", error: toApiError(error) });
       },
     );
@@ -91,7 +97,13 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       if (!started) void load();
     },
 
-    refresh: load,
+    refresh: (): Promise<void> => load(),
+
+    /** Another device may have changed the library. The list stays meanwhile, and a failed load says nothing. */
+    async refreshIfStale(): Promise<readonly Book[]> {
+      if (loaded && navigator.onLine && Date.now() - loadedAt > STALE_MS) await load(true);
+      return state.books;
+    },
 
     async reload(): Promise<readonly Book[]> {
       // A list asked for before this call can be from before the change the caller knows about.
@@ -188,6 +200,12 @@ const store = createBooksStore(booksApi, {
 
 resetWhenSignedOut(store, authClient());
 
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void store.refreshIfStale();
+  });
+}
+
 export interface BooksView extends BooksState {
   refresh: () => Promise<void>;
 }
@@ -222,6 +240,10 @@ export function bulkChangeBooks(body: BookBulk): Promise<BookBulkResult> {
 
 export function refreshBooks(): Promise<void> {
   return store.refresh();
+}
+
+export function freshBooks(): Promise<readonly Book[]> {
+  return store.refreshIfStale();
 }
 
 export function reloadBooks(): Promise<readonly Book[]> {

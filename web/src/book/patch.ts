@@ -81,6 +81,16 @@ export function addToList(list: readonly string[], entry: string): string[] {
   return [...list, t];
 }
 
+/** What was added to or removed from a list since it was `before`, done to the list as it is now. */
+function changedList(now: readonly string[], before: readonly string[], after: readonly string[]): string[] {
+  const removed = new Set(before.filter((item) => !after.includes(item)));
+  const added = after.filter((item) => !before.includes(item));
+  return added.reduce<string[]>(
+    addToList,
+    now.filter((item) => !removed.has(item)),
+  );
+}
+
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function isDate(text: string): boolean {
@@ -124,7 +134,9 @@ export function buildPatch(book: Book, baseline: EditValues, values: EditValues)
     else if (n !== book[key]) patch[key] = n;
   };
   const list = (key: "subjects" | "tags") => {
-    if (touched(key) && !sameList(values[key], book[key])) patch[key] = values[key];
+    if (!touched(key)) return;
+    const next = changedList(book[key], baseline[key], values[key]);
+    if (!sameList(next, book[key])) patch[key] = next;
   };
   const choice = <K extends "shelf" | "status" | "rating" | "format" | "condition" | "signed">(key: K) => {
     if (touched(key) && (values[key] as unknown) !== (book[key] as unknown))

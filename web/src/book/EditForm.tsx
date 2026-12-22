@@ -6,7 +6,7 @@ import { StatusPicker } from "../add/StatusPicker";
 import { FailureLine, TextField } from "../add/ManualForm";
 import { AlertIcon } from "../add/icons";
 import { Button } from "../components/Button";
-import { useBooks } from "../books/store";
+import { freshBooks, useBooks } from "../books/store";
 import { CONDITION_LABELS, FORMAT_LABELS } from "./BookDetails";
 import { buildPatch, firstError, valuesOf, type EditErrors, type EditField, type EditValues } from "./patch";
 import { RatingField } from "./RatingField";
@@ -144,10 +144,10 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
     event.preventDefault();
     if (saving) return;
     const form = event.currentTarget;
-    const result = buildPatch(book, baseline, values);
-    if (!result.ok) {
-      setErrors(result.errors);
-      const first = firstError(result.errors);
+    const checked = buildPatch(book, baseline, values);
+    if (!checked.ok) {
+      setErrors(checked.errors);
+      const first = firstError(checked.errors);
       const field = first && form.elements.namedItem(first);
       if (field instanceof HTMLInputElement) field.focus();
       return;
@@ -155,7 +155,10 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
     setSaving(true);
     setFailure(null);
     try {
-      await onSave(result.patch);
+      // Tags added on another device since the form opened are kept only if the list has them.
+      const newest = (await freshBooks()).find((other) => other.id === book.id) ?? book;
+      const result = buildPatch(newest, baseline, values);
+      await onSave(result.ok ? result.patch : checked.patch);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "Not saved. Try again.");
       setSaving(false);

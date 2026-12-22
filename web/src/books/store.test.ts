@@ -1,5 +1,5 @@
 import type { Book, BookBulk, BookCreate, BookPatch } from "@shelfmark/shared";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api";
 import { createBooksStore, resetWhenSignedOut, type BooksSource } from "./store";
 
@@ -467,5 +467,102 @@ describe("the offline copy hooks", () => {
 
     store.reset();
     expect(forget).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("coming back to a list loaded a while ago", () => {
+  const LOADED = new Date("2026-10-14T09:00:00.000Z").getTime();
+  const later = (seconds: number) => vi.setSystemTime(LOADED + seconds * 1000);
+  const phone = { onLine: true };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    later(0);
+    phone.onLine = true;
+    vi.stubGlobal("navigator", phone);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function loadedStore() {
+    const server = fakeSource([makeBook(1, "Solenoid")]);
+    const store = createBooksStore(server.source);
+    store.ensureLoaded();
+    await server.answerList();
+    return { server, store };
+  }
+
+  const both = () => [makeBook(1, "Solenoid"), makeBook(2, "Orbitor")];
+
+  it("doesn't ask after 10 seconds", async () => {
+    const { server, store } = await loadedStore();
+    later(10);
+    await store.refreshIfStale();
+    expect(server.source.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks after 40 seconds, with the old list on screen until the answer", async () => {
+    const { server, store } = await loadedStore();
+    later(40);
+    const fresh = store.refreshIfStale();
+    expect(store.getState()).toMatchObject({ status: "ready" });
+    expect(titles(store.getState().books)).toEqual(["Solenoid"]);
+
+    await server.answerList(both());
+    expect(titles(await fresh)).toEqual(["Solenoid", "Orbitor"]);
+  });
+
+  it("doesn't ask without a network", async () => {
+    const { server, store } = await loadedStore();
+    later(40);
+    phone.onLine = false;
+    await store.refreshIfStale();
+    expect(server.source.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes nothing when the load fails, and asks again the next time", async () => {
+    const { server, store } = await loadedStore();
+    later(40);
+    const before = store.getState();
+    const fresh = store.refreshIfStale();
+    await server.failList(new ApiError(500, "internal", "Something broke."));
+    await fresh;
+    expect(store.getState()).toBe(before);
+
+    void store.refreshIfStale();
+    expect(server.source.list).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a first load alone while it runs", async () => {
+    const server = fakeSource([makeBook(1, "Solenoid")]);
+    const store = createBooksStore(server.source);
+    store.ensureLoaded();
+    later(40);
+    await store.refreshIfStale();
+    expect(server.source.list).toHaveBeenCalledTimes(1);
+    expect(store.getState().status).toBe("loading");
+  });
+
+  it("is what a page that becomes visible does", async () => {
+    let requests = 0;
+    vi.stubGlobal("fetch", async () => {
+      requests += 1;
+      return Response.json({ books: [] });
+    });
+    const page = Object.assign(new EventTarget(), { visibilityState: "hidden" });
+    vi.stubGlobal("document", page);
+    vi.resetModules();
+    const { refreshBooks } = await import("./store");
+    await refreshBooks();
+    later(40);
+
+    page.dispatchEvent(new Event("visibilitychange"));
+    expect(requests).toBe(1);
+    page.visibilityState = "visible";
+    page.dispatchEvent(new Event("visibilitychange"));
+    expect(requests).toBe(2);
   });
 });
