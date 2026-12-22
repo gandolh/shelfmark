@@ -58,3 +58,16 @@ All settled. None is open.
 - After a 401, a 429 or a 502 both scans still wait and one call was made. Opening Add a book again looks both up.
 - After a 400 that scan is failed and the next one is looked up.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 50)".
+
+- `isTryLater` in `web/src/api.ts` is the helper. `drain` stops on it and marks the other refusals as failed.
+- `startScanQueue` now runs from the signed-in half of `web/src/auth/AuthGate.tsx`, and no longer from
+  `OfflineNotice`. Signing out calls the new `stopScanQueue`, so nothing is looked up until the next sign-in. It also
+  drains when the page comes back to the front.
+- A trigger that arrives while a run is under way is not kept. If that run then stops, the scans wait for the next one.
+- A scan refused for now still reads "Waiting for the network", also when the server is what refused.
+- The model has one more step, `DrainPutOff`. It changes nothing, and all 29 configs give their recorded result.
+- Deploy: web only, not done.

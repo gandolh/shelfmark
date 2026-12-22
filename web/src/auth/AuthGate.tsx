@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import { useSession } from "../../vendor/ward/ward-auth-react.js";
+import { lookupIsbn } from "../add/api";
 import { Button } from "../components/Button";
+import { startScanQueue, stopScanQueue } from "../offline/queueStore";
 import { LOGIN, navigate, useMatchedRoute } from "../router";
 import { LoginPage } from "./LoginPage";
 import { afterSignIn, forgetReturnPath, rememberReturnPath } from "./session";
@@ -35,6 +37,11 @@ function SignedIn({ children }: { children: ReactNode }) {
     if (atLogin) navigate(afterSignIn(), { replace: true });
     else forgetReturnPath();
   }, [atLogin]);
+  // Looked up only for somebody signed in: signed out, every waiting scan would be refused.
+  useEffect(() => {
+    startScanQueue(lookupIsbn);
+    return stopScanQueue;
+  }, []);
   return atLogin ? null : children;
 }
 

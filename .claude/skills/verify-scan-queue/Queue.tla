@@ -180,6 +180,15 @@ Drain(t, s) ==
   /\ UNCHANGED <<store, kept, books, open, list, adding, removing, sheet, save, trouble, wanted, settled, done,
                  offered>>
 
+(* The same, refused for now: signed out, too many requests or a server error. The run stops and the scan still    *)
+(* waits, so it can be looked up later and nothing changes.                                                        *)
+DrainPutOff(t, s) ==
+  /\ "refused" \in Happens
+  /\ open[t]
+  /\ s \in list[t] \ removing[t]
+  /\ answer[t][s] = NotYet
+  /\ UNCHANGED vars
+
 (* AddBookPage.tsx, openQueued: "Review", or "Add by hand" after a refused lookup. flow.ts, lookupNow, compares the    *)
 (* answer with the tab's book list, which can be from any moment: it shows 0 to books copies. Without a network the   *)
 (* phone's copy can know the book when both of them don't, and then the offline answer opens.                         *)
@@ -394,6 +403,7 @@ Next ==
   \/ \E t \in Tabs : QueueScan(t)
   \/ \E t \in Tabs : AddScan(t)
   \/ \E t \in Tabs, s \in Scans : Drain(t, s)
+  \/ \E t \in Tabs, s \in Scans : DrainPutOff(t, s)
   \/ \E t \in Tabs, s \in Scans : OpenQueued(t, s)
   \/ \E t \in Tabs, s \in Scans : RemoveQueued(t, s)
   \/ \E t \in Tabs, s \in Scans : RemoveScan(t, s)

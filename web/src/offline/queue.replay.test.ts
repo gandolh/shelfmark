@@ -132,6 +132,9 @@ async function createServer() {
     lookup: "found" as LookupAnswer,
     saves: 0,
     answered: 0,
+    lookups: 0,
+    /** The statuses the next lookups are refused with, one each. */
+    refusals: [] as number[],
     slow: null as Promise<void> | null,
     ask: async (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: string) => {
       const headers = { cookie, ...(body === undefined ? {} : { "content-type": "application/json" }) };
@@ -164,6 +167,11 @@ async function createServer() {
   };
 
   async function standInLookup(): Promise<Response> {
+    server.lookups += 1;
+    const status = server.refusals.shift();
+    // A proxy answers 502 with a page of its own.
+    if (status === 502) return new Response("<h1>Bad gateway</h1>", { status });
+    if (status !== undefined) return Response.json({ error: { code: "refused", message: "No." } }, { status });
     if (server.lookup === "is refused")
       return Response.json({ error: { code: "unavailable", message: "The server is stopping." } }, { status: 503 });
     const copies = (await server.books()).filter((book) => book.isbn13 === HOBBIT);
@@ -409,6 +417,7 @@ let server: Server;
 let phone: Phone;
 const browser = { onLine: true, userAgent: "", platform: "", maxTouchPoints: 0 };
 let page: EventTarget;
+let shown: EventTarget & { visibilityState: string };
 
 function goOffline(): void {
   server.network = false;
@@ -441,7 +450,16 @@ beforeAll(async () => {
 afterAll(() => server.close());
 
 beforeEach(async () => {
-  Object.assign(server, { network: true, answerIsLost: false, lookup: "found", saves: 0, answered: 0, slow: null });
+  Object.assign(server, {
+    network: true,
+    answerIsLost: false,
+    lookup: "found",
+    saves: 0,
+    answered: 0,
+    slow: null,
+    lookups: 0,
+    refusals: [],
+  });
   await server.empty();
   phone = createPhone();
   browser.onLine = true;
@@ -449,7 +467,8 @@ beforeEach(async () => {
   const matchMedia = () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined });
   vi.stubGlobal("window", Object.assign(page, { matchMedia, location: { search: "", pathname: "/shelfmark/add" } }));
   vi.stubGlobal("navigator", browser);
-  vi.stubGlobal("document", { activeElement: null });
+  shown = Object.assign(new EventTarget(), { activeElement: null, visibilityState: "visible" });
+  vi.stubGlobal("document", shown);
   vi.stubGlobal("indexedDB", phone.indexedDB);
   vi.stubGlobal("fetch", server.fetch);
 });
@@ -820,5 +839,97 @@ describe("a removed scan is still in the store", () => {
 
   it("the page still showed it when it was closed", () => {
     expect(shown.stopsWorking).toBe(shownNextTime.stopsWorking);
+  });
+});
+
+/** Two books kept without a network, which is back afterwards, with no "online" event to say so. */
+async function keepTwoScans() {
+  const queue = await import("./queueStore");
+  await queue.queueScan(HOBBIT, null);
+  await queue.queueScan(ISIDOR, null);
+  server.network = true;
+  browser.onLine = true;
+}
+
+async function statesOf(tab: Awaited<ReturnType<typeof openTab>>) {
+  await tab.openList();
+  const states = tab.sheet()?.queue.map((item) => item.state);
+  tab.on().discard();
+  return states;
+}
+
+async function twoWaitAndOneIsRefused(status: number) {
+  goOffline();
+  const tab = await openTab();
+  await keepTwoScans();
+  server.refusals = [status];
+  tab.leaveThePage();
+  tab.returnToThePage();
+  await until(() => server.lookups > 0);
+  await aMoment();
+  return tab;
+}
+
+describe("a lookup is refused for now", () => {
+  it.each([401, 429, 502])("after a %i both scans wait, and opening Add a book again looks both up", async (status) => {
+    const tab = await twoWaitAndOneIsRefused(status);
+    expect(server.lookups).toBe(1);
+    expect(await statesOf(tab)).toEqual(["waiting", "waiting"]);
+
+    tab.leaveThePage();
+    tab.returnToThePage();
+    await until(() => tab.waits() === "Ready to confirm (2)");
+    expect(server.lookups).toBe(3);
+  });
+
+  it("a page that comes back to the front looks them up, and one that is hidden doesn't", async () => {
+    const tab = await twoWaitAndOneIsRefused(503);
+    shown.visibilityState = "hidden";
+    shown.dispatchEvent(new Event("visibilitychange"));
+    await aMoment();
+    expect(server.lookups).toBe(1);
+
+    shown.visibilityState = "visible";
+    shown.dispatchEvent(new Event("visibilitychange"));
+    await until(() => tab.waits() === "Ready to confirm (2)");
+  });
+
+  it("after a 400 that scan has failed, and the next one is looked up", async () => {
+    const tab = await twoWaitAndOneIsRefused(400);
+    await until(() => server.lookups === 2);
+    await aMoment();
+    expect(await statesOf(tab)).toEqual(["failed", "answered"]);
+    expect(server.lookups).toBe(2);
+  });
+});
+
+describe("the sign-in gate and the waiting scans", () => {
+  it("looks them up once somebody is signed in, and not after they are signed out", async () => {
+    goOffline();
+    const hooks = await openElsewhere();
+    const ward = "../../vendor/ward/ward-auth-react.js";
+    vi.doMock(ward, async (original) => ({
+      ...(await original<object>()),
+      useSession: () => ({ status: "signed_in" }),
+    }));
+    const { AuthGate } = await import("../auth/AuthGate");
+    await keepTwoScans();
+    await aMoment();
+    expect(server.lookups).toBe(0);
+
+    server.refusals = [503];
+    const gate = hooks.mount(() => AuthGate({ children: null }));
+    open(
+      hooks,
+      find(gate.tree, (el) => "children" in el.props),
+    );
+    await until(() => server.lookups === 1);
+    await aMoment();
+
+    hooks.unmount();
+    goOnline();
+    await aMoment();
+    expect(server.lookups).toBe(1);
+    vi.doUnmock(ward);
   });
 });

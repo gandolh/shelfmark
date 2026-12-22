@@ -1,6 +1,6 @@
 import type { LookupResponse } from "@shelfmark/shared";
 import { useSyncExternalStore } from "react";
-import { isApiError } from "../api";
+import { isTryLater } from "../api";
 import { inOrder, inStore, STORES } from "./db";
 import {
   addScan,
@@ -72,7 +72,7 @@ async function drain(): Promise<void> {
   draining = true;
   const mine = generation;
   try {
-    while (mine === generation && navigator.onLine) {
+    while (mine === generation && navigator.onLine && lookup !== null) {
       const next = nextWaiting(entries, (id) => answers.has(id) || refused.has(id));
       if (next === null) return;
       lookingId = next.id;
@@ -82,7 +82,7 @@ async function drain(): Promise<void> {
       try {
         answer = await lookup(next.isbn13);
       } catch (error) {
-        if (isApiError(error, "network")) stop = true;
+        if (isTryLater(error)) stop = true;
         else if (mine === generation) refused.add(next.id);
       }
       if (mine !== generation) return;
@@ -106,8 +106,16 @@ export function startScanQueue(lookupIsbn: Lookup): void {
       publish();
       void drain();
     });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void drain();
+    });
   }
   void load().then(drain);
+}
+
+/** Nothing more is looked up until the queue is started again. The scans stay. */
+export function stopScanQueue(): void {
+  lookup = null;
 }
 
 export async function queueScan(isbn13: string, shelf: string | null): Promise<"queued" | "already" | "failed"> {

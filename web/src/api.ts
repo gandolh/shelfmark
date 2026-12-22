@@ -38,6 +38,12 @@ export function isApiError(error: unknown, code?: ApiErrorCode): error is ApiErr
   return error instanceof ApiError && (code === undefined || error.code === code);
 }
 
+/** A refusal about now and not about what was asked: the same request can work later. */
+export function isTryLater(error: unknown): boolean {
+  if (!isApiError(error)) return false;
+  return error.code === "network" || error.status === 401 || error.status === 429 || error.status >= 500;
+}
+
 const signedOutListeners = new Set<() => void>();
 
 export function onSignedOut(listener: () => void): () => void {

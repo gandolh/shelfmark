@@ -165,10 +165,10 @@ On the offline answer for a book not in the copy (and on the no-copy failed step
 up later" keeps `{ isbn13, scannedAt, shelf }` in a second IndexedDB store (`queue`, database
 version 2; [`web/src/offline/queue.ts`](../../web/src/offline/queue.ts)). A second scan of a
 queued ISBN says it is already waiting. Add a book shows "Waiting to look up (N)", which opens
-the list. When the browser is online (app start and the `online` event, via
-[`queueStore.ts`](../../web/src/offline/queueStore.ts)) the scans are looked up one after
-another through the ordinary `POST /api/lookup`, so the server's per-source queues keep the
-pacing; there is no batch call and no background sync. An answer waits in the list, in memory
+the list. Signed in and online, they are looked up one by one by `POST /api/lookup` ([`queueStore.ts`](../../web/src/offline/queueStore.ts)),
+so the server's per-source queues pace them. No answer, a 401, a 429 or a 500 or more stops the run and the scan waits;
+another refusal fails it. A run starts when Add a book opens or the page comes back to the front, after a sign-in and on
+`online`, never on a timer or in the background. An answer waits in the list, in memory
 only, until the owner opens it: it becomes the usual found / owned / wishlisted sheet, on the
 shelf it was queued with. Opening compares it with the book list the app has now, and with the
 phone's copy without a network; a list older than the answer only adds to it. Nothing found, or a
@@ -177,7 +177,7 @@ confirm. A scan leaves the queue only when a book with its ISBN is saved on the 
 owner discards it (the sheet's discard or "Remove" in the list), so abandoning the sheet any other
 way loses nothing. Sign out clears it.
 
-A checked model tries this in every order of its steps, with two tabs and lost answers
+A checked model tries the scans in every order of their steps, with two tabs and lost answers
 ([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is lost, and tasks
 43 to 46 and 49 closed what it found. "Look it up later" looks and stores in one transaction. A finished scan leaves
 the store before the list, "Saved" comes after that, and "Review" asks the store first. One the browser can't delete

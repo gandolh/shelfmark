@@ -1118,7 +1118,7 @@ brief. Nothing was built.
 - [Task 49](briefs/done/49-a-waiting-scan-opens-with-todays-library.md), A scan that waited is checked against the
   library when it is opened: a queued scan says at once that you have the book by now, leaves the list when its book
   is saved another way, and keeps its shelf.
-- [Task 50](briefs/todo/50-a-refused-scan-is-tried-again.md), A waiting scan that met a busy server is tried again: a
+- [Task 50](briefs/done/50-a-refused-scan-is-tried-again.md), A waiting scan that met a busy server is tried again: a
   502, a 429 or an ended session no longer marks waiting scans as failed.
 - [Task 51](briefs/todo/51-a-page-left-open-sees-the-other-device.md), A library left open sees what the other device
   did: the list loads again when you come back to it, and saving tags keeps the tags another device added.
@@ -1180,3 +1180,8 @@ Nothing to deploy. See [the brief](briefs/done/42-the-add-flow-has-no-import-cyc
 A waiting scan opens with what the library says now, a saved book ends every scan with its ISBN, and "Look up again"
 keeps the shelf. Deploy web, not done. See
 [the brief](briefs/done/49-a-waiting-scan-opens-with-todays-library.md).
+
+## [2026-12-22] done | Task 50: A waiting scan that met a busy server is tried again
+
+A 401, a 429, a status of 500 or more or a lost network leaves the scan waiting and stops the run, and the queue runs
+only for somebody signed in. Deploy web, not done. See [the brief](briefs/done/50-a-refused-scan-is-tried-again.md).

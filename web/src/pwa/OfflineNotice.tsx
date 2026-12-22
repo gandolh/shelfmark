@@ -1,6 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { lookupIsbn } from "../add/api";
-import { startScanQueue } from "../offline/queueStore";
+import { useSyncExternalStore } from "react";
 
 function subscribe(notify: () => void): () => void {
   window.addEventListener("online", notify);
@@ -12,7 +10,6 @@ function subscribe(notify: () => void): () => void {
 }
 
 export function OfflineNotice() {
-  useEffect(() => startScanQueue(lookupIsbn), []);
   const online = useSyncExternalStore(
     subscribe,
     () => navigator.onLine,
