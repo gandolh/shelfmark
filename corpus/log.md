@@ -1074,7 +1074,7 @@ before it became a brief. Nothing was built.
 
 - [Task 39](briefs/done/39-find-again-keeps-the-list-when-open-library-is-down.md), Find again keeps the list when
   Open Library is down: an outage emptied the Similar list and called it "nothing new".
-- [Task 40](briefs/todo/40-a-pick-nobody-could-check-is-not-called-missing.md), A pick nobody could check is not
+- [Task 40](briefs/done/40-a-pick-nobody-could-check-is-not-called-missing.md), A pick nobody could check is not
   called missing: an outage made real books read as invented.
 - [Task 41](briefs/todo/41-an-unreachable-server-is-not-an-empty-wishlist.md), An unreachable server is not an empty
   wishlist: the wishlist and the stats say when the books couldn't be loaded.
@@ -1154,3 +1154,8 @@ web, not done. See [the brief](briefs/done/46-a-scan-that-is-done-stays-done.md)
 
 When Open Library answers no search, "Find again" fails, says so and keeps the list. Deploy server, not done. See
 [the brief](briefs/done/39-find-again-keeps-the-list-when-open-library-is-down.md).
+
+## [2026-12-22] done | Task 40: A pick nobody could check is not called missing
+
+A pick whose lookup failed is listed as not checked, and no longer as not found. Deploy `all`, not done. See
+[the brief](briefs/done/40-a-pick-nobody-could-check-is-not-called-missing.md).

@@ -157,10 +157,12 @@ function ClaudeHeader({ recs }: { recs: RecommendationsState }) {
     );
   } else if (job?.state === "done") {
     const missing = job.notFound.length;
+    const unchecked = job.unchecked.length;
     status = (
       <p className="text-meta leading-meta text-ink" role="status">
         Added {job.added}
-        {missing > 0 ? `; ${missing} not found in Open Library` : ""}.
+        {missing > 0 ? `; ${missing} not found in Open Library` : ""}
+        {unchecked > 0 ? `; ${unchecked} not checked, because Open Library didn’t answer` : ""}.
       </p>
     );
   }

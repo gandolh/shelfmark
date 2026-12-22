@@ -56,6 +56,7 @@ export const importJobSchema = z.object({
   total: z.number().int().min(0),
   checked: z.number().int().min(0),
   notFound: z.array(notFoundPickSchema),
+  unchecked: z.array(notFoundPickSchema),
   dropped: z.number().int().min(0),
   added: z.number().int().min(0),
 });

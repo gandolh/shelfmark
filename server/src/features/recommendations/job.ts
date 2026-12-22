@@ -12,7 +12,7 @@ export interface ImportJobRunner {
   settled(): Promise<void>;
 }
 
-const IDLE: ImportJob = { state: "idle", total: 0, checked: 0, notFound: [], dropped: 0, added: 0 };
+const IDLE: ImportJob = { state: "idle", total: 0, checked: 0, notFound: [], unchecked: [], dropped: 0, added: 0 };
 
 export class ImportBusy extends Error {
   constructor() {
@@ -40,7 +40,12 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
       try {
         work = await resolve(catalog, pick);
       } catch {
-        work = null;
+        current = {
+          ...current,
+          checked: current.checked + 1,
+          unchecked: [...current.unchecked, { title: pick.title, authors: pick.authors }],
+        };
+        continue;
       }
       if (work === null) {
         current = {
@@ -85,7 +90,7 @@ export function createImportJob(catalog: Catalog, store: RecommendationStore): I
   return {
     start(picks) {
       if (current.state === "running") throw new ImportBusy();
-      current = { state: "running", total: picks.length, checked: 0, notFound: [], dropped: 0, added: 0 };
+      current = { ...IDLE, state: "running", total: picks.length };
       running = run(picks).catch(() => {
         current = { ...current, state: "done" };
       });

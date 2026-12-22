@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
-import { FRENCH_MAX, recommendationImportSchema } from "@shelfmark/shared";
+import { FRENCH_MAX, importJobSchema, recommendationImportSchema } from "@shelfmark/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../../db/open.js";
 import { fakeFetch, json } from "../../testing/fakeFetch.js";
+import { serialize } from "../../testing/serialize.js";
 import { createQueue, type Clock } from "../lookup/index.js";
 import { createCatalogCache } from "./cache.js";
 import { dropReason, mergeEditions, type Candidate, type Known } from "./dedup.js";
@@ -258,6 +259,35 @@ describe("import job", () => {
     await job.settled();
     expect(store.list(30)).toEqual([]);
     expect(fetch.calls.length).toBe(asked);
+  });
+});
+
+describe("import job when Open Library fails on a pick", () => {
+  it("lists that pick as unchecked, not as not found, and saves the found one", async () => {
+    const db = open();
+    const fetch = fakeFetch((url) => {
+      if (url.pathname !== "/search.json") return undefined;
+      if (url.searchParams.get("isbn")) return json({ numFound: 0, docs: [] });
+      const title = url.searchParams.get("title");
+      if (title === "Unreachable") return json({}, 503);
+      return json(fixture(title === "The Lord of the Rings" ? "search-lotr" : "search-invented"));
+    });
+    const catalog = createCatalog(createCatalogCache(db), { fetch, queue: createQueue(0, instant) });
+    const store = createRecommendationStore(db);
+    const job = createImportJob(catalog, store);
+
+    job.start([
+      { title: "The Lord of the Rings", authors: ["J. R. R. Tolkien"], reason: "You read fantasy." },
+      { title: "A Made-Up Novel", authors: ["Nobody"], reason: "Invented." },
+      { title: "Unreachable", authors: ["Somebody"], reason: "Nobody could ask." },
+    ]);
+    await job.settled();
+
+    expect(job.state()).toMatchObject({ state: "done", total: 3, checked: 3, added: 1, dropped: 0 });
+    expect(job.state().notFound).toEqual([{ title: "A Made-Up Novel", authors: ["Nobody"] }]);
+    expect(job.state().unchecked).toEqual([{ title: "Unreachable", authors: ["Somebody"] }]);
+    expect(store.list(30).map((r) => r.title)).toEqual(["The Lord of the Rings"]);
+    expect(serialize(importJobSchema, job.state())).toBe(JSON.stringify(job.state()));
   });
 });
 

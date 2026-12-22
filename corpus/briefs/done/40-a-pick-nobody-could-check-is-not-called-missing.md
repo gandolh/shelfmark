@@ -45,3 +45,13 @@ All settled. None is open.
 
 - Each pick ends in its own list, and the page shows both sentences.
 - `npm run check` exits 0. Deploy step: `all`, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 40)".
+
+- The import job has `unchecked` beside `notFound`; a pick whose lookup throws goes there.
+- The dialog shows both sentences with their titles. The line under "Ask your AI…" counts both.
+- The three-pick test failed first. The page was checked in a browser against a fake Open Library; the web app has no
+  component tests.
+- Deploy: `all`, not done.

@@ -1,4 +1,4 @@
-import { RECOMMENDATIONS_MAX } from "@shelfmark/shared";
+import { RECOMMENDATIONS_MAX, type ImportJob } from "@shelfmark/shared";
 import { useRef, useState, type ReactNode } from "react";
 import { useBooks } from "../books/store";
 import { Button } from "../components/Button";
@@ -169,19 +169,25 @@ function ImportProgress({ job }: { job: RecommendationsState["job"] }) {
         Added {job.added}
         {job.dropped > 0 ? `; ${job.dropped} dropped (not Romanian, English or French, or already yours)` : ""}.
       </p>
-      {job.notFound.length > 0 && (
-        <>
-          <p className={TEXT}>Not found in Open Library, so not shown:</p>
-          <ul className="list-disc pl-5 text-meta leading-meta text-ink-2">
-            {job.notFound.map((pick) => (
-              <li key={`${pick.title}|${pick.authors.join(",")}`}>
-                {pick.title}
-                {pick.authors.length > 0 ? `, ${pick.authors.join(", ")}` : ""}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <PickList heading="Not found in Open Library, so not shown:" picks={job.notFound} />
+      <PickList heading="Couldn't be checked, because Open Library didn't answer:" picks={job.unchecked} />
     </div>
+  );
+}
+
+function PickList({ heading, picks }: { heading: string; picks: ImportJob["notFound"] }) {
+  if (picks.length === 0) return null;
+  return (
+    <>
+      <p className={TEXT}>{heading}</p>
+      <ul className="list-disc pl-5 text-meta leading-meta text-ink-2">
+        {picks.map((pick) => (
+          <li key={`${pick.title}|${pick.authors.join(",")}`}>
+            {pick.title}
+            {pick.authors.length > 0 ? `, ${pick.authors.join(", ")}` : ""}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
