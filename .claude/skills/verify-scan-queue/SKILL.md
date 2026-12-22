@@ -41,10 +41,10 @@ Four broke and are fixed:
   45](../../../corpus/briefs/done/45-a-book-waits-to-be-looked-up-once.md)). Looking in the tab's own list breaks it
   (`Queue.looks-in-its-list.cfg`).
 
-The last one breaks. Each of its paths was replayed on the real code, and it has a brief.
-
-- **`ADoneScanStaysDone`, the rest.** The browser refuses to delete the scan, the page is closed before it is deleted,
-  or another tab still lists it. [Task 46](../../../corpus/briefs/todo/46-a-scan-that-is-done-stays-done.md).
+- **`ADoneScanStaysDone`, the rest.** The browser refused to delete the scan, the page was closed before it was
+  deleted, or another tab still listed it. Now a scan leaves the store before the list, "Saved" comes after that, and
+  "Review" asks the store first ([task 46](../../../corpus/briefs/done/46-a-scan-that-is-done-stays-done.md)). Both
+  halves are needed (`Queue.takes-list-first.cfg`, `Queue.opens-from-its-list.cfg`).
 
 The three `Queue.fixed-*.cfg` hold with all the fixes. Each fix was also checked alone, in the model and on a copy of
 the code.
@@ -56,8 +56,8 @@ node vendor/house-style/bin/check-models.mjs run verify-scan-queue
 npx vitest run web/src/offline/queue.replay.test.ts
 ```
 
-The first needs Java 11 or later and takes one to three minutes. In the second, a plain test does the steps and an
-`it.fails` test names the rule. An `it.fails` that turns red means the bug is gone.
+The first needs Java 11 or later and takes one to three minutes. In the second, one test does the steps and the next
+ones name the rules. A finding that isn't fixed yet is an `it.fails`: one that turns red means the bug is gone.
 
 The replay calls the real `AddBookPage` with a small stand-in for React's hooks, because the repo has no DOM for tests.
 A tab is a fresh copy of the modules, and two tabs share one stand-in for IndexedDB. The server is the real one, on a

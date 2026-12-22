@@ -1,6 +1,7 @@
 import type { LookupResponse } from "@shelfmark/shared";
 import { useSyncExternalStore } from "react";
 import { isApiError } from "../api";
+import { inOrder, inStore, STORES } from "./db";
 import {
   addScan,
   clearQueue,
@@ -121,12 +122,35 @@ export async function queueScan(isbn13: string, shelf: string | null): Promise<"
   return stored.added ? "queued" : "already";
 }
 
-export function takeScan(id: number): void {
+function unlist(id: number): void {
   entries = entries.filter((scan) => scan.id !== id);
   answers.delete(id);
   refused.delete(id);
   publish();
-  void removeScan(id);
+}
+
+/** The scan leaves the store first, then the list. One that can't be deleted stays, and is looked up again. */
+export async function takeScan(id: number): Promise<void> {
+  if (await removeScan(id)) return unlist(id);
+  answers.delete(id);
+  refused.delete(id);
+  publish();
+  void drain();
+}
+
+/**
+ * The scan as this tab lists it, after asking the store: another tab may have ended it. A store that can't be read
+ * hides nothing.
+ */
+export async function findScan(id: number): Promise<QueueItem | null> {
+  const gone = await inOrder(() =>
+    inStore<QueuedScan | undefined>(STORES.queue, "readonly", (store) => store.get(id)),
+  ).then(
+    (stored) => stored === undefined,
+    () => false,
+  );
+  if (gone) unlist(id);
+  return snapshot.items.find((item) => item.id === id) ?? null;
 }
 
 export async function clearScanQueue(): Promise<void> {

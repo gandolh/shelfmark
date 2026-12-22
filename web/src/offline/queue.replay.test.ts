@@ -496,7 +496,7 @@ describe("two tabs have the same waiting scan", () => {
     expect(copies).toBe(1);
   });
 
-  it.fails("a scan that one tab finished isn't offered as new in the other", () => {
+  it("a scan that one tab finished isn't offered as new in the other", () => {
     expect(offeredAgain).not.toBe("found");
   });
 });
@@ -658,11 +658,11 @@ describe("a removed scan is still in the store", () => {
     expect(shownNextTime.stopsWorking).toBe("Waiting to look up (1)");
   });
 
-  it.fails("the page said so when the browser refused", () => {
+  it("the page said so when the browser refused", () => {
     expect(shown.refusesToDelete).toBe(shownNextTime.refusesToDelete);
   });
 
-  it.fails("the page still showed it when it was closed", () => {
+  it("the page still showed it when it was closed", () => {
     expect(shown.stopsWorking).toBe(shownNextTime.stopsWorking);
   });
 });

@@ -35,16 +35,16 @@ CONSTANTS
               \*   "its list"       it looks in the tab's memory, then stores the scan
               \*   "the store"      it looks and stores in one transaction (the code today)
   Takes,      \* how takeScan ends a scan:
-              \*   "list first"     off the list, then out of the store, whatever comes of it (the code today)
-              \*   "store first"    out of the store, then off the list. A failure leaves it on the list
+              \*   "list first"     off the list, then out of the store, whatever comes of it
+              \*   "store first"    out of the store, then off the list. A failure leaves it on the list (the code today)
               \*   "before saving"  the same as today, but before the book is saved
   LookAgain,  \* what "Look up again" does with the scan the form came from:
               \*   "forgets it"
               \*   "keeps it"               the scan ends with the book. Leaving before the answer ends nothing (the code today)
               \*   "keeps it all the way"   the same, and leaving before the answer ends it
   Opens       \* what "Review" and "Add by hand" open:
-              \*   "its list"       what the tab has in memory (the code today)
-              \*   "the store"      the scan, if it is still in the store
+              \*   "its list"       what the tab has in memory
+              \*   "the store"      the scan, if it is still in the store (the code today)
 
 Scans == 1..MaxScans
 Saves == 1..MaxSaves
@@ -222,8 +222,8 @@ RemoveScan(t, s) ==
   /\ done' = done \cup {s}
   /\ UNCHANGED <<kept, books, open, adding, sheet, save, trouble, wanted, settled, offered>>
 
-(* removeScan's second handler: the failure is dropped. With "store first" the scan stays on the list and is looked *)
-(* up again.                                                                                                       *)
+(* removeScan answers false. With "store first" the scan stays on the list and is looked up again. Before, the     *)
+(* failure was dropped.                                                                                            *)
 RemovalFails(t, s) ==
   /\ "removal fails" \in Happens
   /\ trouble < MaxTrouble
@@ -313,7 +313,8 @@ CreateBook(i) ==
 
 Shows(t, i) == sheet[t].says = "saving" /\ sheet[t].save = i
 
-(* AddBookPage.tsx, save after createBook: takeScan, then "Saved". *)
+(* AddBookPage.tsx, save after createBook: takeScan, then "Saved". The code says it once the removal has answered; *)
+(* here the sheet closes at once, which allows more orders than the code has.                                       *)
 Saved(i) ==
   LET t == save[i].tab
       from == Ends(save[i].from) IN

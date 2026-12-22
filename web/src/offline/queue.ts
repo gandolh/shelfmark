@@ -47,10 +47,10 @@ export function loadQueue(): Promise<QueuedScan[]> {
   );
 }
 
-export function removeScan(id: number): Promise<void> {
+export function removeScan(id: number): Promise<boolean> {
   return inOrder(() => inStore(STORES.queue, "readwrite", (store) => store.delete(id))).then(
-    () => undefined,
-    () => undefined,
+    () => true,
+    () => false,
   );
 }
 

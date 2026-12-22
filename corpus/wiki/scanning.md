@@ -177,10 +177,10 @@ sheet's discard or "Remove" in the list), so abandoning the sheet any other way 
 nothing. Sign out clears it.
 
 A checked model tries this in every order of its steps, with two tabs and lost answers
-([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is
-lost. A second copy and a book on the list twice can no longer happen (tasks 43 and 45): "Look it up later" looks for
-the scan and stores it in one transaction, which the browser runs one at a time across tabs, and says "already waiting"
-when it finds one. A finished scan can still come back: task 46.
+([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is lost, and tasks
+43 to 46 closed what it found. "Look it up later" looks and stores in one transaction. A finished scan leaves the store
+before the list, "Saved" comes after that, and "Review" asks the store first. One the browser can't delete stays on the
+list and is looked up again.
 
 ## What a code means
 

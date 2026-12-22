@@ -75,6 +75,7 @@ estate calls of 2026-11-09. The product calls are in
 - **A second copy only when you ask** (2026-12-22, brief 43). `POST /api/books` takes `knownCopies` and answers 409 when the library has more books with the ISBN; the add page then shows the sheet of a book you have, and a save with no answer no longer says "Not saved". Built on local `main`, not deployed (`node cli.ts shelfmark all`).
 - **"Look up again" ends its scan** (2026-12-22, brief 44). The sheet keeps the waiting scan it came from through a second lookup, so saving the book takes it off the queue. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`; brief 43 needs `all`, which covers both).
 - **A book waits once** (2026-12-22, brief 45). Two presses or two tabs keep one scan of an ISBN: the queue looks and stores in one IndexedDB transaction, still at database version 2. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`; brief 43 needs `all`, which covers it).
+- **A finished scan stays finished** (2026-12-22, brief 46). A scan leaves the phone's storage before the list, "Saved" comes after that, and "Review" and "Add by hand" ask the store first. Every finding of the checked model is now fixed. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`; brief 43 needs `all`, which covers it).
 - **Pages in the Library** (2026-11-02). The table and the covers show one
   page at a time, with a pager under the list
   ([library-table.md](library-table.md)).

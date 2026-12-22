@@ -1096,7 +1096,7 @@ In the order to build them. Each fix passed the model alone and with the others.
   saved book stayed on the waiting list.
 - [Task 45](briefs/done/45-a-book-waits-to-be-looked-up-once.md), A book waits to be looked up once: two presses or two
   tabs put it on the list twice.
-- [Task 46](briefs/todo/46-a-scan-that-is-done-stays-done.md), A scan that is done stays done: a failed or late removal,
+- [Task 46](briefs/done/46-a-scan-that-is-done-stays-done.md), A scan that is done stays done: a failed or late removal,
   or another tab, brought it back.
 
 ## [2026-12-22] done | Task 38: a checked model of the scan queue, and charts of the main flows
@@ -1144,3 +1144,8 @@ A waiting scan that is found on the second lookup leaves the queue when its book
 
 Two presses of "Look it up later", or two tabs, now keep one scan: it is looked for and stored in one transaction.
 Deploy web, not done. See [the brief](briefs/done/45-a-book-waits-to-be-looked-up-once.md).
+
+## [2026-12-22] done | Task 46: a scan that is done stays done
+
+A saved or removed scan no longer comes back after a refused delete, a page closed too early, or in another tab. Deploy
+web, not done. See [the brief](briefs/done/46-a-scan-that-is-done-stays-done.md).

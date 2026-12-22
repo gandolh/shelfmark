@@ -4,7 +4,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from
 import { createBook, patchBook, reloadBooks, useBooks } from "../books/store";
 import { isApiError } from "../api";
 import { answerFor, loadLibraryCopy } from "../offline/library";
-import { queueScan, startScanQueue, takeScan, useScanQueue } from "../offline/queueStore";
+import { findScan, queueScan, startScanQueue, takeScan, useScanQueue } from "../offline/queueStore";
 import { CheckIcon } from "../components/icons";
 import { Page } from "../layout/Page";
 import { DESKTOP_QUERY, useIsDesktop } from "../layout/viewport";
@@ -182,6 +182,8 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     let book: Book;
     try {
       book = await createBook({ ...body, knownCopies });
+      // "Saved" waits for the removal: a page closed before it has said nothing.
+      if (scan !== null) await takeScan(scan);
     } catch (error) {
       if (isApiError(error, "conflict") && body.isbn13) {
         memo.forget(body.isbn13);
@@ -196,7 +198,6 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     } finally {
       saving.current = false;
     }
-    if (scan !== null) takeScan(scan);
     if (book.isbn13 !== null) memo.forget(book.isbn13);
     dispatch({
       type: "saved",
@@ -218,13 +219,13 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     let book: Book;
     try {
       book = await patchBook(bookId, { collection: "owned", shelf, acquiredOn: todayIso() });
+      if (scan !== null) await takeScan(scan);
     } catch (error) {
       dispatch({ type: "save-failed", failure: saveFailure(error, { isbn13: currentIsbn(step) }) });
       return;
     } finally {
       saving.current = false;
     }
-    if (scan !== null) takeScan(scan);
     if (book.isbn13 !== null) memo.forget(book.isbn13);
     dispatch({ type: "saved", book: { id: book.id, title: book.title, shelf: book.shelf }, outcome: "bought" });
     isbnField.current?.reset();
@@ -239,7 +240,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     buy: (bookId, shelf) => void buy(bookId, shelf),
     saveForm: (fields, base, photo) => void save(bodyFromForm(fields, base), base.cover, photo),
     discard: () => {
-      if (fromQueue !== null && !isSaving(step) && endsQueuedScan(step)) takeScan(fromQueue);
+      if (fromQueue !== null && !isSaving(step) && endsQueuedScan(step)) void takeScan(fromQueue);
       dispatch({ type: "discard" });
       isbnField.current?.reset();
     },
@@ -252,12 +253,12 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     retry: () => dispatch({ type: "retry" }),
     lookLater: (isbn13, shelf) =>
       void queueScan(isbn13, shelf).then((outcome) => dispatch({ type: "queued", isbn13, outcome })),
-    openQueued: (id) => {
-      const item = queue.find((queued) => queued.id === id);
-      if (item === undefined) return;
-      dispatch({ type: "open-queued", id, isbn13: item.isbn13, lookup: item.lookup, shelf: item.shelf });
-    },
-    removeQueued: takeScan,
+    openQueued: (id) =>
+      void findScan(id).then((item) => {
+        if (item === null) return;
+        dispatch({ type: "open-queued", id, isbn13: item.isbn13, lookup: item.lookup, shelf: item.shelf });
+      }),
+    removeQueued: (id) => void takeScan(id),
     submitIsbn: (isbn13) => dispatch({ type: "submit-isbn", isbn13, known: memo.get(isbn13) }),
   };
 

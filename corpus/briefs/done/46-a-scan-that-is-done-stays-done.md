@@ -62,3 +62,17 @@ All settled. None is open.
 - Three tests in `queue.replay.test.ts` lose their `.fails` and pass: "a scan that one tab finished isn't offered as new
   in the other", "the page said so when the browser refused" and "the page still showed it when it was closed".
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 46)".
+
+- The three replays lost their `.fails` and pass. No `it.fails` is left in `queue.replay.test.ts`.
+- `takeScan` is now async. `save` and `buy` wait for it inside the block that holds off a second save. `findScan` in
+  `queueStore.ts` is what "Review" and "Add by hand" ask.
+- The `today` configs of `verify-scan-queue` delete from the store first and open from the store.
+  `Queue.takes-list-first.cfg` and `Queue.opens-from-its-list.cfg` keep each old half and still break
+  `ADoneScanStaysDone`.
+- No test covers a store that can't be read (the list is believed), or the second lookup after a refused delete: the
+  brief limited the replay file to removing `.fails`.
+- Deploy: web only, not done.
