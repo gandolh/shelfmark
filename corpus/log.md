@@ -1105,3 +1105,26 @@ In the order to build them. Each fix passed the model alone and with the others.
 on the real page, queue and server. All four suspicions were true, and the model found four more paths. No waiting scan
 is lost. `docs/user-flows.md` has four charts. `check:conventions` now fails when a covered file changes and the model
 hasn't been looked at again. No product code changed. See [the brief](briefs/done/38-a-checked-model-of-the-scan-queue.md).
+
+## [2026-12-22] todo | Tasks 47 to 54 filed: a deeper improvements sweep
+
+An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
+brief. Nothing was built.
+
+- [Task 47](briefs/todo/47-shelfmark-opens-without-a-network.md), Shelfmark opens without a network and still answers:
+  opened in a shop without a signal, the app now answers "do I own this?" from its own copy.
+- [Task 48](briefs/todo/48-an-import-can-be-run-twice.md), An import can be run twice without a second copy of every
+  book: books without an ISBN are recognised in a second import, and a server that is down stops the import.
+- [Task 49](briefs/todo/49-a-waiting-scan-opens-with-todays-library.md), A scan that waited is checked against the
+  library when it is opened: a queued scan says at once that you have the book by now, leaves the list when its book
+  is saved another way, and keeps its shelf.
+- [Task 50](briefs/todo/50-a-refused-scan-is-tried-again.md), A waiting scan that met a busy server is tried again: a
+  502, a 429 or an ended session no longer marks waiting scans as failed.
+- [Task 51](briefs/todo/51-a-page-left-open-sees-the-other-device.md), A library left open sees what the other device
+  did: the list loads again when you come back to it, and saving tags keeps the tags another device added.
+- [Task 52](briefs/todo/52-the-offline-notice-takes-its-own-row.md), The offline notice stops covering the Add tabs:
+  without a network, "Type ISBN" can be tapped on the phone again.
+- [Task 53](briefs/todo/53-arrow-keys-move-through-the-table-again.md), The arrow keys move through the table again:
+  arrows, Page Down, Home and End work in the library table.
+- [Task 54](briefs/todo/54-only-your-own-books-hide-a-recommendation.md), Only your own books hide a recommendation:
+  looking a book up without saving it no longer hides it from the recommendations.

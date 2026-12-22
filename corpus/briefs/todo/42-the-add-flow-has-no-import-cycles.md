@@ -47,3 +47,10 @@ All settled. None is open.
 
 - `npm run check` exits 0 with no cycle reported.
 - The diff in `web/src/add/` is imports and moved lines only. Nothing to deploy.
+
+## Note from task 38 (2026-12-22)
+
+`web/src/add/flow.ts` is one of the files the checked model of the scan queue covers. After the move,
+`check:conventions` fails until you follow "When you change the code" in `.claude/skills/verify-scan-queue/SKILL.md` and
+run `node vendor/house-style/bin/check-models.mjs sync verify-scan-queue`, which needs Java 11. Moving types changes no
+step of the model.
