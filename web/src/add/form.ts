@@ -1,16 +1,6 @@
 import { parseIsbn, type Status } from "@shelfmark/shared";
 import { isbnProblem } from "./words";
-
-export interface FormValues {
-  title: string;
-  subtitle: string;
-  author: string;
-  publisher: string;
-  year: string;
-  isbn: string;
-  shelf: string | null;
-  status: Status;
-}
+import type { FormValues } from "./types";
 
 export type FormField = "title" | "subtitle" | "author" | "publisher" | "year" | "isbn";
 export type FormErrors = Partial<Record<FormField, string>>;

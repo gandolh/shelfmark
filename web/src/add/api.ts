@@ -1,7 +1,7 @@
 import { coverInfoSchema, lookupResponseSchema, type CoverInfo, type LookupResponse } from "@shelfmark/shared";
 import { apiBlob, apiRequest, coverPath, isApiError } from "../api";
 import { coverChanged } from "../books/store";
-import type { CoverPlan } from "./flow";
+import type { CoverPlan } from "./types";
 
 type CallOptions = { signal?: AbortSignal };
 

@@ -32,12 +32,8 @@ import {
   lookupFromLibrary,
   scannerPaused,
   todayIso,
-  type CoverPlan,
-  type FlowState,
-  type Mode,
-  type Notice,
-  type SavedOutcome,
 } from "./flow";
+import type { CoverPlan, FlowState, Mode, Notice, SavedOutcome } from "./types";
 import { BarcodeIcon, TorchIcon } from "./icons";
 import { IsbnField, type IsbnFieldHandle } from "./IsbnField";
 import { createLookupMemo } from "./memo";

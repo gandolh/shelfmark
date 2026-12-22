@@ -3,7 +3,7 @@ import { isApiError } from "../api";
 import { authorLine } from "../components/cover";
 import type { OfflineAnswer } from "../offline/library";
 import type { QueueItem } from "../offline/queueStore";
-import type { FlowState, Notice } from "./flow";
+import type { FlowState, Notice, Failure } from "./types";
 
 type IsbnReason = Extract<ParseIsbnResult, { ok: false }>["reason"];
 
@@ -146,11 +146,6 @@ export function ownedLine(owned: LookupResponse["owned"], now: Date): string {
 
 export function sessionCount(added: number): string {
   return `${added} added this session`;
-}
-
-export interface Failure {
-  message: string;
-  network: boolean;
 }
 
 export function lookupFailure(error: unknown): Failure {

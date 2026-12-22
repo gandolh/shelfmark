@@ -54,3 +54,15 @@ All settled. None is open.
 `check:conventions` fails until you follow "When you change the code" in `.claude/skills/verify-scan-queue/SKILL.md` and
 run `node vendor/house-style/bin/check-models.mjs sync verify-scan-queue`, which needs Java 11. Moving types changes no
 step of the model.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 42)".
+
+- `web/src/add/types.ts` holds the flow's types. `Failure` (from `words.ts`) and `FormValues` (from `form.ts`) moved
+  with them, or the types file would have been in a cycle itself. `FlowEvent` stays with the reducer.
+- Outside `web/src/add/`, only the imports of `book/useLookup.ts` and `offline/queue.replay.test.ts` changed.
+- `.dependency-cruiser.cjs` has no rule of its own and `check-structure` runs without `--warn-only`. A cycle added on
+  purpose failed the check.
+- The scan queue model was synced after `flow.ts` changed. No step of the model changed.
+- Nothing to deploy.

@@ -1,7 +1,7 @@
 import { cn } from "../lib/cn";
 import { segmentedItem, segmentedTrack } from "../components/segmented";
 import { Tab, TabsList } from "../components/ui/Tabs";
-import type { Mode } from "./flow";
+import type { Mode } from "./types";
 
 export const MODES: readonly { value: Mode; label: string }[] = [
   { value: "scan", label: "Scan" },

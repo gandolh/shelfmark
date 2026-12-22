@@ -4,92 +4,26 @@ import {
   type BookCreate,
   type Collection,
   type Draft,
-  type LookupSource,
   type LookupResponse,
   type Status,
 } from "@shelfmark/shared";
 import type { OfflineAnswer } from "../offline/library";
 import type { ScannedCode } from "../scanner/detector";
-import { EMPTY_FORM, joinAuthors, type FormFields, type FormValues } from "./form";
-import type { Failure } from "./words";
-
-export type Mode = "scan" | "isbn" | "manual";
-
-export type CoverPlan =
-  | { kind: "candidates"; urls: readonly string[] }
-  | { kind: "copy"; fromId: number; coverUpdatedAt: string | null }
-  | { kind: "none" };
-
-export type Details = Omit<BookCreate, "shelf" | "status" | "collection">;
-
-export interface Proposal {
-  details: Details;
-  origin: readonly LookupSource[] | "copy";
-  cover: CoverPlan;
-}
-
-export interface FormBase {
-  details: Partial<Details>;
-  cover: CoverPlan;
-}
-
-export type FormInitial = Omit<FormValues, "shelf"> & { shelf?: string | null };
-
-export type FormReason = "manual" | "not-found" | "untitled" | "edit" | "barcode" | "failed" | "copy";
-
-export interface SaveState {
-  saving: boolean;
-  failure: Failure | null;
-}
-
-export type Step =
-  | { kind: "ready"; id: number }
-  | { kind: "typing"; id: number; code: string }
-  | { kind: "looking"; id: number; isbn13: string }
-  | { kind: "other"; id: number; code: string }
-  | { kind: "failed"; id: number; isbn13: string; failure: Failure }
-  | { kind: "offline"; id: number; isbn13: string; answer: OfflineAnswer }
-  | { kind: "owned"; id: number; lookup: LookupResponse }
-  | { kind: "wishlisted"; id: number; lookup: LookupResponse; save: SaveState }
-  | {
-      kind: "found";
-      id: number;
-      lookup: LookupResponse | null;
-      proposal: Proposal;
-      save: SaveState;
-      shelf?: string | null;
-    }
-  | { kind: "queue"; id: number }
-  | {
-      kind: "form";
-      id: number;
-      reason: FormReason;
-      lookup: LookupResponse | null;
-      initial: FormInitial;
-      base: FormBase;
-      save: SaveState;
-    };
-
-export type StepKind = Step["kind"];
-
-export type Notice =
-  | { id: number; kind: "saved"; bookId: number; title: string; outcome?: SavedOutcome }
-  | { id: number; kind: "cover-failed"; bookId: number; title: string }
-  | { id: number; kind: "queued"; isbn13: string; outcome: QueueOutcome };
-
-export type QueueOutcome = "queued" | "already" | "failed";
-
-export type SavedOutcome = "wishlist" | "bought";
-
-export interface FlowState {
-  mode: Mode;
-  step: Step;
-  next: number;
-  added: number;
-  lastShelf: string | null | undefined;
-  notice: Notice | null;
-  queued: number | null;
-}
+import { EMPTY_FORM, joinAuthors, type FormFields } from "./form";
+import type {
+  Failure,
+  Details,
+  FlowState,
+  FormBase,
+  FormInitial,
+  Mode,
+  Notice,
+  Proposal,
+  QueueOutcome,
+  SaveState,
+  SavedOutcome,
+  Step,
+} from "./types";
 
 export type FlowEvent =
   | { type: "mode"; mode: Mode }

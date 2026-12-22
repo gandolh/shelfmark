@@ -1078,7 +1078,7 @@ before it became a brief. Nothing was built.
   called missing: an outage made real books read as invented.
 - [Task 41](briefs/done/41-an-unreachable-server-is-not-an-empty-wishlist.md), An unreachable server is not an empty
   wishlist: the wishlist and the stats say when the books couldn't be loaded.
-- [Task 42](briefs/todo/42-the-add-flow-has-no-import-cycles.md), The add flow has no import cycles: two cycles go,
+- [Task 42](briefs/done/42-the-add-flow-has-no-import-cycles.md), The add flow has no import cycles: two cycles go,
   and the checks become errors again.
 
 ## [2026-12-22] done | Dependencies: faulty packages moved
@@ -1169,3 +1169,8 @@ A book looked up and not saved no longer hides its recommendation. Deploy server
 
 The wishlist and the stats say when your books didn't load and offer to try again. Deploy web, not done. See
 [the brief](briefs/done/41-an-unreachable-server-is-not-an-empty-wishlist.md).
+
+## [2026-12-22] done | Task 42: The add flow has no import cycles
+
+The add flow's types live in one file, so no import cycle is left and both cycle and structure checks are strict.
+Nothing to deploy. See [the brief](briefs/done/42-the-add-flow-has-no-import-cycles.md).

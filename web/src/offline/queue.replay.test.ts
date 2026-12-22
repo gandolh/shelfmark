@@ -11,7 +11,7 @@ import { databasePath, openDb } from "../../../server/src/db/open";
 import { openAccounts, seedOwner } from "../../../server/src/plugins/auth/accounts";
 import type { FormFields } from "../add/form";
 import type { SheetActions } from "../add/ResultSheet";
-import type { Step } from "../add/flow";
+import type { Step } from "../add/types";
 import type { QueueItem } from "./queueStore";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });

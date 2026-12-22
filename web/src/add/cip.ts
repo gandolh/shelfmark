@@ -1,5 +1,6 @@
 import type { CipFields } from "../ocr/block";
-import { joinAuthors, type FormField, type FormValues } from "./form";
+import { joinAuthors, type FormField } from "./form";
+import type { FormValues } from "./types";
 
 export type CipValues = Partial<Record<FormField, string>>;
 

@@ -1,7 +1,8 @@
 import type { LookupResponse } from "@shelfmark/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookupIsbn } from "../add/api";
-import { lookupFailure, type Failure } from "../add/words";
+import { lookupFailure } from "../add/words";
+import type { Failure } from "../add/types";
 
 export type LookupState =
   | { kind: "idle" }

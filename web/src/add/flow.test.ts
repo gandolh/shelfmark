@@ -16,10 +16,8 @@ import {
   scannerPaused,
   todayIso,
   type FlowEvent,
-  type FlowState,
-  type Mode,
-  type Step,
 } from "./flow";
+import type { FlowState, Mode, Step } from "./types";
 import type { OfflineAnswer } from "../offline/library";
 import { readForm } from "./form";
 

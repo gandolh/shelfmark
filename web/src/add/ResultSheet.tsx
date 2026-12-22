@@ -7,16 +7,9 @@ import { Sheet } from "../components/Sheet";
 import type { QueueItem } from "../offline/queueStore";
 import { bookRoute } from "../router";
 import { CoverCapture, type CoverPhoto } from "./CoverCapture";
-import {
-  newestCopy,
-  wishlistedCopy,
-  type FormBase,
-  type FormReason,
-  type Mode,
-  type Proposal,
-  type Step,
-} from "./flow";
-import type { FormFields, FormValues } from "./form";
+import { newestCopy, wishlistedCopy } from "./flow";
+import type { FormBase, FormReason, Mode, Proposal, Step, FormValues } from "./types";
+import type { FormFields } from "./form";
 import { AlertIcon, BarcodeIcon } from "./icons";
 import { IsbnField } from "./IsbnField";
 import { FailureLine, ManualForm } from "./ManualForm";
