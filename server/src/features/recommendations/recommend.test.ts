@@ -157,6 +157,39 @@ describe("store", () => {
     expect(clash.map((c) => (c as { key: string }).key).sort()).toEqual(["OL1W", "OL2W"]);
   });
 
+  it("hides a work looked up under another edition only while a book in the library has that ISBN", () => {
+    const db = open();
+    const store = createRecommendationStore(db);
+    store.append([
+      {
+        key: "OL27448W",
+        workKey: "OL27448W",
+        title: "The Lord of the Rings",
+        authors: ["J. R. R. Tolkien"],
+        year: 1954,
+        language: "en",
+        coverUrl: null,
+        isbns: ["9780618640157"],
+        reasons: ["r"],
+        source: "claude",
+        score: 0,
+      },
+    ]);
+    db.prepare(
+      "INSERT INTO lookup_cache (isbn13, source, outcome, response, fetched_at) VALUES (?, 'openlibrary', 'found', ?, 'now')",
+    ).run(
+      "9786069135624",
+      JSON.stringify({ details: { "ISBN:9786069135624": { details: { works: [{ key: "/works/OL27448W" }] } } } }),
+    );
+    const listed = () => store.list(30).map((r) => r.title);
+
+    expect(listed()).toEqual(["The Lord of the Rings"]);
+    insertBook(db, "Stăpânul inelelor", ["Somebody"], "9786069135624");
+    expect(listed()).toEqual([]);
+    db.prepare("DELETE FROM books WHERE isbn13 = ?").run("9786069135624");
+    expect(listed()).toEqual(["The Lord of the Rings"]);
+  });
+
   const stored = (key: string, title: string, language: string | null, source: "claude" | "similar", score = 0) => ({
     key,
     workKey: key,

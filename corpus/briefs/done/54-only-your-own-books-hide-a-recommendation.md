@@ -47,3 +47,13 @@ All settled. None is open.
 
 - Both halves of the test pass, and the tests that are there still pass.
 - `npm run check` exits 0. Deploy step: the server, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 54)".
+
+- The statement that reads cached Open Library answers now joins `books` on the ISBN, so only a library book's answer
+  counts.
+- The test failed first: the list was empty with no book in the library. It also deletes the book and finds the
+  recommendation back.
+- Deploy: the server, not done.

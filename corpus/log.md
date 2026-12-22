@@ -1126,7 +1126,7 @@ brief. Nothing was built.
   without a network, "Type ISBN" can be tapped on the phone again.
 - [Task 53](briefs/todo/53-arrow-keys-move-through-the-table-again.md), The arrow keys move through the table again:
   arrows, Page Down, Home and End work in the library table.
-- [Task 54](briefs/todo/54-only-your-own-books-hide-a-recommendation.md), Only your own books hide a recommendation:
+- [Task 54](briefs/done/54-only-your-own-books-hide-a-recommendation.md), Only your own books hide a recommendation:
   looking a book up without saving it no longer hides it from the recommendations.
 
 ## [2026-12-22] done | Task 43: a second copy is saved only when you ask for one
@@ -1159,3 +1159,8 @@ When Open Library answers no search, "Find again" fails, says so and keeps the l
 
 A pick whose lookup failed is listed as not checked, and no longer as not found. Deploy `all`, not done. See
 [the brief](briefs/done/40-a-pick-nobody-could-check-is-not-called-missing.md).
+
+## [2026-12-22] done | Task 54: Only your own books hide a recommendation
+
+A book looked up and not saved no longer hides its recommendation. Deploy server, not done. See
+[the brief](briefs/done/54-only-your-own-books-hide-a-recommendation.md).

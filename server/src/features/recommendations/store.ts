@@ -98,7 +98,8 @@ export function createRecommendationStore(db: Db, now: () => Date = () => new Da
     "SELECT isbn13, title, authors FROM books",
   );
   const cached = db.prepare<[], { isbn13: string; response: string }>(
-    "SELECT isbn13, response FROM lookup_cache WHERE source = 'openlibrary' AND outcome = 'found'",
+    `SELECT c.isbn13, c.response FROM lookup_cache c JOIN books b ON b.isbn13 = c.isbn13
+     WHERE c.source = 'openlibrary' AND c.outcome = 'found'`,
   );
   const dismissals = db.prepare<[], { key: string; kind: "work" | "title" }>(
     "SELECT key, kind FROM recommendation_dismissals",

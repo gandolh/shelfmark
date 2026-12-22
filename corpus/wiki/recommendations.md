@@ -43,7 +43,7 @@ The owner's rule (2026-12-02): both sources recommend only Romanian or English b
 
 ## Dedup (`dedup.ts`)
 
-A candidate from either source is dropped if (a) an ISBN of any edition equals a `books.isbn13`; (b) its work key equals one resolved for a library book, read from the Open Library edition record in `lookup_cache`; (c) its title key equals a book's (title folded for case and diacritics, subtitle after ":" cut, punctuation and a leading article dropped, first author's surname appended); (d) it matches a dismissal by work key or title key. Both collections count. The same filter runs on import, on refresh, and **again on every read of the list**, so a book added since never lingers. Editions of one work merge into one candidate.
+A candidate from either source is dropped if (a) an ISBN of any edition equals a `books.isbn13`; (b) its work key equals one resolved for a library book, read from the Open Library edition record in `lookup_cache` for an ISBN that a book has (a lookup that was not saved does not count); (c) its title key equals a book's (title folded for case and diacritics, subtitle after ":" cut, punctuation and a leading article dropped, first author's surname appended); (d) it matches a dismissal by work key or title key. Both collections count. The same filter runs on import, on refresh, and **again on every read of the list**, so a book added since never lingers. Editions of one work merge into one candidate.
 
 ```sql
 SELECT r.key FROM recommendations r JOIN books b
