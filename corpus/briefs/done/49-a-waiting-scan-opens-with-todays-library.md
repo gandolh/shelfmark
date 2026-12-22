@@ -68,3 +68,23 @@ All settled. None is open.
 - Queue a scan, save the book on another device, open the scan after the book list has loaded: it says that you have
   it and on which shelf.
 - The model's runs give their recorded results. `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 49)".
+
+- `open-queued` carries the page's book list and, without a network, the phone's answer. `lookupNow` in
+  `web/src/add/flow.ts` compares with `lookupFromLibrary`, the function of task 43. The list only adds to the answer: it
+  can be older, and then it would hide a book the lookup had just found. So a book you deleted after the lookup still
+  opens as "Already in your library", as before.
+- The phone's copy has no ids, so a book that only it knows opens as the offline answer. Leaving that sheet keeps the
+  scan, as task 44 says.
+- `takeScansOf` in `web/src/offline/queueStore.ts` ends a saved book's scans. It reads the store first, because a tab
+  doesn't list what another tab kept.
+- `queued` in `FlowState` is now `{ id, shelf }`. The shelf also reaches "On your wishlist", which took one line in
+  `ResultSheet.tsx`, and "Add another copy".
+- A wish added from the recommendations, and "I bought it" on a book's own page, don't end a waiting scan. It opens
+  with what the library says.
+- The replay "a book that waits is scanned again with a network" expected the old list, so it now expects an empty one.
+- The model has a new constant, `SaveEnds`, and three new configs. All 29 give their recorded result.
+- `npm run check` exit 0. Deploy: web only, not done.

@@ -14,7 +14,7 @@ CONSTANTS
   MaxTrouble, \* how often something goes wrong: an answer is lost, a removal fails, a page is closed
   Happens,    \* what else can happen in this run:
               \*   "direct"         the book is scanned with a network, too. Without it every scan is made offline
-              \*   "again"          "Look up again" is pressed in the by-hand form
+              \*   "again"          "Look up again" is pressed in the by-hand form, or "Try again online" on the offline answer
               \*   "asks"           "Add another copy" is pressed, once
               \*   "leaves"         the sheet is left by another tab of the page, or by another page
               \*   "twice"          "Look it up later" is pressed twice
@@ -38,6 +38,10 @@ CONSTANTS
               \*   "list first"     off the list, then out of the store, whatever comes of it
               \*   "store first"    out of the store, then off the list. A failure leaves it on the list (the code today)
               \*   "before saving"  the same as today, but before the book is saved
+  SaveEnds,   \* the scans that end with a saved book:
+              \*   "its scan"               the one its sheet was opened from
+              \*   "the tab's list"         that one, and every scan of the book on the tab's list
+              \*   "every scan"             that one, and every scan of the book on the list or in the store (the code today)
   LookAgain,  \* what "Look up again" does with the scan the form came from:
               \*   "forgets it"
               \*   "keeps it"               the scan ends with the book. Leaving before the answer ends nothing (the code today)
@@ -67,8 +71,8 @@ VARIABLES
   save,      \* [Saves -> a POST /api/books, and the tab that waits for its answer (0: nobody)]
   trouble,   \* how often something went wrong
   wanted,    \* how many copies the person wants: one, and one more for each "Add another copy"
-  settled,   \* the scans a book was saved from, and the scans the person removed on purpose
-  done,      \* the scans a page called done: it took them off its list, or said "Saved" for the sheet they opened
+  settled,   \* the scans whose book was saved, and the scans the person removed on purpose
+  done,      \* the scans a page called done: it took them off its list, or said "Saved" and left them where they were
   offered    \* TRUE once a scan that was done is opened again
 
 vars == <<store, kept, books, open, list, answer, adding, removing, sheet, save, trouble, wanted, settled, done,
@@ -176,9 +180,15 @@ Drain(t, s) ==
   /\ UNCHANGED <<store, kept, books, open, list, adding, removing, sheet, save, trouble, wanted, settled, done,
                  offered>>
 
-(* AddBookPage.tsx, openQueued: "Review", or "Add by hand" after a refused lookup. *)
+(* AddBookPage.tsx, openQueued: "Review", or "Add by hand" after a refused lookup. flow.ts, lookupNow, compares the    *)
+(* answer with the tab's book list, which can be from any moment: it shows 0 to books copies. Without a network the   *)
+(* phone's copy can know the book when both of them don't, and then the offline answer opens.                         *)
 OpenQueued(t, s) ==
-  LET copies == IF answer[t][s] = Refused THEN 0 ELSE answer[t][s] IN
+  \E listed \in 0..books, phone \in BOOLEAN :
+  LET answered == IF answer[t][s] = Refused THEN 0 ELSE answer[t][s]
+      copies == IF listed > answered THEN listed ELSE answered
+      step == IF phone THEN "offline" ELSE IF copies > 0 THEN "owned" ELSE "found" IN
+  /\ phone => copies = 0 /\ books > 0
   /\ sheet[t].step = "none"
   /\ s \in list[t]
   /\ answer[t][s] # NotYet
@@ -186,30 +196,35 @@ OpenQueued(t, s) ==
      THEN /\ list' = [list EXCEPT ![t] = @ \ {s}]
           /\ answer' = [answer EXCEPT ![t][s] = NotYet]
           /\ UNCHANGED <<sheet, offered>>
-     ELSE /\ sheet' = [sheet EXCEPT ![t] = [NoSheet EXCEPT !.step = IF copies > 0 THEN "owned" ELSE "found",
-                                                            !.scan = s, !.from = s, !.copies = copies]]
+     ELSE /\ sheet' = [sheet EXCEPT ![t] = [NoSheet EXCEPT !.step = step, !.scan = s, !.from = s, !.copies = copies]]
           /\ offered' = (offered \/ s \in done)
           /\ UNCHANGED <<list, answer>>
   /\ UNCHANGED <<store, kept, books, open, adding, removing, save, trouble, wanted, settled, done>>
 
-(* queueStore.ts, takeScan. *)
+(* queueStore.ts, takeScan, of every scan in "ended". *)
 Ends(s) == IF s = 0 THEN {} ELSE {s}
-TakeScan(t, s) ==
-  /\ removing' = [removing EXCEPT ![t] = @ \cup Ends(s)]
+TakeScans(t, ended) ==
+  /\ removing' = [removing EXCEPT ![t] = @ \cup ended]
   /\ IF Takes = "store first"
      THEN UNCHANGED <<list, answer>>
-     ELSE /\ list' = [list EXCEPT ![t] = @ \ Ends(s)]
-          /\ answer' = [answer EXCEPT ![t] = [i \in Scans |-> IF i = s THEN NotYet ELSE @[i]]]
-TakenAtOnce(s) == IF Takes = "store first" THEN {} ELSE Ends(s)
+     ELSE /\ list' = [list EXCEPT ![t] = @ \ ended]
+          /\ answer' = [answer EXCEPT ![t] = [i \in Scans |-> IF i \in ended THEN NotYet ELSE @[i]]]
+TakenAtOnce(ended) == IF Takes = "store first" THEN {} ELSE ended
+
+(* queueStore.ts, takeScansOf: which scans end with the book that a sheet of scan s saved. *)
+EndedByASave(t, s) ==
+  CASE SaveEnds = "its scan" -> Ends(s)
+    [] SaveEnds = "the tab's list" -> Ends(s) \cup list[t]
+    [] SaveEnds = "every scan" -> Ends(s) \cup list[t] \cup store
 
 (* "Remove", beside a scan that waits or was refused. *)
 RemoveQueued(t, s) ==
   /\ sheet[t].step = "none"
   /\ s \in list[t] \ removing[t]
   /\ answer[t][s] \in {NotYet, Refused}
-  /\ TakeScan(t, s)
+  /\ TakeScans(t, {s})
   /\ settled' = settled \cup {s}
-  /\ done' = done \cup TakenAtOnce(s)
+  /\ done' = done \cup TakenAtOnce({s})
   /\ UNCHANGED <<store, kept, books, open, adding, sheet, save, trouble, wanted, offered>>
 
 (* queue.ts, removeScan: one transaction. *)
@@ -233,10 +248,11 @@ RemovalFails(t, s) ==
   /\ answer' = [answer EXCEPT ![t][s] = NotYet]
   /\ UNCHANGED <<store, kept, books, open, list, adding, sheet, save, wanted, settled, done, offered>>
 
-(* AddBookPage.tsx, on.retry in the by-hand form: "Look up again". flowReducer keeps state.queued. *)
+(* AddBookPage.tsx, on.retry: "Look up again" in the by-hand form, "Try again online" on the offline answer.        *)
+(* flowReducer keeps state.queued.                                                                                   *)
 LookUpAgain(t) ==
   /\ "again" \in Happens
-  /\ sheet[t].step = "found"
+  /\ sheet[t].step \in {"found", "offline"}
   /\ ~Saving(t)
   /\ sheet' = [sheet EXCEPT ![t].step = "looking", ![t].says = "", ![t].save = 0, ![t].copies = 0,
                             ![t].scan = IF LookAgain = "forgets it" THEN 0 ELSE @]
@@ -247,11 +263,11 @@ LookUpAgain(t) ==
 (* looked up, and on the offline answer, the same button only leaves.                                                *)
 Discard(t) ==
   LET answered == sheet[t].step \in {"found", "owned"}
-      ends == IF answered \/ LookAgain # "keeps it" THEN sheet[t].scan ELSE 0 IN
+      ends == IF answered \/ LookAgain # "keeps it" THEN Ends(sheet[t].scan) ELSE {} IN
   /\ sheet[t].step # "none"
   /\ ~Saving(t)
-  /\ TakeScan(t, ends)
-  /\ settled' = IF answered THEN settled \cup Ends(ends) ELSE settled
+  /\ TakeScans(t, ends)
+  /\ settled' = IF answered THEN settled \cup ends ELSE settled
   /\ done' = done \cup TakenAtOnce(ends)
   /\ sheet' = [sheet EXCEPT ![t] = NoSheet]
   /\ UNCHANGED <<store, kept, books, open, adding, save, trouble, wanted, offered>>
@@ -285,7 +301,7 @@ Save(t) ==
                                     copies |-> sheet[t].copies, asked |-> sheet[t].asked, made |-> FALSE]]
     /\ sheet' = [sheet EXCEPT ![t].says = "saving", ![t].save = i]
     /\ IF Takes = "before saving"
-       THEN TakeScan(t, sheet[t].scan) /\ done' = done \cup Ends(sheet[t].scan)
+       THEN TakeScans(t, Ends(sheet[t].scan)) /\ done' = done \cup Ends(sheet[t].scan)
        ELSE UNCHANGED <<list, answer, removing, done>>
     /\ UNCHANGED <<store, kept, books, open, adding, trouble, wanted, settled, offered>>
 
@@ -313,17 +329,19 @@ CreateBook(i) ==
 
 Shows(t, i) == sheet[t].says = "saving" /\ sheet[t].save = i
 
-(* AddBookPage.tsx, save after createBook: takeScan, then "Saved". The code says it once the removal has answered; *)
-(* here the sheet closes at once, which allows more orders than the code has.                                       *)
+(* AddBookPage.tsx, save after createBook: takeScansOf, then "Saved". The code says it once the removals have        *)
+(* answered; here the sheet closes at once, which allows more orders than the code has. "Saved" is said of the book,  *)
+(* so a scan of it that no removal goes for counts as done, too.                                                     *)
 Saved(i) ==
   LET t == save[i].tab
-      from == Ends(save[i].from) IN
+      ended == EndedByASave(t, save[i].scan) IN
   /\ save[i].stage = "added"
-  /\ TakeScan(t, save[i].scan)
-  /\ done' = done \cup TakenAtOnce(save[i].scan) \cup (IF save[i].scan = 0 THEN from ELSE {})
+  /\ TakeScans(t, ended)
+  /\ done' = done \cup TakenAtOnce(ended) \cup (store \ ended)
+  /\ settled' = settled \cup ended
   /\ save' = [save EXCEPT ![i] = Over(@)]
   /\ sheet' = [sheet EXCEPT ![t] = IF Shows(t, i) THEN NoSheet ELSE @]
-  /\ UNCHANGED <<store, kept, books, open, adding, trouble, wanted, settled, offered>>
+  /\ UNCHANGED <<store, kept, books, open, adding, trouble, wanted, offered>>
 
 (* AddBookPage.tsx, save's catch on "conflict": a fresh book list makes the sheet "Already in your library". *)
 AlreadyThere(i) ==

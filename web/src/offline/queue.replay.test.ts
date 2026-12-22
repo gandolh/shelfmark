@@ -21,6 +21,7 @@ vi.mock("../layout/Page", () => ({ Page: "page" }));
 vi.mock("../add/IsbnField", () => ({ IsbnField: "isbn-field" }));
 
 const HOBBIT = "9780547928227";
+const ISIDOR = "9786063205583";
 
 const nextTask = () => new Promise<void>((done) => setImmediate(done));
 const aMoment = async () => {
@@ -185,8 +186,10 @@ async function createServer() {
           }
         : null,
       tried: [{ source: "openlibrary", outcome: known ? "found" : "error" }],
-      owned: copies.map(({ id, shelf, createdAt }) => ({ id, shelf, createdAt })),
-      wishlisted: [],
+      owned: copies
+        .filter((book) => book.collection === "owned")
+        .map(({ id, shelf, createdAt }) => ({ id, shelf, createdAt })),
+      wishlisted: copies.filter((book) => book.collection === "wishlist").map(({ id }) => ({ id })),
     };
     return Response.json(answer);
   }
@@ -303,6 +306,7 @@ async function openTab() {
   const hooks = createHooks();
   vi.doMock("react", async (original) => ({ ...(await original<object>()), ...hooks.react }));
   const { AddBookPage } = await import("../add/AddBookPage");
+  const { refreshBooks } = await import("../books/store");
   let page = hooks.mount(() => AddBookPage());
 
   const sheet = () => (find(page.tree, (el) => el.type === "sheet")?.props as Sheet | undefined) ?? null;
@@ -318,8 +322,13 @@ async function openTab() {
   };
   const save = () => {
     const shown = sheet()?.step;
-    if (shown?.kind === "found") on().saveProposal(shown.proposal, null, "unread", null);
-    else if (shown?.kind === "form") on().saveForm({ ...FIELDS, isbn13: shown.initial.isbn || null }, shown.base, null);
+    if (shown?.kind === "found") on().saveProposal(shown.proposal, shown.shelf ?? null, "unread", null);
+    else if (shown?.kind === "form")
+      on().saveForm(
+        { ...FIELDS, isbn13: shown.initial.isbn || null, shelf: shown.initial.shelf ?? null },
+        shown.base,
+        null,
+      );
     else throw new Error(`Nothing to save on the sheet "${step()}".`);
   };
 
@@ -337,8 +346,9 @@ async function openTab() {
       (field?.props.onSubmit as (isbn13: string) => void)(HOBBIT);
       await until(() => step() === then);
     },
-    keepForLater: async () => {
-      on().lookLater(HOBBIT, null);
+    refreshBooks,
+    keepForLater: async (shelf: string | null = null) => {
+      on().lookLater(HOBBIT, shelf);
       await until(() => step() === "ready");
     },
     openList: async () => {
@@ -395,12 +405,17 @@ function goOnline(): void {
   page.dispatchEvent(new Event("online"));
 }
 
-async function keepOneScan() {
+async function keepOneScan(shelf: string | null = null) {
   goOffline();
   const tab = await openTab();
   await tab.scan("failed");
-  await tab.keepForLater();
+  await tab.keepForLater(shelf);
   return tab;
+}
+
+async function saveOnAnotherDevice(where: { shelf: string } | { collection: "wishlist" }) {
+  await server.ask("POST", "/api/books", JSON.stringify({ title: "The Hobbit", isbn13: HOBBIT, ...where }));
+  expect(await server.books()).toHaveLength(1);
 }
 
 beforeAll(async () => {
@@ -502,23 +517,91 @@ describe("two tabs have the same waiting scan", () => {
 });
 
 describe("a book that waits is scanned again with a network", () => {
-  let copies = 0;
-
-  it("one save is of the new scan, the next one is of the scan that waited", async () => {
+  it("the save of the new scan ends the one that waited", async () => {
     const tab = await keepOneScan();
     goOnline();
     await until(() => tab.waits() === "Ready to confirm (1)");
     await tab.scan("found");
     await tab.saveAndWait();
     expect(await server.books()).toHaveLength(1);
-
-    await tab.review();
-    if (tab.step() === "found") await tab.saveAndWait();
-    copies = (await server.books()).length;
+    expect(tab.waits()).toBeNull();
+    expect(phone.waiting()).toEqual([]);
   });
 
-  it("the library has one copy", () => {
-    expect(copies).toBe(1);
+  it("the save ends the scan that another tab kept, too", async () => {
+    goOffline();
+    const tab = await openTab();
+    await keepOneScan();
+    goOnline();
+    expect(phone.waiting()).toHaveLength(1);
+    await tab.scan("found");
+    await tab.saveAndWait();
+    expect(phone.waiting()).toEqual([]);
+  });
+
+  it("“I bought it” ends the one that waited", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await until(() => tab.waits() === "Ready to confirm (1)");
+    await saveOnAnotherDevice({ collection: "wishlist" });
+    await tab.scan("wishlisted");
+    tab.on().buy((await server.books())[0]?.id ?? 0, "Study");
+    await until(() => tab.step() === "ready");
+    expect(await server.books()).toMatchObject([{ collection: "owned", shelf: "Study" }]);
+    expect(tab.waits()).toBeNull();
+    expect(phone.waiting()).toEqual([]);
+  });
+
+  it("a scan the browser won't delete stays, and says that you have the book", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await until(() => tab.waits() === "Ready to confirm (1)");
+    await tab.scan("found");
+    phone.refusesToDelete = true;
+    await tab.saveAndWait();
+    expect(phone.waiting()).toHaveLength(1);
+    await tab.review();
+    expect(tab.step()).toBe("owned");
+  });
+
+  it("the scans of other books stay", async () => {
+    goOffline();
+    await openTab();
+    const queue = await import("./queueStore");
+    await queue.queueScan(HOBBIT, null);
+    await queue.queueScan(ISIDOR, null);
+    const [, isidor] = phone.waiting();
+    await queue.takeScansOf(HOBBIT, null);
+    expect(phone.waiting()).toEqual([isidor]);
+  });
+});
+
+describe("a waiting book is saved on another device", () => {
+  it("the scan says that you have it, and on which shelf, once the book list is loaded", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await until(() => tab.waits() === "Ready to confirm (1)");
+    await saveOnAnotherDevice({ shelf: "Study" });
+    await tab.refreshBooks();
+    await tab.review();
+    const step = tab.sheet()?.step;
+    expect(step?.kind === "owned" && step.lookup.owned.map((copy) => copy.shelf)).toEqual(["Study"]);
+  });
+
+  it("without a network the phone's copy says it, and the scan stays", async () => {
+    const tab = await keepOneScan();
+    goOnline();
+    await until(() => tab.waits() === "Ready to confirm (1)");
+    await saveOnAnotherDevice({ shelf: "Study" });
+    await openTab();
+    await aMoment();
+    goOffline();
+    await tab.review();
+    const step = tab.sheet()?.step;
+    expect(step?.kind === "offline" && step.answer).toMatchObject({ kind: "owned", copies: [{ shelf: "Study" }] });
+    tab.on().discard();
+    await aMoment();
+    expect(phone.waiting()).toHaveLength(1);
   });
 });
 
@@ -627,6 +710,22 @@ describe('"Look up again" finds the book of a scan that waits', () => {
 
   it("the scan doesn't wait any more", () => {
     expect(stillWaits).toBeNull();
+  });
+});
+
+describe('a scan kept with a shelf is saved after "Look up again"', () => {
+  it("the book is on that shelf and the list is empty", async () => {
+    const tab = await keepOneScan("Study");
+    server.lookup = "a source is down";
+    goOnline();
+    await tab.review();
+    server.lookup = "found";
+    tab.on().retry();
+    await until(() => tab.step() === "found");
+    await tab.saveAndWait();
+    expect((await server.books()).map((book) => book.shelf)).toEqual(["Study"]);
+    expect(tab.waits()).toBeNull();
+    expect(phone.waiting()).toEqual([]);
   });
 });
 

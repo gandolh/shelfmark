@@ -64,6 +64,8 @@ const NOT_FOUND = lookup({
 
 const WISHLISTED = lookup({ wishlisted: [{ id: 21 }] });
 
+const NOTHING_NEW = { books: [], phone: null };
+
 const OWNED = lookup({ owned: [{ id: 7, shelf: "Living room · A3", createdAt: "2026-03-03T10:00:00.000Z" }] });
 
 function book(extra: Partial<Book> = {}): Book {
@@ -264,12 +266,12 @@ describe("the scan flow", () => {
   it("a refused save of a scan that waited becomes the sheet of a book you have, and still ends that scan", () => {
     const state = run(
       "scan",
-      { type: "open-queued", id: 4, isbn13: HOBBIT, lookup: lookup(), shelf: null },
+      { type: "open-queued", ...NOTHING_NEW, id: 4, isbn13: HOBBIT, lookup: lookup(), shelf: null },
       { type: "save" },
       { type: "refused", lookup: OWNED },
     );
     expect(expectStep(state, "owned").lookup.owned).toHaveLength(1);
-    expect(state.queued).toBe(4);
+    expect(state.queued?.id).toBe(4);
     expect(state.added).toBe(0);
   });
 
@@ -732,7 +734,14 @@ describe("the scan queue", () => {
 
   it("opens a found answer as the usual sheet, on the shelf it was queued with", () => {
     const queue = flowReducer(run("scan"), { type: "show-queue" });
-    const state = flowReducer(queue, { type: "open-queued", id: 7, isbn13: HOBBIT, lookup: lookup(), shelf: "Study" });
+    const state = flowReducer(queue, {
+      type: "open-queued",
+      ...NOTHING_NEW,
+      id: 7,
+      isbn13: HOBBIT,
+      lookup: lookup(),
+      shelf: "Study",
+    });
     const found = expectStep(state, "found");
     expect(found.shelf).toBe("Study");
     expect(found.proposal.details.title).toBe("The Hobbit");
@@ -742,7 +751,14 @@ describe("the scan queue", () => {
 
   it("opens a book no source knew as the by-hand form with the ISBN filled", () => {
     const queue = flowReducer(run("scan"), { type: "show-queue" });
-    const state = flowReducer(queue, { type: "open-queued", id: 7, isbn13: ISIDOR, lookup: NOT_FOUND, shelf: null });
+    const state = flowReducer(queue, {
+      type: "open-queued",
+      ...NOTHING_NEW,
+      id: 7,
+      isbn13: ISIDOR,
+      lookup: NOT_FOUND,
+      shelf: null,
+    });
     const form = expectStep(state, "form");
     expect(form.reason).toBe("not-found");
     expect(form.initial).toMatchObject({ isbn: ISIDOR, shelf: null });
@@ -751,7 +767,7 @@ describe("the scan queue", () => {
   it("opens a refused lookup as the by-hand form with the ISBN filled", () => {
     const queue = flowReducer(run("scan"), { type: "show-queue" });
     const form = expectStep(
-      flowReducer(queue, { type: "open-queued", id: 7, isbn13: ISIDOR, lookup: null, shelf: "Study" }),
+      flowReducer(queue, { type: "open-queued", ...NOTHING_NEW, id: 7, isbn13: ISIDOR, lookup: null, shelf: "Study" }),
       "form",
     );
     expect(form.reason).toBe("failed");
@@ -764,7 +780,8 @@ describe("the scan queue", () => {
     });
     const queue = flowReducer(run("scan"), { type: "show-queue" });
     expect(
-      flowReducer(queue, { type: "open-queued", id: 7, isbn13: HOBBIT, lookup: owned, shelf: null }).step.kind,
+      flowReducer(queue, { type: "open-queued", ...NOTHING_NEW, id: 7, isbn13: HOBBIT, lookup: owned, shelf: null })
+        .step.kind,
     ).toBe("owned");
   });
 });
@@ -772,28 +789,35 @@ describe("the scan queue", () => {
 describe("a sheet that came from the queue", () => {
   function opened(): FlowState {
     const queue = flowReducer(run("scan"), { type: "show-queue" });
-    return flowReducer(queue, { type: "open-queued", id: 7, isbn13: HOBBIT, lookup: lookup(), shelf: null });
+    return flowReducer(queue, {
+      type: "open-queued",
+      ...NOTHING_NEW,
+      id: 7,
+      isbn13: HOBBIT,
+      lookup: lookup(),
+      shelf: null,
+    });
   }
 
   it("remembers the scan through a save in flight and through Edit details", () => {
     const state = opened();
-    expect(state.queued).toBe(7);
-    expect(flowReducer(state, { type: "save" }).queued).toBe(7);
+    expect(state.queued?.id).toBe(7);
+    expect(flowReducer(state, { type: "save" }).queued?.id).toBe(7);
     expect(
-      flowReducer(flowReducer(state, { type: "edit", shelf: null, status: "unread" }), { type: "save" }).queued,
+      flowReducer(flowReducer(state, { type: "edit", shelf: null, status: "unread" }), { type: "save" }).queued?.id,
     ).toBe(7);
   });
 
   it("lets the page see the scan at the save, which then clears it", () => {
     const saving = flowReducer(opened(), { type: "save" });
-    expect(saving.queued).toBe(7);
+    expect(saving.queued?.id).toBe(7);
     const saved = flowReducer(saving, { type: "saved", book: { id: 1, title: "The Hobbit", shelf: null } });
     expect(saved.queued).toBeNull();
   });
 
   it("is still there when the owner discards, for the page to take the scan out", () => {
     const state = opened();
-    expect(state.queued).toBe(7);
+    expect(state.queued?.id).toBe(7);
     expect(flowReducer(state, { type: "discard" }).queued).toBeNull();
   });
 
@@ -801,21 +825,23 @@ describe("a sheet that came from the queue", () => {
     expect(flowReducer(opened(), { type: "mode", mode: "isbn" }).queued).toBeNull();
     const typed = flowReducer(flowReducer(run("isbn"), { type: "show-queue" }), {
       type: "open-queued",
+      ...NOTHING_NEW,
       id: 7,
       isbn13: HOBBIT,
       lookup: lookup(),
       shelf: null,
     });
-    expect(typed.queued).toBe(7);
+    expect(typed.queued?.id).toBe(7);
     expect(flowReducer(typed, { type: "submit-isbn", isbn13: ISIDOR }).queued).toBeNull();
     const missed = flowReducer(flowReducer(run("scan"), { type: "show-queue" }), {
       type: "open-queued",
+      ...NOTHING_NEW,
       id: 8,
       isbn13: ISIDOR,
       lookup: NOT_FOUND,
       shelf: null,
     });
-    expect(missed.queued).toBe(8);
+    expect(missed.queued?.id).toBe(8);
     const again = flowReducer(missed, { type: "retry" });
     expect(flowReducer(again, { type: "mode", mode: "isbn" }).queued).toBeNull();
   });
@@ -823,6 +849,7 @@ describe("a sheet that came from the queue", () => {
   const lookedAgain = () => {
     const form = flowReducer(flowReducer(run("scan"), { type: "show-queue" }), {
       type: "open-queued",
+      ...NOTHING_NEW,
       id: 8,
       isbn13: ISIDOR,
       lookup: NOT_FOUND,
@@ -834,11 +861,11 @@ describe("a sheet that came from the queue", () => {
 
   it("is kept through “Look up again”, to end with the book it finds", () => {
     const looking = lookedAgain();
-    expect(looking.queued).toBe(8);
+    expect(looking.queued?.id).toBe(8);
     expect(endsQueuedScan(looking.step)).toBe(false);
     const found = flowReducer(looking, { type: "looked-up", id: lookingId(looking), lookup: lookup() });
     expectStep(found, "found");
-    expect(found.queued).toBe(8);
+    expect(found.queued?.id).toBe(8);
     expect(endsQueuedScan(found.step)).toBe(true);
   });
 
@@ -850,7 +877,7 @@ describe("a sheet that came from the queue", () => {
       answer: { kind: "absent", savedAt: "2026-12-01T10:00:00.000Z" },
     });
     expectStep(offline, "offline");
-    expect(offline.queued).toBe(8);
+    expect(offline.queued?.id).toBe(8);
     expect(endsQueuedScan(offline.step)).toBe(false);
   });
 
@@ -864,6 +891,116 @@ describe("a sheet that came from the queue", () => {
     expect(endsQueuedScan(failed.step)).toBe(false);
     const byHand = flowReducer(failed, { type: "by-hand" });
     expectStep(byHand, "form");
-    expect(byHand.queued).toBe(8);
+    expect(byHand.queued?.id).toBe(8);
+  });
+});
+
+describe("a scan that is opened after its lookup", () => {
+  const open = (extra: Partial<Extract<FlowEvent, { type: "open-queued" }>>): FlowState =>
+    run("scan", {
+      type: "open-queued",
+      id: 7,
+      isbn13: HOBBIT,
+      lookup: lookup(),
+      shelf: "Study",
+      ...NOTHING_NEW,
+      ...extra,
+    });
+  const wish = book({ id: 21, collection: "wishlist", shelf: null });
+  const copyOnThePhone: OfflineAnswer = {
+    kind: "owned",
+    copies: [{ isbn13: HOBBIT, title: "The Hobbit", shelf: "Living room · A2", collection: "owned" }],
+    savedAt: "2026-10-22T10:00:00.000Z",
+  };
+
+  it("says that you have the book when it was saved in between, and on which shelf", () => {
+    const state = open({ books: [book()] });
+    expect(expectStep(state, "owned").lookup.owned).toMatchObject([{ id: 7, shelf: "Living room · A3" }]);
+    expect(endsQueuedScan(state.step)).toBe(true);
+  });
+
+  it("says that you wish for it when the wish was made in between", () => {
+    const wished = expectStep(open({ books: [wish] }), "wishlisted");
+    expect(wished.lookup.wishlisted).toEqual([{ id: 21 }]);
+    expect(wished.shelf).toBe("Study");
+  });
+
+  it("says that you have a wish you bought in between", () => {
+    const state = open({ lookup: WISHLISTED, books: [book({ id: 21 })] });
+    expect(expectStep(state, "owned").lookup.wishlisted).toEqual([]);
+  });
+
+  it("says the same when the lookup was refused, and keeps the form for a book you don't have", () => {
+    expect(open({ lookup: null, books: [book()] }).step.kind).toBe("owned");
+    expect(expectStep(open({ lookup: null, books: [book({ isbn13: ISIDOR })] }), "form").reason).toBe("failed");
+  });
+
+  it("believes the answer over a book list from before the book was saved or bought", () => {
+    expect(expectStep(open({ lookup: OWNED }), "owned").lookup.owned).toHaveLength(1);
+    expect(open({ lookup: OWNED, books: [wish] }).step.kind).toBe("owned");
+  });
+
+  it("shows the phone's copy without a network, and leaving that sheet keeps the scan", () => {
+    const state = open({ phone: copyOnThePhone });
+    expect(expectStep(state, "offline").answer).toEqual(copyOnThePhone);
+    expect(state.queued?.id).toBe(7);
+    expect(endsQueuedScan(state.step)).toBe(false);
+  });
+
+  it("shows the book it found when the phone's copy doesn't have it, and the full sheet when the page does", () => {
+    const absent: OfflineAnswer = { kind: "absent", savedAt: "2026-10-22T10:00:00.000Z" };
+    expect(open({ phone: absent }).step.kind).toBe("found");
+    expect(open({ phone: copyOnThePhone, books: [book()] }).step.kind).toBe("owned");
+  });
+});
+
+describe("the shelf a scan was queued with", () => {
+  const onStudy = (isbn13: string, answer: LookupResponse | null): FlowState =>
+    run("scan", { type: "open-queued", id: 8, isbn13, lookup: answer, shelf: "Study", ...NOTHING_NEW });
+  const lookedUpAgain = (answer: LookupResponse): FlowState => {
+    const looking = flowReducer(onStudy(ISIDOR, NOT_FOUND), { type: "retry" });
+    return flowReducer(looking, { type: "looked-up", id: expectStep(looking, "looking").id, lookup: answer });
+  };
+
+  it("is still picked for the book that “Look up again” finds", () => {
+    expect(expectStep(lookedUpAgain(lookup()), "found").shelf).toBe("Study");
+    expect(expectStep(lookedUpAgain(NOT_FOUND), "form").initial.shelf).toBe("Study");
+    expect(expectStep(lookedUpAgain(WISHLISTED), "wishlisted").shelf).toBe("Study");
+  });
+
+  it("is still picked for another copy of a book you have", () => {
+    const owned = lookedUpAgain(OWNED);
+    const proposal = copyProposal(OWNED, [book()]);
+    expect(expectStep(flowReducer(owned, { type: "another-copy", proposal }), "found").shelf).toBe("Study");
+    const byHand = flowReducer(owned, { type: "another-copy", proposal: null });
+    expect(expectStep(byHand, "form").initial.shelf).toBe("Study");
+  });
+
+  it("is still picked in the form after a second lookup that failed", () => {
+    const looking = flowReducer(onStudy(ISIDOR, NOT_FOUND), { type: "retry" });
+    const failed = flowReducer(looking, {
+      type: "lookup-failed",
+      id: expectStep(looking, "looking").id,
+      failure: { message: "x", network: false },
+    });
+    expect(expectStep(flowReducer(failed, { type: "by-hand" }), "form").initial.shelf).toBe("Study");
+  });
+
+  it("is still picked when the save was refused because the book is a wish by now", () => {
+    const saving = flowReducer(onStudy(HOBBIT, lookup()), { type: "save" });
+    expect(expectStep(flowReducer(saving, { type: "refused", lookup: WISHLISTED }), "wishlisted").shelf).toBe("Study");
+  });
+
+  it("is not picked for the next book", () => {
+    const next = run("isbn", {
+      type: "open-queued",
+      id: 8,
+      isbn13: HOBBIT,
+      lookup: lookup(),
+      shelf: "Study",
+      ...NOTHING_NEW,
+    });
+    const typed = flowReducer(next, { type: "submit-isbn", isbn13: ISIDOR, known: lookup({ isbn13: ISIDOR }) });
+    expect(expectStep(typed, "found").shelf).toBeUndefined();
   });
 });

@@ -138,6 +138,13 @@ export async function takeScan(id: number): Promise<void> {
   void drain();
 }
 
+/** A saved book ends the scan it came from and every other one with its ISBN, also one that only another tab lists. */
+export async function takeScansOf(isbn13: string | null, from: number | null): Promise<void> {
+  const known = [...(await loadQueue()), ...entries];
+  const done = known.filter((scan) => scan.id === from || scan.isbn13 === isbn13).map((scan) => scan.id);
+  await Promise.all([...new Set(done)].map(takeScan));
+}
+
 /**
  * The scan as this tab lists it, after asking the store: another tab may have ended it. A store that can't be read
  * hides nothing.

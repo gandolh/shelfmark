@@ -4,7 +4,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from
 import { createBook, patchBook, reloadBooks, useBooks } from "../books/store";
 import { isApiError } from "../api";
 import { answerFor, loadLibraryCopy } from "../offline/library";
-import { findScan, queueScan, startScanQueue, takeScan, useScanQueue } from "../offline/queueStore";
+import { findScan, queueScan, startScanQueue, takeScan, takeScansOf, useScanQueue } from "../offline/queueStore";
 import { CheckIcon } from "../components/icons";
 import { Page } from "../layout/Page";
 import { DESKTOP_QUERY, useIsDesktop } from "../layout/viewport";
@@ -161,7 +161,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     if (answerId !== null && !desktop) result.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [answerId, desktop]);
 
-  const fromQueue = state.queued;
+  const fromQueue = state.queued?.id ?? null;
 
   const save = async (given: BookCreate, cover: CoverPlan, photo: CoverPhoto | null) => {
     const body: BookCreate =
@@ -179,7 +179,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     try {
       book = await createBook({ ...body, knownCopies });
       // "Saved" waits for the removal: a page closed before it has said nothing.
-      if (scan !== null) await takeScan(scan);
+      await takeScansOf(book.isbn13, scan);
     } catch (error) {
       if (isApiError(error, "conflict") && body.isbn13) {
         memo.forget(body.isbn13);
@@ -215,7 +215,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     let book: Book;
     try {
       book = await patchBook(bookId, { collection: "owned", shelf, acquiredOn: todayIso() });
-      if (scan !== null) await takeScan(scan);
+      await takeScansOf(book.isbn13, scan);
     } catch (error) {
       dispatch({ type: "save-failed", failure: saveFailure(error, { isbn13: currentIsbn(step) }) });
       return;
@@ -250,9 +250,12 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     lookLater: (isbn13, shelf) =>
       void queueScan(isbn13, shelf).then((outcome) => dispatch({ type: "queued", isbn13, outcome })),
     openQueued: (id) =>
-      void findScan(id).then((item) => {
+      void findScan(id).then(async (item) => {
         if (item === null) return;
-        dispatch({ type: "open-queued", id, isbn13: item.isbn13, lookup: item.lookup, shelf: item.shelf });
+        const { isbn13, lookup, shelf } = item;
+        const copy = navigator.onLine ? null : await loadLibraryCopy();
+        const phone = copy === null ? null : answerFor(copy, isbn13);
+        dispatch({ type: "open-queued", id, isbn13, lookup, shelf, books, phone });
       }),
     removeQueued: (id) => void takeScan(id),
     submitIsbn: (isbn13) => dispatch({ type: "submit-isbn", isbn13, known: memo.get(isbn13) }),

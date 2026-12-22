@@ -378,7 +378,7 @@ function Wishlisted({
   defaultShelf: string | null;
 }) {
   const heading = useHeadingFocus(takeFocus);
-  const [shelf, setShelf] = useState(defaultShelf);
+  const [shelf, setShelf] = useState(step.shelf === undefined ? defaultShelf : step.shelf);
   const { lookup, save } = step;
   const { draft, isbn13 } = lookup;
   const wanted = wishlistedCopy(lookup) ?? { id: 0 };

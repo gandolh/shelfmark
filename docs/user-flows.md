@@ -75,10 +75,12 @@ stateDiagram-v2
   s2 --> s5: you press Remove
   s3 --> s6: you press Review [no match]
   s3 --> s7: you press Review [a catalog has it]
-  s3 --> s8: you press Review [you have it]
+  s3 --> s8: you press Review [you have it by now]
+  s3 --> s9: you type the ISBN and save the book
   s4 --> s2: you open the app again, or the network comes back
   s4 --> s5: you press Remove
   s4 --> s6: you press Add by hand
+  s4 --> s8: you press Add by hand [you have it by now]
   s6 --> s5: you press Discard this scan
   s6 --> s9: you save it
   s6 --> s7: you press Look up again, and a catalog has it now
@@ -88,13 +90,14 @@ stateDiagram-v2
 ```
 
 The list outlives a closed app and a restart of the phone. Nothing is saved until you confirm it. After "Look up
-again" the form or the book it finds still belongs to the scan, so saving it takes the scan off the list.
+again" the form or the book it finds still belongs to the scan and its shelf, so saving it takes the scan off the
+list. Saving the book any other way on the add page does the same.
 
-Left out: more than one scan (they are looked up one after the other), a book the phone's copy has (the last chart), a
-book that waits already, "Edit details", a save that fails (the scan stays on the list), and signing out, which clears
-the list.
+Left out: more than one scan (they are looked up one after the other), a book the phone's copy has (the last chart),
+also when you press Review without a network, a book that waits already, "Edit details", a save that fails (the scan
+stays on the list), and signing out, which clears the list.
 
-Read from `e7a35e7` (2026-12-22).
+Read from `e7a35e7`, and changed with the check against today's library (2026-12-22).
 
 ## From the wishlist to bought
 

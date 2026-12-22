@@ -21,7 +21,7 @@ in every order the steps can happen, and a test replays each broken path on the 
 **`NoScanIsLost` holds** in the code of 2026-12-22 (`Queue.today-waits.cfg`): closed pages, lost answers and failed
 removals included. It would break if the scan left before its book is saved (`Queue.take-first.cfg`).
 
-Four broke and are fixed:
+Five broke and are fixed:
 
 - **`NoCopyNobodyAskedFor` and `WhatThePageSaysIsTrue`.** The server never compared, and the page saved on the word of a
   lookup that could be old. Five ways led there: a lost answer, two tabs, a waiting book that was scanned again, a page
@@ -45,6 +45,11 @@ Four broke and are fixed:
   deleted, or another tab still listed it. Now a scan leaves the store before the list, "Saved" comes after that, and
   "Review" asks the store first ([task 46](../../../corpus/briefs/done/46-a-scan-that-is-done-stays-done.md)). Both
   halves are needed (`Queue.takes-list-first.cfg`, `Queue.opens-from-its-list.cfg`).
+
+- **`ADoneScanStaysDone`, a book that was typed in.** A save ended only the scan its sheet was opened from, so a waiting
+  book that you typed in and saved still asked to be confirmed. Now a save ends every scan with the ISBN ([task
+  49](../../../corpus/briefs/done/49-a-waiting-scan-opens-with-todays-library.md)). They are looked for in the store: a
+  tab doesn't list what another tab kept (`Queue.ends-its-own-scan.cfg`, `Queue.ends-its-list.cfg`).
 
 The three `Queue.fixed-*.cfg` hold with all the fixes. Each fix was also checked alone, in the model and on a copy of
 the code.
@@ -88,8 +93,10 @@ Google Books.
 - One tab with three saves, two tabs with two, two scans of one book, and one thing that goes wrong at a time. Larger
   runs were tried once and changed nothing: two tabs with two scans and two saves, one tab with two scans.
 - A save that gets no answer has reached the server, reaches it later, or never does.
+- An opened scan is compared with the tab's book list. The model lets that list be from any moment, so it shows
+  anything from no copy to all the server has. A book that is deleted is not in the model.
 - **"I bought it" is not in the model.** `buy` changes one book by its id, so pressing it twice gives the same book. It
-  answers a lost answer with the same sentence as `save`.
+  answers a lost answer with the same sentence as `save`, and ends the same scans.
 - **Left out:** the sentences in `words.ts` and the buttons in `ResultSheet.tsx` (a change there doesn't ask for another
-  look), signing out, a book without an ISBN, the lookups remembered by a tab, CSV import, the cover that is attached
+  look), the shelf of a scan, signing out, a book without an ISBN, the lookups remembered by a tab, CSV import, the cover that is attached
   after a save, and a browser that clears its storage by itself.

@@ -38,7 +38,7 @@ export type Step =
   | { kind: "failed"; id: number; isbn13: string; failure: Failure }
   | { kind: "offline"; id: number; isbn13: string; answer: OfflineAnswer }
   | { kind: "owned"; id: number; lookup: LookupResponse }
-  | { kind: "wishlisted"; id: number; lookup: LookupResponse; save: SaveState }
+  | { kind: "wishlisted"; id: number; lookup: LookupResponse; save: SaveState; shelf?: string | null }
   | {
       kind: "found";
       id: number;
@@ -76,7 +76,7 @@ export interface FlowState {
   added: number;
   lastShelf: string | null | undefined;
   notice: Notice | null;
-  queued: number | null;
+  queued: { id: number; shelf: string | null } | null;
 }
 
 export interface FormValues {

@@ -35,7 +35,15 @@ export type FlowEvent =
   | { type: "retry" }
   | { type: "queued"; isbn13: string; outcome: QueueOutcome }
   | { type: "show-queue" }
-  | { type: "open-queued"; id: number; isbn13: string; lookup: LookupResponse | null; shelf: string | null }
+  | {
+      type: "open-queued";
+      id: number;
+      isbn13: string;
+      lookup: LookupResponse | null;
+      shelf: string | null;
+      books: readonly Book[];
+      phone: OfflineAnswer | null;
+    }
   | { type: "type-isbn" }
   | { type: "by-hand" }
   | { type: "edit"; shelf: string | null; status: Status }
@@ -201,6 +209,22 @@ export function lookupFromLibrary(
   };
 }
 
+function lookupNow(isbn13: string, books: readonly Book[], answer: LookupResponse | null): LookupResponse | null {
+  const listed = lookupFromLibrary(isbn13, books, answer);
+  if (answer === null) return knownAs(listed) === "absent" ? null : listed;
+  // The book list can be older than the answer, so a copy that only the answer knows stays.
+  const more = listed.owned.length - answer.owned.length || listed.wishlisted.length - answer.wishlisted.length;
+  return more < 0 ? answer : listed;
+}
+
+const BY_RANK: readonly OfflineAnswer["kind"][] = ["absent", "wishlisted", "owned"];
+
+function knownAs(lookup: LookupResponse | null): OfflineAnswer["kind"] {
+  if (lookup === null) return "absent";
+  if (lookup.owned.length > 0) return "owned";
+  return lookup.wishlisted.length > 0 ? "wishlisted" : "absent";
+}
+
 export function wishlistedCopy(lookup: LookupResponse): LookupResponse["wishlisted"][number] | null {
   return lookup.wishlisted[0] ?? null;
 }
@@ -251,20 +275,24 @@ function hiddenDetails(details: Partial<Details>): Partial<Details> {
   return rest;
 }
 
+function onShelf(shelf: string | null | undefined): { shelf?: string | null } {
+  return shelf === undefined ? {} : { shelf };
+}
+
 function answered(lookup: LookupResponse, id: number, shelf?: string | null): Step {
-  const chosen: Partial<FormInitial> = shelf === undefined ? {} : { shelf };
+  const chosen = onShelf(shelf);
   if (lookup.owned.length > 0) return { kind: "owned", id, lookup };
-  if (lookup.wishlisted.length > 0) return { kind: "wishlisted", id, lookup, save: IDLE };
+  if (lookup.wishlisted.length > 0) return { kind: "wishlisted", id, lookup, save: IDLE, ...chosen };
   const { draft } = lookup;
   if (draft !== null && draft.title) {
-    const found: Step = {
+    return {
       kind: "found",
       id,
       lookup,
       proposal: proposalFromDraft({ ...draft, title: draft.title }),
       save: IDLE,
+      ...chosen,
     };
-    return shelf === undefined ? found : { ...found, shelf };
   }
   if (draft !== null) {
     const { details, cover } = proposalFromDraft({ ...draft, title: "" });
@@ -303,7 +331,9 @@ const KEEPS_THE_SCAN: ReadonlySet<FlowEvent["type"]> = new Set([
 export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
   const next = reduce(state, event);
   if (next === state) return state;
-  if (event.type === "open-queued") return { ...next, queued: next.step === state.step ? state.queued : event.id };
+  if (event.type === "open-queued") {
+    return { ...next, queued: next.step === state.step ? state.queued : { id: event.id, shelf: event.shelf } };
+  }
   const same = next.step.id === state.step.id || KEEPS_THE_SCAN.has(event.type);
   return same || next.queued === null ? next : { ...next, queued: null };
 }
@@ -318,6 +348,7 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     next: id + 1,
   });
   const saving = isSaving(step);
+  const shelf = state.queued?.shelf;
 
   switch (event.type) {
     case "mode":
@@ -339,7 +370,7 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
 
     case "looked-up":
       if (step.kind !== "looking" || step.id !== event.id) return state;
-      return go(answered(event.lookup, id));
+      return go(answered(event.lookup, id, shelf));
 
     case "lookup-failed":
       if (step.kind !== "looking" || step.id !== event.id) return state;
@@ -369,7 +400,11 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
 
     case "open-queued": {
       if (step.kind !== "queue" && step.kind !== "ready") return state;
-      if (event.lookup !== null) return go(answered(event.lookup, id, event.shelf));
+      const { phone } = event;
+      const lookup = lookupNow(event.isbn13, event.books, event.lookup);
+      if (phone !== null && BY_RANK.indexOf(phone.kind) > BY_RANK.indexOf(knownAs(lookup)))
+        return go({ kind: "offline", id, isbn13: event.isbn13, answer: phone });
+      if (lookup !== null) return go(answered(lookup, id, event.shelf));
       return go({
         kind: "form",
         id,
@@ -403,7 +438,7 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
           id,
           reason: "failed",
           lookup: null,
-          initial: initialFromDetails({ isbn13: step.isbn13 }),
+          initial: initialFromDetails({ isbn13: step.isbn13 }, onShelf(shelf)),
           base: NO_BASE,
           save: IDLE,
         });
@@ -425,14 +460,14 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "another-copy":
       if (step.kind !== "owned") return state;
       if (event.proposal !== null) {
-        return go({ kind: "found", id, lookup: step.lookup, proposal: event.proposal, save: IDLE });
+        return go({ kind: "found", id, lookup: step.lookup, proposal: event.proposal, save: IDLE, ...onShelf(shelf) });
       }
       return go({
         kind: "form",
         id,
         reason: "copy",
         lookup: step.lookup,
-        initial: initialFromDetails({ isbn13: step.lookup.isbn13 }),
+        initial: initialFromDetails({ isbn13: step.lookup.isbn13 }, onShelf(shelf)),
         base: NO_BASE,
         save: IDLE,
       });
@@ -468,7 +503,7 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
 
     case "refused":
       if (!saving) return state;
-      return go(answered(event.lookup, id));
+      return go(answered(event.lookup, id, shelf));
 
     case "cover-failed":
       return {

@@ -1115,7 +1115,7 @@ brief. Nothing was built.
   opened in a shop without a signal, the app now answers "do I own this?" from its own copy.
 - [Task 48](briefs/todo/48-an-import-can-be-run-twice.md), An import can be run twice without a second copy of every
   book: books without an ISBN are recognised in a second import, and a server that is down stops the import.
-- [Task 49](briefs/todo/49-a-waiting-scan-opens-with-todays-library.md), A scan that waited is checked against the
+- [Task 49](briefs/done/49-a-waiting-scan-opens-with-todays-library.md), A scan that waited is checked against the
   library when it is opened: a queued scan says at once that you have the book by now, leaves the list when its book
   is saved another way, and keeps its shelf.
 - [Task 50](briefs/todo/50-a-refused-scan-is-tried-again.md), A waiting scan that met a busy server is tried again: a
@@ -1174,3 +1174,9 @@ The wishlist and the stats say when your books didn't load and offer to try agai
 
 The add flow's types live in one file, so no import cycle is left and both cycle and structure checks are strict.
 Nothing to deploy. See [the brief](briefs/done/42-the-add-flow-has-no-import-cycles.md).
+
+## [2026-12-22] done | Task 49: A scan that waited is checked against the library when it is opened
+
+A waiting scan opens with what the library says now, a saved book ends every scan with its ISBN, and "Look up again"
+keeps the shelf. Deploy web, not done. See
+[the brief](briefs/done/49-a-waiting-scan-opens-with-todays-library.md).

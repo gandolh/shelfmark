@@ -169,18 +169,19 @@ the list. When the browser is online (app start and the `online` event, via
 [`queueStore.ts`](../../web/src/offline/queueStore.ts)) the scans are looked up one after
 another through the ordinary `POST /api/lookup`, so the server's per-source queues keep the
 pacing; there is no batch call and no background sync. An answer waits in the list, in memory
-only, until the owner opens it: it becomes the usual found / owned / wishlisted sheet on the
-shelf it was queued with, and nothing is saved without a confirm. Nothing found, or a lookup
-the server refused, opens the by-hand form with the ISBN filled. Opening a scan keeps it
-queued: it leaves the queue only when its book is saved or the owner discards it (the
-sheet's discard or "Remove" in the list), so abandoning the sheet any other way loses
-nothing. Sign out clears it.
+only, until the owner opens it: it becomes the usual found / owned / wishlisted sheet, on the
+shelf it was queued with. Opening compares it with the book list the app has now, and with the
+phone's copy without a network; a list older than the answer only adds to it. Nothing found, or a
+lookup the server refused, opens the by-hand form with the ISBN filled. Nothing is saved without a
+confirm. A scan leaves the queue only when a book with its ISBN is saved on the add page, or the
+owner discards it (the sheet's discard or "Remove" in the list), so abandoning the sheet any other
+way loses nothing. Sign out clears it.
 
 A checked model tries this in every order of its steps, with two tabs and lost answers
 ([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is lost, and tasks
-43 to 46 closed what it found. "Look it up later" looks and stores in one transaction. A finished scan leaves the store
-before the list, "Saved" comes after that, and "Review" asks the store first. One the browser can't delete stays on the
-list and is looked up again.
+43 to 46 and 49 closed what it found. "Look it up later" looks and stores in one transaction. A finished scan leaves
+the store before the list, "Saved" comes after that, and "Review" asks the store first. One the browser can't delete
+stays on the list and is looked up again.
 
 ## What a code means
 
