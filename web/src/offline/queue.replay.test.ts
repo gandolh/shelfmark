@@ -12,6 +12,7 @@ import { openAccounts, seedOwner } from "../../../server/src/plugins/auth/accoun
 import type { FormFields } from "../add/form";
 import type { SheetActions } from "../add/ResultSheet";
 import type { Step } from "../add/types";
+import type { RecommendationsState } from "../wishlist/useRecommendations";
 import type { QueueItem } from "./queueStore";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -379,6 +380,21 @@ async function openTab() {
   return tab;
 }
 
+/** A page of the app that isn't Add a book, on modules of its own like a tab. */
+async function openElsewhere() {
+  vi.resetModules();
+  const hooks = createHooks();
+  vi.doMock("react", async (original) => ({ ...(await original<object>()), ...hooks.react }));
+  openTabs.push({ leaveThePage: () => hooks.unmount() });
+  return hooks;
+}
+
+/** Draws the component of an element that `find` met in a page, with its props. */
+function open(hooks: ReturnType<typeof createHooks>, element: Found | null) {
+  if (element === null) throw new Error("The page has no such part.");
+  return hooks.mount(() => (element.type as (props: object) => ReactNode)(element.props));
+}
+
 const FIELDS: Omit<FormFields, "isbn13"> = {
   title: "The Hobbit",
   subtitle: null,
@@ -550,6 +566,47 @@ describe("a book that waits is scanned again with a network", () => {
     expect(await server.books()).toMatchObject([{ collection: "owned", shelf: "Study" }]);
     expect(tab.waits()).toBeNull();
     expect(phone.waiting()).toEqual([]);
+  });
+
+  it("“I bought it” on the book's page ends the one that waited", async () => {
+    await keepOneScan();
+    goOnline();
+    await saveOnAnotherDevice({ collection: "wishlist" });
+    const id = String((await server.books())[0]?.id);
+    const hooks = await openElsewhere();
+    const { BookPage } = await import("../book/BookPage");
+    const book = hooks.mount(() => BookPage({ params: { id } }));
+    await until(() => find(book.tree, (el) => "book" in el.props) !== null);
+    const view = open(
+      hooks,
+      find(book.tree, (el) => "book" in el.props),
+    );
+    (find(view.tree, (el) => el.props.id === "book-buy")?.props.onClick as () => void)();
+    const buy = find(view.tree, (el) => "onBuy" in el.props)?.props.onBuy as (shelf: string) => Promise<void>;
+    await buy("Study");
+    expect(await server.books()).toMatchObject([{ collection: "owned", shelf: "Study" }]);
+    expect(phone.waiting()).toEqual([]);
+  });
+
+  it("adding it to the wishlist from a recommendation ends the one that waited", async () => {
+    await keepOneScan();
+    goOnline();
+    const hooks = await openElsewhere();
+    const { Recommendations } = await import("../wishlist/Recommendations");
+    const item = { key: "hobbit", source: "similar", title: "The Hobbit", authors: [], isbn13: HOBBIT };
+    const recs = { items: [{ ...item, closeTo: null, language: null }], status: "ready", reload: async () => {} };
+    const list = hooks.mount(() => Recommendations({ recs: recs as unknown as RecommendationsState }));
+    const source = open(
+      hooks,
+      find(list.tree, (el) => el.props.source === "similar"),
+    );
+    const row = open(
+      hooks,
+      find(source.tree, (el) => "item" in el.props),
+    );
+    (find(row.tree, (el) => "icon" in el.props && "onClick" in el.props)?.props.onClick as () => void)();
+    await until(() => phone.waiting().length === 0);
+    expect(await server.books()).toMatchObject([{ collection: "wishlist", isbn13: HOBBIT }]);
   });
 
   it("a scan the browser won't delete stays, and says that you have the book", async () => {

@@ -10,6 +10,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { segmentedItem, segmentedTrack } from "../components/segmented";
 import { Tab, TabsList, TabsPanel, TabsRoot } from "../components/ui/Tabs";
 import { cn } from "../lib/cn";
+import { takeScansOf } from "../offline/queueStore";
 import { AskClaudeDialog } from "./AskClaudeDialog";
 import { RecommendationReason, type LibraryCopy } from "./CloseTo";
 import { initialTab, readTab, writeTab, type SourceTab } from "./tab";
@@ -258,7 +259,7 @@ function Row({
   const add = async () => {
     setAdding("saving");
     try {
-      await createBook({
+      const book = await createBook({
         title: item.title,
         authors: [...item.authors],
         collection: "wishlist",
@@ -269,6 +270,7 @@ function Row({
         ...(item.language ? { language: item.language } : {}),
         metadataSource: "openlibrary",
       });
+      await takeScansOf(book.isbn13, null);
       await recs.reload();
     } catch {
       setAdding("failed");

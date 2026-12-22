@@ -10,6 +10,7 @@ import { CoverImage } from "../components/CoverImage";
 import { EditIcon } from "../components/icons";
 import { authorLine } from "../components/cover";
 import { Page } from "../layout/Page";
+import { takeScansOf } from "../offline/queueStore";
 import { LIBRARY, navigate, type RouteParams } from "../router";
 import { BookDetails } from "./BookDetails";
 import { BuyIt } from "./BuyIt";
@@ -92,7 +93,8 @@ function BookView({ book, onLeaving }: { book: Book; onLeaving: () => void }) {
   };
 
   const buy = async (shelf: string | null) => {
-    await patchBook(book.id, { collection: "owned", shelf, acquiredOn: todayIso() });
+    const bought = await patchBook(book.id, { collection: "owned", shelf, acquiredOn: todayIso() });
+    await takeScansOf(bought.isbn13, null);
     setNotice("Moved to your shelf.");
     setBuying(false);
   };
