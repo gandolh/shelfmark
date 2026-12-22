@@ -3,7 +3,7 @@ import { mergeEditions, withoutKnown } from "../dedup.js";
 import { titleKey } from "../keys.js";
 import type { Catalog } from "../openlibrary.js";
 import type { RecommendationStore, StoredRecommendation } from "../store.js";
-import { gatherCandidates } from "./candidates.js";
+import { CatalogSilent, gatherCandidates } from "./candidates.js";
 import type { Embedder } from "./embedder.js";
 import { bookText, profileOf } from "./profile.js";
 import { rank } from "./rank.js";
@@ -120,7 +120,8 @@ export function createRefreshJob({ catalog, store, embedder, log }: RefreshJobDe
           done: 0,
           total: 0,
           added: 0,
-          message: "The model did not run on the server. Its log says why.",
+          message:
+            error instanceof CatalogSilent ? error.message : "The model did not run on the server. Its log says why.",
         };
       });
     },

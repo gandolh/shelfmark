@@ -1072,7 +1072,7 @@ My-personal-skills read this repo for code whose steps can happen in more than o
 Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
 before it became a brief. Nothing was built.
 
-- [Task 39](briefs/todo/39-find-again-keeps-the-list-when-open-library-is-down.md), Find again keeps the list when
+- [Task 39](briefs/done/39-find-again-keeps-the-list-when-open-library-is-down.md), Find again keeps the list when
   Open Library is down: an outage emptied the Similar list and called it "nothing new".
 - [Task 40](briefs/todo/40-a-pick-nobody-could-check-is-not-called-missing.md), A pick nobody could check is not
   called missing: an outage made real books read as invented.
@@ -1149,3 +1149,8 @@ Deploy web, not done. See [the brief](briefs/done/45-a-book-waits-to-be-looked-u
 
 A saved or removed scan no longer comes back after a refused delete, a page closed too early, or in another tab. Deploy
 web, not done. See [the brief](briefs/done/46-a-scan-that-is-done-stays-done.md).
+
+## [2026-12-22] done | Task 39: Find again keeps the list when Open Library is down
+
+When Open Library answers no search, "Find again" fails, says so and keeps the list. Deploy server, not done. See
+[the brief](briefs/done/39-find-again-keeps-the-list-when-open-library-is-down.md).

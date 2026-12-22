@@ -407,6 +407,42 @@ describe("the Similar refresh", () => {
     expect(job.state().added).toBe(store.list(30).filter((item) => item.source === "similar").length);
   });
 
+  it("fails and keeps the stored list when Open Library answers no search", async () => {
+    const db = open();
+    insertBook(db, "Moby-Dick", ["Herman Melville"], { rating: 5 });
+    const store = createRecommendationStore(db);
+    store.replaceSource("similar", [
+      {
+        key: "OL6W",
+        workKey: "OL6W",
+        title: "Omoo",
+        authors: ["Herman Melville"],
+        year: 1847,
+        language: "en",
+        coverUrl: null,
+        isbns: [],
+        reasons: ["Close to “Moby-Dick”, rated 5."],
+        source: "similar",
+        score: 0.5,
+      },
+    ]);
+    const before = db.prepare("SELECT * FROM recommendations").all();
+    const fetch = fakeFetch(() => undefined);
+    const catalog = createCatalog(createCatalogCache(db), { fetch, queue: createQueue(0, instant) });
+    const job = createRefreshJob({ catalog, store, embedder: fakeEmbedder(), log: () => undefined });
+
+    job.start();
+    await job.settled();
+
+    expect(job.state()).toMatchObject({
+      state: "failed",
+      added: 0,
+      message: "Open Library didn't answer. Your list is unchanged.",
+    });
+    expect(db.prepare("SELECT * FROM recommendations").all()).toEqual(before);
+    expect(serialize(refreshJobSchema, job.state())).toBe(JSON.stringify(job.state()));
+  });
+
   it("says there is nothing to compare when the library is empty", async () => {
     const { job, fetch } = setup(open());
     job.start();

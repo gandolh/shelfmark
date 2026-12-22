@@ -44,6 +44,12 @@ export function searchesFor(profile: Profile): { authors: string[]; subjects: st
   return { authors: profile.authors.slice(0, REQUESTS_MAX - subjects.length), subjects };
 }
 
+export class CatalogSilent extends Error {
+  constructor(cause: unknown) {
+    super("Open Library didn't answer. Your list is unchanged.", { cause });
+  }
+}
+
 export async function gatherCandidates(
   catalog: Catalog,
   profile: Profile,
@@ -55,15 +61,20 @@ export async function gatherCandidates(
     ...subjects.map((subject) => () => catalog.bySubject(subject)),
   ];
   const works: CatalogWork[] = [];
+  let failed = 0;
+  let lastError: unknown;
   onSearch(0, asks.length);
   for (const [index, ask] of asks.entries()) {
     try {
       works.push(...(await ask()));
-    } catch {
+    } catch (error) {
       // Open Library did not answer this one: the others still count.
+      failed++;
+      lastError = error;
     }
     onSearch(index + 1, asks.length);
   }
+  if (asks.length > 0 && failed === asks.length) throw new CatalogSilent(lastError);
   return works.filter(
     (work) =>
       readable(work, profile) &&

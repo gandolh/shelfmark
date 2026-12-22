@@ -45,3 +45,13 @@ All settled. None is open.
 
 - After that test the stored rows are the ones from before, and the job's state is failed with the new message.
 - `npm run check` exits 0. Deploy step: the server, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 39)".
+
+- `gatherCandidates` counts the searches that fail and throws `CatalogSilent` when all of them did. A profile with no
+  search to make doesn't throw.
+- The job ends as failed with the new message, and the stored rows stay. The page already shows a failed job's message.
+- The test of an outage failed first: the job ended "done" with "Open Library had no book you don't have already."
+- Deploy: the server, not done.
