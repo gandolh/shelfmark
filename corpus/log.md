@@ -1111,7 +1111,7 @@ hasn't been looked at again. No product code changed. See [the brief](briefs/don
 An agent read this repo and ran it on made-up data, and each finding was checked again in the code before it became a
 brief. Nothing was built.
 
-- [Task 47](briefs/todo/47-shelfmark-opens-without-a-network.md), Shelfmark opens without a network and still answers:
+- [Task 47](briefs/done/47-shelfmark-opens-without-a-network.md), Shelfmark opens without a network and still answers:
   opened in a shop without a signal, the app now answers "do I own this?" from its own copy.
 - [Task 48](briefs/todo/48-an-import-can-be-run-twice.md), An import can be run twice without a second copy of every
   book: books without an ISBN are recognised in a second import, and a server that is down stops the import.
@@ -1190,3 +1190,15 @@ only for somebody signed in. Deploy web, not done. See [the brief](briefs/done/5
 
 The books load again when the page comes back, and saving an edit keeps the tags and subjects another device added.
 Deploy web, not done. See [the brief](briefs/done/51-a-page-left-open-sees-the-other-device.md).
+
+## [2026-12-22] done | Task 47: Shelfmark opens without a network and still answers
+
+With no network, a 502 or no answer in five seconds, the app opens on a device where somebody is signed in and answers
+from its copy. A mark in `localStorage` guards it, because the copy can outlive a sign-out. Deploy web, not done. See
+[the brief](briefs/done/47-shelfmark-opens-without-a-network.md).
+
+## [2026-12-23] done | Task 47: A sign-out waits until the server has heard it
+
+Sign out pressed without a network closes every tab, and the server hears it once when it answers again. The copy
+carries the mark of its sign-in, a waiting scan belongs to the person who scanned it, and Ward out of reach leaves both
+on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-opens-without-a-network.md).

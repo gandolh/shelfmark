@@ -8,7 +8,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { ApiError, apiRequest, isApiError } from "../api";
 import { authClient } from "../auth/session";
-import { resetWhenSignedOut } from "../books/store";
+import { resetWhenSignedOut, whenSignedIn } from "../books/store";
 
 export const NAME_TAKEN = "conflict";
 
@@ -148,6 +148,7 @@ function toApiError(error: unknown): ApiError {
 
 const store = createViewsStore(viewsApi);
 resetWhenSignedOut(store, authClient());
+whenSignedIn(authClient(), store.refreshIfLoaded);
 
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {

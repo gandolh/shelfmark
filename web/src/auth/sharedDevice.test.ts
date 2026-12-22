@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDevice, HOBBIT, type Device } from "../testing/device";
+
+// The dialog sets the theme on a document that these tests don't have.
+vi.mock("../account/ThemeDialog", () => ({ openTheme: () => undefined }));
+
+const SIGN_IN = "Sign in to your library.";
+const CHECK_A_BOOK = "Check a book without signing in";
+const UNREACHABLE = "Shelfmark can't be reached.";
+const MARK = "shelfmark.signed-in";
+
+type Tab = Awaited<ReturnType<Device["openTab"]>>;
+
+let device: Device;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  device = createDevice();
+});
+afterEach(async () => {
+  await device.turnOff();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+/** Ana's books are loaded, and one of her scans waits because no catalog answers. */
+async function anaIsIn(withWhat: "password" | "Ward" = "password") {
+  device.server.session = { person: "ana", with: withWhat };
+  const tab = await device.openTab();
+  await tab.keepsAScan();
+  expect(tab.shows()).toContain(`Books: ready The Hobbit. Views: To read. Waiting: ${HOBBIT}.`);
+  device.server.heard = [];
+  return tab;
+}
+
+/** An old list is asked for again, and that is how the page hears that the server refuses the session. */
+async function comesBackAfterAMinute(tab: Tab) {
+  await device.seconds(60);
+  await tab.comesToTheFront();
+}
+
+const canCheckABook = async (tab: Tab) => (await tab.in(() => tab.modules.loadLibraryCopy())) !== null;
+
+describe("Ward is out of reach, so the server can't check Ana's session", () => {
+  async function wardGoesDown() {
+    const tab = await anaIsIn("Ward");
+    const mark = device.stored.get(MARK);
+    device.server.wardIsDown = true;
+    await comesBackAfterAMinute(tab);
+    return { tab, mark };
+  }
+
+  it("she gets the sign-in page and can check a book on the copy, also after a reload", async () => {
+    const { tab, mark } = await wardGoesDown();
+    for (const one of [tab, await device.openTab()]) {
+      expect(one.shows()).toContain(SIGN_IN);
+      device.server.heard = [];
+      await one.press(CHECK_A_BOOK);
+      expect(one.shows()).toContain("The app. Books: error .");
+      expect(await canCheckABook(one)).toBe(true);
+      expect(device.server.heard).toEqual([]);
+    }
+    expect(device.stored.get(MARK)).toBe(mark);
+  });
+
+  it("and has everything back without a sign-in when Ward answers", async () => {
+    const { tab, mark } = await wardGoesDown();
+    device.server.wardIsDown = false;
+    await tab.comesToTheFront();
+    expect(tab.shows()).toContain(`Books: ready The Hobbit. Views: To read. Waiting: ${HOBBIT}.`);
+    expect(device.stored.get(MARK)).toBe(mark);
+  });
+
+  it("Bob signs in with a password: the device is his, and her scan waits for her", async () => {
+    const { tab } = await wardGoesDown();
+    await tab.signsIn("bob");
+    expect(tab.shows()).toContain("Books: ready The Hobbit. Views: To read. Waiting: .");
+    expect(device.stored.get(MARK)).toContain("id of bob");
+    expect(device.disk.copy()?.mark).toBe(device.stored.get(MARK));
+    expect(device.disk.owners()).toEqual(["id of ana"]);
+  });
+
+  it("she signs in with a password herself: the mark is of that sign-in, and her scan is there", async () => {
+    const { tab, mark } = await wardGoesDown();
+    await tab.signsIn("ana");
+    expect(tab.shows()).toContain(`Books: ready The Hobbit. Views: To read. Waiting: ${HOBBIT}.`);
+    expect(device.stored.get(MARK)).toContain("id of ana");
+    expect(device.stored.get(MARK)).not.toBe(mark);
+    expect(device.disk.copy()?.mark).toBe(device.stored.get(MARK));
+  });
+});
+
+describe("the server ended Ana's session", () => {
+  it.each([undefined, "ward_session_ended"])("the copy and the mark go, and her scan stays: %s", async (reason) => {
+    const tab = await anaIsIn("Ward");
+    device.server.session = null;
+    device.server.endedBecause = reason;
+    await comesBackAfterAMinute(tab);
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(tab.shows()).not.toContain(CHECK_A_BOOK);
+    expect([...device.stored.keys()]).toEqual([]);
+    expect(device.disk.copy()).toBeUndefined();
+    expect(device.disk.owners()).toEqual(["id of ana"]);
+  });
+
+  it("Bob neither sees nor sends her scan, and his sign-out leaves it for her", async () => {
+    const tab = await anaIsIn();
+    device.server.session = null;
+    await comesBackAfterAMinute(tab);
+    device.server.lookups = [];
+    await tab.signsIn("bob");
+    expect(tab.shows()).toContain("Books: ready The Hobbit. Views: To read. Waiting: .");
+    await comesBackAfterAMinute(tab);
+    expect(device.server.lookups).toEqual([]);
+
+    await tab.keepsAScan();
+    expect(tab.shows()).toContain(`Waiting: ${HOBBIT}.`);
+    expect(device.disk.owners()).toEqual(["id of ana", "id of bob"]);
+    expect(device.server.lookups).toEqual(["bob"]);
+    await tab.pressesSignOut();
+    expect(device.disk.owners()).toEqual(["id of ana"]);
+
+    device.server.lookups = [];
+    await tab.signsIn("ana");
+    expect(tab.shows()).toContain(`Waiting: ${HOBBIT}.`);
+    expect(device.server.lookups).toContain("ana");
+  });
+
+  it("her page comes out of the back/forward cache after Bob signed in, and sends nothing in his name", async () => {
+    const hers = await anaIsIn();
+    hers.cached = true;
+    device.server.session = null;
+    device.stored.delete(MARK);
+    const his = await device.openTab();
+    await his.signsIn("bob");
+    device.server.lookups = [];
+    device.server.heard = [];
+    hers.cached = false;
+    await hers.comesToTheFront();
+    expect(device.server.lookups).toEqual([]);
+    expect(hers.loads).toBe(2);
+    expect(hers.shows()).toContain("Waiting: .");
+  });
+
+  it.each([{}, { owner: null }])("a scan that has no owner goes to the first person who lists it: %o", async (scan) => {
+    device.disk.queue.set(99, { id: 99, isbn13: HOBBIT, scannedAt: "2026-10-14T09:00:00.000Z", shelf: null, ...scan });
+    device.server.session = { person: "ana", with: "password" };
+    const tab = await device.openTab();
+    expect(tab.shows()).toContain(`Waiting: ${HOBBIT}.`);
+    device.server.session = null;
+    await comesBackAfterAMinute(tab);
+    await tab.signsIn("bob");
+    expect(tab.shows()).toContain("Waiting: .");
+    expect(device.disk.owners()).toEqual(["id of ana"]);
+  });
+});
+
+describe("the copy says which sign-in it is from", () => {
+  it.each([
+    ["the sign-in of now", (mark: string): string | undefined => mark, "The app."],
+    ["an earlier one of the same person", () => "2026-10-01T09:00:00.000Z id of ana", UNREACHABLE],
+    ["no sign-in", () => undefined, UNREACHABLE],
+  ])("opened without a network, with a copy from %s", async (_, from, shown) => {
+    await anaIsIn();
+    device.disk.library.set("copy", { ...device.disk.copy(), mark: from(device.stored.get(MARK) ?? "") });
+    device.server.weather = "no network";
+    const tab = await device.openTab();
+    expect(tab.shows()).toContain(shown);
+    expect(await canCheckABook(tab)).toBe(shown === "The app.");
+  });
+});

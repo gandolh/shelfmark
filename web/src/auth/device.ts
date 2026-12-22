@@ -1,0 +1,64 @@
+const MARK_KEY = "shelfmark.signed-in";
+const SIGNING_OUT_KEY = "shelfmark.signing-out";
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function remove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // What can't be removed can't be read either.
+  }
+}
+
+/**
+ * Set while somebody is signed in on this device, and shared by its tabs. It holds the person's id and differs per
+ * sign-in. The library's copy alone doesn't prove that nobody signed out: a tab can save its list late, and a browser
+ * can refuse to delete.
+ */
+export function deviceMark(): string | null {
+  return read(MARK_KEY);
+}
+
+export function personOf(mark: string | null): string | null {
+  return mark === null ? null : mark.slice(mark.indexOf(" ") + 1);
+}
+
+export function setMark(person: string): void {
+  try {
+    localStorage.setItem(MARK_KEY, `${new Date().toISOString()} ${person}`);
+  } catch {
+    // Without a mark the app doesn't open offline.
+  }
+}
+
+export function dropMark(): void {
+  remove(MARK_KEY);
+}
+
+/** For a browser that stores nothing: the press then counts on this page. */
+let unstored: string | null = null;
+
+/** The id of the person who pressed Sign out, until the server has heard it. */
+export function signingOut(): string | null {
+  return read(SIGNING_OUT_KEY) ?? unstored;
+}
+
+export function keepSignOut(person: string): void {
+  try {
+    localStorage.setItem(SIGNING_OUT_KEY, person);
+  } catch {
+    unstored = person;
+  }
+}
+
+export function forgetSignOut(): void {
+  unstored = null;
+  remove(SIGNING_OUT_KEY);
+}

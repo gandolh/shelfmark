@@ -3,12 +3,14 @@
 (* One book in someone's hand, scanned in one tab or in two. A scan made   *)
 (* without a network waits in the browser's database (the store) until it  *)
 (* is looked up and its book is saved. Every scan, lookup and save here is *)
-(* of the same ISBN.                                                       *)
+(* of the same ISBN. The people of one device sign in one after the other, *)
+(* and share the server's books, not the scans.                            *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 
 CONSTANTS
   Tabs,       \* the tabs, or the installed app and a tab: they share one store
+  People,     \* who signs in on this device. "ana" is signed in when it starts
   MaxScans,   \* how many scans can be kept for later
   MaxSaves,   \* how often someone presses Save, in all tabs together
   MaxTrouble, \* how often something goes wrong: an answer is lost, a removal fails, a page is closed
@@ -23,6 +25,7 @@ CONSTANTS
               \*   "removal fails"  the browser's database refuses to delete a scan
               \*   "closed"         a page is closed while something of it is under way
               \*   "opened again"   a page is closed with nothing under way, or the phone starts again
+              \*   "another person" somebody signs out, or the server ends the session, and anybody signs in
   Copies,     \* what POST /api/books does when the book is there already:
               \*   "adds another"      always a new book
               \*   "knows a repeat"    each save has a name, and a repeat gets the book it made
@@ -46,15 +49,23 @@ CONSTANTS
               \*   "forgets it"
               \*   "keeps it"               the scan ends with the book. Leaving before the answer ends nothing (the code today)
               \*   "keeps it all the way"   the same, and leaving before the answer ends it
-  Opens       \* what "Review" and "Add by hand" open:
+  Opens,      \* what "Review" and "Add by hand" open:
               \*   "its list"       what the tab has in memory
               \*   "the store"      the scan, if it is still in the store (the code today)
+  Owners,     \* what the store knows about whose scan it is:
+              \*   "nothing"        everybody lists every scan, and a sign-out clears them all
+              \*   "the person"     somebody lists and clears their own (the code today)
+  StartsOver  \* what a page of somebody else does when it comes back, before it is loaded again:
+              \*   "sends first"    what every page does that comes to the front
+              \*   "sends nothing"  (the code today)
 
 Scans == 1..MaxScans
 Saves == 1..MaxSaves
 NotYet == -2
 Refused == -1
+Nobody == "nobody"
 NoAnswers == [s \in Scans |-> NotYet]
+NoAdds == [p \in People |-> 0]
 NoSheet == [step |-> "none", scan |-> 0, from |-> 0, copies |-> 0, asked |-> FALSE, says |-> "", save |-> 0]
 NoSave == [stage |-> "none", tab |-> 0, scan |-> 0, from |-> 0, copies |-> 0, asked |-> FALSE, made |-> FALSE]
 
@@ -65,7 +76,7 @@ VARIABLES
   open,      \* [Tabs -> TRUE while the page is open]
   list,      \* [Tabs -> the scans on the tab's list: entries]
   answer,    \* [Tabs -> [scan -> NotYet, Refused, or how many copies the server had]]
-  adding,    \* [Tabs -> how many scans are on their way into the store]
+  adding,    \* [Tabs -> [person -> how many of their scans are on their way into the store]]
   removing,  \* [Tabs -> the scans on their way out of it]
   sheet,     \* [Tabs -> the sheet: its step, state.queued (scan), the scan it began with (from), the copies it showed]
   save,      \* [Saves -> a POST /api/books, and the tab that waits for its answer (0: nobody)]
@@ -73,10 +84,15 @@ VARIABLES
   wanted,    \* how many copies the person wants: one, and one more for each "Add another copy"
   settled,   \* the scans whose book was saved, and the scans the person removed on purpose
   done,      \* the scans a page called done: it took them off its list, or said "Saved" and left them where they were
-  offered    \* TRUE once a scan that was done is opened again
+  offered,   \* TRUE once a scan that was done is opened again
+  mark,      \* who is signed in on the device: the mark in localStorage, or Nobody
+  page,      \* [Tabs -> whose page it is: the mark that it was opened under]
+  owner,     \* [Scans -> who scanned it]
+  crossed    \* TRUE once a scan is looked up in the name of somebody else
 
+people == <<mark, page, owner, crossed>>
 vars == <<store, kept, books, open, list, answer, adding, removing, sheet, save, trouble, wanted, settled, done,
-          offered>>
+          offered, mark, page, owner, crossed>>
 
 Init ==
   /\ store = {}
@@ -85,7 +101,7 @@ Init ==
   /\ open = [t \in Tabs |-> FALSE]
   /\ list = [t \in Tabs |-> {}]
   /\ answer = [t \in Tabs |-> NoAnswers]
-  /\ adding = [t \in Tabs |-> 0]
+  /\ adding = [t \in Tabs |-> NoAdds]
   /\ removing = [t \in Tabs |-> {}]
   /\ sheet = [t \in Tabs |-> NoSheet]
   /\ save = [i \in Saves |-> NoSave]
@@ -94,6 +110,17 @@ Init ==
   /\ settled = {}
   /\ done = {}
   /\ offered = FALSE
+  /\ mark = "ana"
+  /\ page = [t \in Tabs |-> Nobody]
+  /\ owner = [s \in Scans |-> Nobody]
+  /\ crossed = FALSE
+
+(* session.ts, followDevice: a page whose mark is gone or replaced starts over before anything else, also when it    *)
+(* comes out of the back/forward cache.                                                                              *)
+Here(t) == open[t] /\ (page[t] = mark \/ StartsOver = "sends first")
+
+(* queue.ts: the scans in the store that one person lists. *)
+ScansOf(p) == IF Owners = "nothing" THEN store ELSE {s \in store : owner[s] = p}
 
 Saving(t) == sheet[t].says = "saving"
 
@@ -102,13 +129,15 @@ Over(old) ==
   [(IF Copies = "knows a repeat" THEN old ELSE NoSave) EXCEPT !.stage = "ended", !.tab = 0, !.made = old.made]
 GivenUp(old) == IF old.stage = "sent" THEN [old EXCEPT !.tab = 0] ELSE Over(old)
 
-(* queueStore.ts, startScanQueue and load: the page opens and reads the store once. *)
+(* queueStore.ts, startScanQueue and load: the page opens and reads this person's scans once. *)
 Load(t) ==
   /\ ~open[t]
+  /\ mark # Nobody
   /\ open' = [open EXCEPT ![t] = TRUE]
-  /\ list' = [list EXCEPT ![t] = store]
+  /\ page' = [page EXCEPT ![t] = mark]
+  /\ list' = [list EXCEPT ![t] = ScansOf(mark)]
   /\ UNCHANGED <<store, kept, books, answer, adding, removing, sheet, save, trouble, wanted, settled, done,
-                 offered>>
+                 offered, mark, owner, crossed>>
 
 (* AddBookPage.tsx, "scanned" and "submit-isbn": the sheet says "Looking it up". *)
 Scan(t) ==
@@ -148,27 +177,31 @@ LookupOffline(t) ==
                  offered>>
 
 (* queueStore.ts, queueScan up to addScan: "Look it up later". The button is there while the book isn't on the list. *)
+(* The scan is for the person whose list this is.                                                                    *)
 QueueScan(t) ==
   /\ sheet[t].step = "offline"
   /\ list[t] = {}
-  /\ adding[t] < IF "twice" \in Happens THEN 2 ELSE 1
-  /\ kept + adding[t] < MaxScans
-  /\ adding' = [adding EXCEPT ![t] = @ + 1]
+  /\ adding[t][page[t]] < IF "twice" \in Happens THEN 2 ELSE 1
+  /\ kept + adding[t][page[t]] < MaxScans
+  /\ adding' = [adding EXCEPT ![t][page[t]] = @ + 1]
   /\ UNCHANGED <<store, kept, books, open, list, answer, removing, sheet, save, trouble, wanted, settled, done,
                  offered>>
 
-(* queue.ts, addScan: one transaction. Then the scan, new or found, is on the list, and the sheet closes.  *)
-AddScan(t) ==
+(* queue.ts, addScan: one transaction. Then the scan, new or found, is on the list, and the sheet closes, unless    *)
+(* the page isn't this person's any more.                                                                            *)
+AddScan(t, p) ==
   LET new == kept + 1
-      waits == Checks = "the store" /\ store # {} IN
-  /\ adding[t] > 0
+      waits == Checks = "the store" /\ ScansOf(p) # {}
+      theirs == open[t] /\ page[t] = p IN
+  /\ adding[t][p] > 0
   /\ kept < MaxScans
-  /\ adding' = [adding EXCEPT ![t] = @ - 1]
+  /\ adding' = [adding EXCEPT ![t][p] = @ - 1]
   /\ kept' = IF waits THEN kept ELSE new
   /\ store' = IF waits THEN store ELSE store \cup {new}
-  /\ list' = [list EXCEPT ![t] = IF waits THEN store ELSE @ \cup {new}]
-  /\ sheet' = [sheet EXCEPT ![t] = IF @.step = "offline" THEN NoSheet ELSE @]
-  /\ UNCHANGED <<books, open, answer, removing, save, trouble, wanted, settled, done, offered>>
+  /\ owner' = IF waits THEN owner ELSE [owner EXCEPT ![new] = p]
+  /\ list' = [list EXCEPT ![t] = IF ~theirs THEN @ ELSE IF waits THEN ScansOf(p) ELSE @ \cup {new}]
+  /\ sheet' = [sheet EXCEPT ![t] = IF theirs /\ @.step = "offline" THEN NoSheet ELSE @]
+  /\ UNCHANGED <<books, open, answer, removing, save, trouble, wanted, settled, done, offered, mark, page, crossed>>
 
 (* queueStore.ts, drain: a waiting scan is looked up, and its answer stays in the tab's memory. *)
 Drain(t, s) ==
@@ -177,8 +210,10 @@ Drain(t, s) ==
   /\ answer[t][s] = NotYet
   /\ \/ answer' = [answer EXCEPT ![t][s] = books]
      \/ "refused" \in Happens /\ answer' = [answer EXCEPT ![t][s] = Refused]
+  /\ mark # Nobody
+  /\ crossed' = (crossed \/ owner[s] # mark)
   /\ UNCHANGED <<store, kept, books, open, list, adding, removing, sheet, save, trouble, wanted, settled, done,
-                 offered>>
+                 offered, mark, page, owner>>
 
 (* The same, refused for now: signed out, too many requests or a server error. The run stops and the scan still    *)
 (* waits, so it can be looked up later and nothing changes.                                                        *)
@@ -220,11 +255,12 @@ TakeScans(t, ended) ==
           /\ answer' = [answer EXCEPT ![t] = [i \in Scans |-> IF i \in ended THEN NotYet ELSE @[i]]]
 TakenAtOnce(ended) == IF Takes = "store first" THEN {} ELSE ended
 
-(* queueStore.ts, takeScansOf: which scans end with the book that a sheet of scan s saved. *)
+(* queueStore.ts, takeScansOf: which scans end with the book that a sheet of scan s saved. Somebody else's scan of   *)
+(* the book stays, and shows them that the book is there.                                                            *)
 EndedByASave(t, s) ==
   CASE SaveEnds = "its scan" -> Ends(s)
     [] SaveEnds = "the tab's list" -> Ends(s) \cup list[t]
-    [] SaveEnds = "every scan" -> Ends(s) \cup list[t] \cup store
+    [] SaveEnds = "every scan" -> Ends(s) \cup list[t] \cup ScansOf(page[t])
 
 (* "Remove", beside a scan that waits or was refused. *)
 RemoveQueued(t, s) ==
@@ -346,7 +382,7 @@ Saved(i) ==
       ended == EndedByASave(t, save[i].scan) IN
   /\ save[i].stage = "added"
   /\ TakeScans(t, ended)
-  /\ done' = done \cup TakenAtOnce(ended) \cup (store \ ended)
+  /\ done' = done \cup TakenAtOnce(ended) \cup (ScansOf(page[t]) \ ended)
   /\ settled' = settled \cup ended
   /\ save' = [save EXCEPT ![i] = Over(@)]
   /\ sheet' = [sheet EXCEPT ![t] = IF Shows(t, i) THEN NoSheet ELSE @]
@@ -376,48 +412,89 @@ SaveFailed(i) ==
   /\ sheet' = [sheet EXCEPT ![t].says = IF Shows(t, i) THEN NoAnswer ELSE @]
   /\ UNCHANGED <<store, kept, books, open, list, answer, adding, removing, wanted, settled, done, offered>>
 
-(* The page is closed: its memory is gone, and so is every transaction and answer it waited for. *)
+(* The page's memory is gone, and so is every transaction and answer it waited for. *)
+Gone(t) ==
+  /\ open' = [open EXCEPT ![t] = FALSE]
+  /\ page' = [page EXCEPT ![t] = Nobody]
+  /\ list' = [list EXCEPT ![t] = {}]
+  /\ answer' = [answer EXCEPT ![t] = NoAnswers]
+  /\ adding' = [adding EXCEPT ![t] = NoAdds]
+  /\ removing' = [removing EXCEPT ![t] = {}]
+  /\ sheet' = [sheet EXCEPT ![t] = NoSheet]
+  /\ save' = [i \in Saves |-> IF save[i].tab = t THEN GivenUp(save[i]) ELSE save[i]]
+
+(* The page is closed. *)
 Close(t) ==
   /\ open[t]
   /\ \/ /\ "closed" \in Happens
         /\ trouble < MaxTrouble
         /\ trouble' = trouble + 1
      \/ /\ "opened again" \in Happens
-        /\ adding[t] = 0 /\ removing[t] = {} /\ \A i \in Saves : save[i].tab # t \/ save[i].stage = "ended"
+        /\ adding[t] = NoAdds /\ removing[t] = {} /\ \A i \in Saves : save[i].tab # t \/ save[i].stage = "ended"
         /\ UNCHANGED trouble
+  /\ Gone(t)
+  /\ UNCHANGED <<store, kept, books, wanted, settled, done, offered, mark, owner, crossed>>
+
+(* session.ts, startOver: somebody signed out or in, in another tab, and this page is loaded again. *)
+StartOver(t) ==
+  /\ open[t]
+  /\ page[t] # mark
+  /\ Gone(t)
+  /\ UNCHANGED <<store, kept, books, trouble, wanted, settled, done, offered, mark, owner, crossed>>
+
+(* The sign-in page takes the app's place. What was on its way goes on. *)
+Forgets(t) ==
   /\ open' = [open EXCEPT ![t] = FALSE]
+  /\ page' = [page EXCEPT ![t] = Nobody]
   /\ list' = [list EXCEPT ![t] = {}]
   /\ answer' = [answer EXCEPT ![t] = NoAnswers]
-  /\ adding' = [adding EXCEPT ![t] = 0]
-  /\ removing' = [removing EXCEPT ![t] = {}]
   /\ sheet' = [sheet EXCEPT ![t] = NoSheet]
-  /\ save' = [i \in Saves |-> IF save[i].tab = t THEN GivenUp(save[i]) ELSE save[i]]
-  /\ UNCHANGED <<store, kept, books, wanted, settled, done, offered>>
+  /\ mark' = Nobody
+
+(* session.ts, sessionEnded: a page hears that the server ended the session. The scans stay in the store. *)
+SessionEnds(t) ==
+  /\ "another person" \in Happens
+  /\ Here(t)
+  /\ Forgets(t)
+  /\ UNCHANGED <<store, kept, books, adding, removing, save, trouble, wanted, settled, done, offered, owner,
+                 crossed>>
+
+(* lateSignOut.ts, clearDeviceOf: the server has heard the sign-out. It is one step here, from the press on. *)
+SignOut(t) ==
+  /\ "another person" \in Happens
+  /\ Here(t)
+  /\ Forgets(t)
+  /\ store' = store \ ScansOf(mark)
+  /\ settled' = settled \cup {s \in store : owner[s] = mark}
+  /\ UNCHANGED <<kept, books, adding, removing, save, trouble, wanted, done, offered, owner, crossed>>
+
+(* session.ts, signedIn: the mark of the new session. It can replace somebody's whose session couldn't be checked.   *)
+SignIn(p) ==
+  /\ "another person" \in Happens
+  /\ p # mark
+  /\ mark' = p
+  /\ UNCHANGED <<store, kept, books, open, list, answer, adding, removing, sheet, save, trouble, wanted, settled,
+                 done, offered, page, owner, crossed>>
+
+(* What a page does by itself or with the person in front of it. *)
+InThePage(t) ==
+  \/ Scan(t) \/ LookedUp(t) \/ LookupRefused(t) \/ LookupOffline(t) \/ QueueScan(t)
+  \/ \E s \in Scans : OpenQueued(t, s) \/ RemoveQueued(t, s)
+  \/ LookUpAgain(t) \/ Discard(t) \/ Leave(t) \/ AnotherCopy(t) \/ Save(t)
+
+(* What was on its way, in the browser's database or to the server. *)
+OnItsWay ==
+  \/ \E t \in Tabs, s \in Scans : RemoveScan(t, s) \/ RemovalFails(t, s)
+  \/ \E i \in Saves : CreateBook(i) \/ Saved(i) \/ AlreadyThere(i) \/ SaveFailed(i)
 
 Next ==
   \/ \E t \in Tabs : Load(t)
-  \/ \E t \in Tabs : Scan(t)
-  \/ \E t \in Tabs : LookedUp(t)
-  \/ \E t \in Tabs : LookupRefused(t)
-  \/ \E t \in Tabs : LookupOffline(t)
-  \/ \E t \in Tabs : QueueScan(t)
-  \/ \E t \in Tabs : AddScan(t)
-  \/ \E t \in Tabs, s \in Scans : Drain(t, s)
-  \/ \E t \in Tabs, s \in Scans : DrainPutOff(t, s)
-  \/ \E t \in Tabs, s \in Scans : OpenQueued(t, s)
-  \/ \E t \in Tabs, s \in Scans : RemoveQueued(t, s)
-  \/ \E t \in Tabs, s \in Scans : RemoveScan(t, s)
-  \/ \E t \in Tabs, s \in Scans : RemovalFails(t, s)
-  \/ \E t \in Tabs : LookUpAgain(t)
-  \/ \E t \in Tabs : Discard(t)
-  \/ \E t \in Tabs : Leave(t)
-  \/ \E t \in Tabs : AnotherCopy(t)
-  \/ \E t \in Tabs : Save(t)
-  \/ \E i \in Saves : CreateBook(i)
-  \/ \E i \in Saves : Saved(i)
-  \/ \E i \in Saves : AlreadyThere(i)
-  \/ \E i \in Saves : SaveFailed(i)
-  \/ \E t \in Tabs : Close(t)
+  \/ \E t \in Tabs : Here(t) /\ InThePage(t) /\ UNCHANGED people
+  \/ \E t \in Tabs, s \in Scans : Here(t) /\ (Drain(t, s) \/ DrainPutOff(t, s))
+  \/ \E t \in Tabs, p \in People : AddScan(t, p)
+  \/ OnItsWay /\ UNCHANGED people
+  \/ \E t \in Tabs : Close(t) \/ StartOver(t) \/ SessionEnds(t) \/ SignOut(t)
+  \/ \E p \in People : SignIn(p)
 
 Spec == Init /\ [][Next]_vars
 
@@ -433,8 +510,11 @@ ADoneScanStaysDone == ~offered
 (* The library has no more copies than the person asked for. *)
 NoCopyNobodyAskedFor == books <= wanted
 
-(* A book waits once: "already waiting to be looked up" is said to a second scan of it. *)
-ABookWaitsOnce == Cardinality(store) <= 1
+(* A book waits once for a person: "already waiting to be looked up" is said to their second scan of it. *)
+ABookWaitsOnce == \A p \in People : Cardinality({s \in store : owner[s] = p}) <= 1
+
+(* A person neither sees nor sends what somebody else scanned. *)
+AScanIsItsOwners == ~crossed /\ \A t \in Tabs : \A s \in list[t] : owner[s] = page[t]
 
 (* When the page says "Not saved", the server doesn't have the book. *)
 WhatThePageSaysIsTrue == \A t \in Tabs : sheet[t].says = "not saved" => ~save[sheet[t].save].made

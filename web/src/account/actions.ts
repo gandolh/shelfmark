@@ -1,10 +1,7 @@
 import { useSession, useWardResult, type AuthError, type SessionState } from "../../vendor/ward/ward-auth-react.js";
 import { apiUrl } from "../api";
 import { accountMessage } from "../auth/messages";
-import { authClient } from "../auth/session";
-import { clearLibraryCopy } from "../offline/library";
-import { clearScanQueue } from "../offline/queueStore";
-import { COVER_CACHE } from "../pwa/routes";
+import { askSession, authClient, forgetDevice } from "../auth/session";
 import { LOGIN, pathFor } from "../router";
 import { openChangePassword } from "./ChangePassword";
 import { openChangeUsername } from "./ChangeUsername";
@@ -97,17 +94,13 @@ export async function downloadBackup(): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** Closes the app at once. A sign-out that the server doesn't hear is kept, and sent before the next session request. */
 export async function signOut(): Promise<void> {
+  forgetDevice();
   const result = await authClient().logout();
-  if (!result.ok) throw new Error(accountMessage(result.error));
-  try {
-    if (typeof caches !== "undefined") await caches.delete(COVER_CACHE.name);
-  } catch {
-    // Nothing to do: the reload below still ends the session's page.
-  }
-  await clearLibraryCopy();
-  await clearScanQueue();
-  window.location.replace(pathFor(LOGIN));
+  if (result.ok) return window.location.replace(pathFor(LOGIN));
+  void askSession();
+  throw new Error(accountMessage(result.error));
 }
 
 export function useWardNotice(): { message: string; failed: boolean; clear: () => void } {

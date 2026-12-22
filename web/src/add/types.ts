@@ -33,7 +33,8 @@ export interface SaveState {
 export type Step =
   | { kind: "ready"; id: number }
   | { kind: "typing"; id: number; code: string }
-  | { kind: "looking"; id: number; isbn13: string }
+  /** `again` after a press on "Try again", which asks for the session first when it hasn't answered yet. */
+  | { kind: "looking"; id: number; isbn13: string; again?: true }
   | { kind: "other"; id: number; code: string }
   | { kind: "failed"; id: number; isbn13: string; failure: Failure }
   | { kind: "offline"; id: number; isbn13: string; answer: OfflineAnswer }

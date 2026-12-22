@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   useLogin,
   useSession,
@@ -8,10 +8,11 @@ import {
 } from "../../vendor/ward/ward-auth-react.js";
 import { Button } from "../components/Button";
 import { useIsDesktop } from "../layout/viewport";
+import { ADD_BOOK, navigate } from "../router";
 import { AuthField } from "./Field";
 import { AlertIcon } from "./icons";
 import { loginMessage, sessionReasonMessage, wardSignInMessage } from "./messages";
-import { wardReturnTo } from "./session";
+import { deviceFacts, onDeviceFacts, openTheCopy, wardReturnTo } from "./session";
 
 export interface LoginViewProps {
   wardEnabled: boolean;
@@ -24,6 +25,8 @@ export interface LoginViewProps {
   onLogin?: (username: string, password: string) => Promise<boolean>;
   onWard?: () => void;
   onDismissWard?: () => void;
+  /** Given when the device has the copy of somebody whose session the server can't check now. */
+  onUseCopy?: () => void;
 }
 
 export function LoginView({
@@ -37,6 +40,7 @@ export function LoginView({
   onLogin,
   onWard,
   onDismissWard,
+  onUseCopy,
 }: LoginViewProps) {
   const { username, password, setUsername, setPassword, missing, usernameRef, passwordRef, submit } = useSignInForm({
     pending,
@@ -139,9 +143,25 @@ export function LoginView({
             </div>
           )}
         </div>
+
+        {onUseCopy !== undefined && (
+          <div className="flex flex-col gap-3 px-1">
+            <p className="text-meta leading-tight text-muted">
+              This device has a copy of your library, so it can say whether you have a book.
+            </p>
+            <Button variant="secondary" pill size="large" block onClick={onUseCopy}>
+              Check a book without signing in
+            </Button>
+          </div>
+        )}
       </div>
     </main>
   );
+}
+
+function checkABook(): void {
+  openTheCopy();
+  navigate(ADD_BOOK, { replace: true });
 }
 
 export function LoginPage() {
@@ -149,6 +169,7 @@ export function LoginPage() {
   const { login, pending, error } = useLogin();
   const ward = useWardSignIn();
   const desktop = useIsDesktop();
+  const { mark, hasCopy } = useSyncExternalStore(onDeviceFacts, deviceFacts);
 
   useEffect(() => {
     document.title = "Sign in · Shelfmark";
@@ -171,6 +192,7 @@ export function LoginPage() {
       }}
       onWard={() => void ward.signIn({ returnTo: wardReturnTo() })}
       onDismissWard={ward.reset}
+      {...(mark !== null && hasCopy ? { onUseCopy: checkABook } : {})}
     />
   );
 }

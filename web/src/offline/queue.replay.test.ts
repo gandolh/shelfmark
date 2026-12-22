@@ -127,6 +127,7 @@ async function createServer() {
   const cookie = String(login.headers["set-cookie"]).split(";")[0] ?? "";
 
   const server = {
+    owner: login.json<{ user: { id: string } }>().user.id,
     network: true,
     answerIsLost: false,
     lookup: "found" as LookupAnswer,
@@ -467,6 +468,9 @@ beforeEach(async () => {
   const matchMedia = () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined });
   vi.stubGlobal("window", Object.assign(page, { matchMedia, location: { search: "", pathname: "/shelfmark/add" } }));
   vi.stubGlobal("navigator", browser);
+  // Somebody is signed in on the phone: without that it keeps no copy of the library.
+  const mark = `2026-12-22T08:00:00.000Z ${server.owner}`;
+  vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "shelfmark.signed-in" ? mark : null) });
   shown = Object.assign(new EventTarget(), { activeElement: null, visibilityState: "visible" });
   vi.stubGlobal("document", shown);
   vi.stubGlobal("indexedDB", phone.indexedDB);
@@ -931,5 +935,42 @@ describe("the sign-in gate and the waiting scans", () => {
     await aMoment();
     expect(server.lookups).toBe(1);
     vi.doUnmock(ward);
+  });
+});
+
+describe("a page that opened before the session answered", () => {
+  /** The phone says it is online, and the server can't be reached. */
+  async function openUnanswered() {
+    await keepOneScan();
+    browser.onLine = true;
+    const tab = await openTab();
+    const { askSession } = await import("../auth/session");
+    await askSession();
+    return tab;
+  }
+
+  it("shows the waiting scans and keeps a new one, and looks nothing up", async () => {
+    const tab = await openUnanswered();
+    await until(() => tab.waits() === "Waiting to look up (1)");
+    server.network = true;
+    tab.leaveThePage();
+    tab.returnToThePage();
+    await tab.scan("failed");
+    await tab.keepForLater("Study");
+    await aMoment();
+    expect(tab.waits()).toBe("Waiting to look up (1)");
+    expect(server.lookups).toBe(0);
+  });
+
+  it("asks who is signed in first when Try again is pressed, and then looks the book up", async () => {
+    const tab = await openUnanswered();
+    await tab.scan("failed");
+    tab.on().retry();
+    await until(() => tab.step() === "failed");
+    expect(server.lookups).toBe(0);
+
+    server.network = true;
+    tab.on().retry();
+    await until(() => tab.step() === "found");
   });
 });

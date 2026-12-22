@@ -1,4 +1,5 @@
 import type { Book, Collection } from "@shelfmark/shared";
+import { deviceMark } from "../auth/device";
 import { inOrder, inStore, STORES } from "./db";
 
 export interface OfflineBook {
@@ -38,17 +39,21 @@ export function answerFor(copy: LibraryCopy, isbn13: string): OfflineAnswer {
 
 const KEY = "copy";
 
-export function saveLibraryCopy(books: readonly Book[]): Promise<boolean> {
-  const copy = copyOf(books);
+/** The copy with the device's mark that its list was asked under. */
+type StoredCopy = LibraryCopy & { mark?: string };
+
+export function saveLibraryCopy(books: readonly Book[], mark: string): Promise<boolean> {
+  const copy: StoredCopy = { ...copyOf(books), mark };
   return inOrder(() => inStore(STORES.library, "readwrite", (store) => store.put(copy, KEY))).then(
     () => true,
     () => false,
   );
 }
 
+/** Null too for a copy from another sign-in, also one that was saved after a sign-out or couldn't be deleted. */
 export function loadLibraryCopy(): Promise<LibraryCopy | null> {
-  return inOrder(() => inStore<LibraryCopy | undefined>(STORES.library, "readonly", (store) => store.get(KEY))).then(
-    (copy) => copy ?? null,
+  return inOrder(() => inStore<StoredCopy | undefined>(STORES.library, "readonly", (store) => store.get(KEY))).then(
+    (copy) => (copy?.mark !== undefined && copy.mark === deviceMark() ? copy : null),
     () => null,
   );
 }

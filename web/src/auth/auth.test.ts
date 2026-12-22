@@ -6,7 +6,8 @@ import { LIBRARY, bookRoute } from "../router";
 import { GateScreen } from "./AuthGate";
 import { LoginView, type LoginViewProps } from "./LoginPage";
 import { accountMessage, loginMessage, sessionReasonMessage, waitText, wardSignInMessage } from "./messages";
-import { AUTH_BASE_PATH, afterSignIn, forgetReturnPath, rememberReturnPath, wardReturnTo } from "./session";
+import { AUTH_BASE_PATH } from "./lateSignOut";
+import { afterSignIn, forgetReturnPath, rememberReturnPath, wardReturnTo } from "./session";
 
 function render(element: Parameters<typeof renderToStaticMarkup>[0]): string {
   return renderToStaticMarkup(element).replaceAll("&#x27;", "'");

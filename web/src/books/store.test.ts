@@ -449,11 +449,10 @@ describe("resetWhenSignedOut", () => {
 });
 
 describe("the offline copy hooks", () => {
-  it("persists the list after a fetch and after each change, never before the first fetch, and forgets on reset", async () => {
+  it("persists the list after a fetch and after each change, never before the first fetch", async () => {
     const server = fakeSource([makeBook(1, "Solenoid")]);
     const persist = vi.fn();
-    const forget = vi.fn();
-    const store = createBooksStore(server.source, { persist, forget });
+    const store = createBooksStore(server.source, { persist });
 
     store.ensureLoaded();
     expect(persist).not.toHaveBeenCalled();
@@ -464,9 +463,6 @@ describe("the offline copy hooks", () => {
     await store.create({ title: "Orbitor", shelf: null, status: "unread" });
     expect(persist).toHaveBeenCalledTimes(2);
     expect(titles(persist.mock.calls[1]![0])).toEqual(["Solenoid", "Orbitor"]);
-
-    store.reset();
-    expect(forget).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -544,6 +540,18 @@ describe("coming back to a list loaded a while ago", () => {
     await store.refreshIfStale();
     expect(server.source.list).toHaveBeenCalledTimes(1);
     expect(store.getState().status).toBe("loading");
+  });
+
+  it("tries a first load that failed again, whatever its age", async () => {
+    const server = fakeSource([makeBook(1, "Solenoid")]);
+    const store = createBooksStore(server.source);
+    store.ensureLoaded();
+    await server.failList(new ApiError(502, "bad_response", "Shelfmark isn't answering right now."));
+
+    const again = store.refreshIfStale();
+    await server.answerList();
+    expect(titles(await again)).toEqual(["Solenoid"]);
+    expect(store.getState()).toMatchObject({ status: "ready", error: null });
   });
 
   it("is what a page that becomes visible does", async () => {

@@ -3,6 +3,7 @@ import type { Book, BookCreate, Collection } from "@shelfmark/shared";
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { createBook, patchBook, reloadBooks, useBooks } from "../books/store";
 import { isApiError } from "../api";
+import { sessionFirst } from "../auth/session";
 import { answerFor, loadLibraryCopy } from "../offline/library";
 import { findScan, queueScan, startScanQueue, takeScan, takeScansOf, useScanQueue } from "../offline/queueStore";
 import { CheckIcon } from "../components/icons";
@@ -100,10 +101,13 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
 
   const lookingId = step.kind === "looking" ? step.id : null;
   const lookingIsbn = step.kind === "looking" ? step.isbn13 : null;
+  const lookingAgain = step.kind === "looking" && step.again === true;
   useEffect(() => {
     if (lookingId === null || lookingIsbn === null) return;
     const controller = new AbortController();
-    lookupIsbn(lookingIsbn, { signal: controller.signal }).then(
+    const ask = () => lookupIsbn(lookingIsbn, { signal: controller.signal });
+    const session = lookingAgain ? sessionFirst() : undefined;
+    (session === undefined ? ask() : session.then(ask)).then(
       (lookup) => {
         memo.keep(lookup);
         dispatch({ type: "looked-up", id: lookingId, lookup });
@@ -124,7 +128,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
       },
     );
     return () => controller.abort();
-  }, [lookingId, lookingIsbn, memo]);
+  }, [lookingId, lookingIsbn, lookingAgain, memo]);
 
   const canPress = mode === "scan" && step.kind === "ready" && scannerState === "scanning";
   const scan = async () => {

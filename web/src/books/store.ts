@@ -1,8 +1,9 @@
 import type { Book, BookBulk, BookBulkResult, BookPatch, BookSave } from "@shelfmark/shared";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { ApiError, booksApi, isApiError } from "../api";
-import { authClient } from "../auth/session";
-import { clearLibraryCopy, saveLibraryCopy } from "../offline/library";
+import { deviceMark } from "../auth/device";
+import { authClient, sessionFirst } from "../auth/session";
+import { saveLibraryCopy } from "../offline/library";
 
 export type BooksStatus = "loading" | "ready" | "error";
 
@@ -28,8 +29,11 @@ type Update = (books: readonly Book[]) => readonly Book[];
 const INITIAL: BooksState = { books: [], status: "loading", error: null };
 
 export interface BooksHooks {
-  persist?: (books: readonly Book[]) => void;
-  forget?: () => void;
+  persist?: (books: readonly Book[], mark: string | null) => void;
+  /** Changes with each sign-in and is null after a sign-out in any tab. A list is kept only under the one it was asked under. */
+  mark?: () => string | null;
+  /** Waited for before a load that somebody asked for. */
+  first?: () => Promise<void> | undefined;
 }
 
 export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
@@ -40,7 +44,12 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
   let inFlight: Promise<void> | null = null;
   let pending: Update[] = [];
   let generation = 0;
+  let listMark: string | null | undefined;
   const listeners = new Set<() => void>();
+
+  function persist(): void {
+    if (hooks.mark?.() === listMark) hooks.persist?.(state.books, listMark ?? null);
+  }
 
   function set(next: Partial<BooksState>): void {
     state = { ...state, ...next };
@@ -50,24 +59,30 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
   function apply(update: Update): void {
     if (inFlight) pending.push(update);
     set({ books: update(state.books) });
-    if (loaded) hooks.persist?.(state.books);
+    if (loaded) persist();
   }
 
-  function load(quietly = false): Promise<void> {
+  function load(quietly = false, first?: Promise<void>): Promise<void> {
     if (inFlight) return inFlight;
     started = true;
     pending = [];
     const run = generation;
     const askedAt = Date.now();
+    let askedUnder: string | null | undefined;
     if (!loaded) set({ status: "loading", error: null });
-    const request = source.list().then(
+    const list = () => {
+      askedUnder = hooks.mark?.();
+      return source.list();
+    };
+    const request = (first === undefined ? list() : first.then(list)).then(
       (books) => {
         if (run !== generation) return;
         const replayed = pending.reduce<readonly Book[]>((list, update) => update(list), books);
         loaded = true;
         loadedAt = askedAt;
+        listMark = askedUnder;
         set({ books: replayed, status: "ready", error: null });
-        hooks.persist?.(replayed);
+        persist();
       },
       (error: unknown) => {
         if (run !== generation || quietly) return;
@@ -97,11 +112,15 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       if (!started) void load();
     },
 
-    refresh: (): Promise<void> => load(),
+    refresh: (): Promise<void> => load(false, hooks.first?.()),
 
-    /** Another device may have changed the library. The list stays meanwhile, and a failed load says nothing. */
+    /**
+     * Another device may have changed the library. The list stays meanwhile, and a failed load says nothing. A first
+     * load that failed is tried again.
+     */
     async refreshIfStale(): Promise<readonly Book[]> {
-      if (loaded && navigator.onLine && Date.now() - loadedAt > STALE_MS) await load(true);
+      if (state.status === "error") await load();
+      else if (loaded && navigator.onLine && Date.now() - loadedAt > STALE_MS) await load(true);
       return state.books;
     },
 
@@ -157,7 +176,6 @@ export function createBooksStore(source: BooksSource, hooks: BooksHooks = {}) {
       inFlight = null;
       pending = [];
       set(INITIAL);
-      hooks.forget?.();
     },
   };
 }
@@ -178,6 +196,16 @@ export function resetWhenSignedOut(store: Pick<BooksStore, "reset">, session: Se
   });
 }
 
+/** Runs when somebody is signed in again on a page that is open already. */
+export function whenSignedIn(session: SessionSource, run: () => void): () => void {
+  let previous = session.getState().status;
+  return session.subscribe(() => {
+    const status = session.getState().status;
+    if (status === "signed_in" && previous !== "signed_in") run();
+    previous = status;
+  });
+}
+
 function replace(books: readonly Book[], book: Book): readonly Book[] {
   return books.map((b) => (b.id === book.id ? book : b));
 }
@@ -194,11 +222,15 @@ function toApiError(error: unknown): ApiError {
 }
 
 const store = createBooksStore(booksApi, {
-  persist: (books) => void saveLibraryCopy(books),
-  forget: () => void clearLibraryCopy(),
+  persist: (books, mark) => {
+    if (mark !== null) void saveLibraryCopy(books, mark);
+  },
+  mark: deviceMark,
+  first: sessionFirst,
 });
 
 resetWhenSignedOut(store, authClient());
+whenSignedIn(authClient(), () => void store.refreshIfStale());
 
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {

@@ -5,16 +5,18 @@ description: Model-checks the scan queue and the save of a scanned book, so that
 
 # Verify the scan queue
 
-A small TLA+ model of one book that is scanned, kept for later, looked up and saved, in one tab or in two. TLC checks it
-in every order the steps can happen, and a test replays each broken path on the real page, queue and server.
+A small TLA+ model of one book that is scanned, kept for later, looked up and saved, in one tab or in two, by one person
+or by two who sign in one after the other. TLC checks it in every order the steps can happen, and a test replays each
+broken path on the real page, queue and server.
 
 | Rule | The harm when it breaks |
 |---|---|
 | `NoScanIsLost`: a scan that was kept is in the browser's database until its book is saved or you remove it | A book you scanned in the shop is gone, and nobody says so |
 | `NoCopyNobodyAskedFor`: the library has one copy, and one more for each "Add another copy" | One book twice in the library |
 | `WhatThePageSaysIsTrue`: when the page says "Not saved", the server doesn't have the book | You add it again, or go looking for a book you have |
-| `ABookWaitsOnce`: one book waits once to be looked up | The same ISBN twice on the list |
+| `ABookWaitsOnce`: one book waits once for a person to be looked up | The same ISBN twice on the list |
 | `ADoneScanStaysDone`: a scan the page called done is never offered again | A book you saved or removed asks for you again |
+| `AScanIsItsOwners`: a person neither sees nor sends what somebody else scanned | Your list holds a stranger's books, and the server looks them up in your name |
 
 ## What it found
 
@@ -51,7 +53,14 @@ Five broke and are fixed:
   49](../../../corpus/briefs/done/49-a-waiting-scan-opens-with-todays-library.md)). They are looked for in the store: a
   tab doesn't list what another tab kept (`Queue.ends-its-own-scan.cfg`, `Queue.ends-its-list.cfg`).
 
-The three `Queue.fixed-*.cfg` hold with all the fixes. Each fix was also checked alone, in the model and on a copy of
+**`AScanIsItsOwners` holds** ([task
+47](../../../corpus/briefs/done/47-shelfmark-opens-without-a-network.md)). A session that the server ended leaves the
+scans on the device, so the store keeps who scanned each one. A list without owners would show them to the next person
+(`Queue.shows-everybodys.cfg`) and clear them with that person's sign-out (`Queue.clears-everybodys.cfg`). A page that
+comes back after somebody else signed in sends nothing before it is loaded again (`Queue.sends-first.cfg`).
+`web/src/auth/sharedDevice.test.ts` replays the three.
+
+The four `Queue.fixed-*.cfg` hold with all the fixes. Each fix was also checked alone, in the model and on a copy of
 the code.
 
 ## Run it
@@ -90,13 +99,17 @@ Google Books.
 
 ## What it covers, and what it doesn't
 
-- One tab with three saves, two tabs with two, two scans of one book, and one thing that goes wrong at a time. Larger
+- One tab with three saves, two tabs with two, two scans of one book, and one thing that goes wrong at a time. Two
+  people have two scans in one tab, or one scan in two tabs. Larger
   runs were tried once and changed nothing: two tabs with two scans and two saves, one tab with two scans.
 - A save that gets no answer has reached the server, reaches it later, or never does.
+- One person signs out or loses the session, and the other one signs in, or the same one again. Here the cookie and the
+  mark in `localStorage` change in one step. In the app the answer of one request lies between them.
 - An opened scan is compared with the tab's book list. The model lets that list be from any moment, so it shows
   anything from no copy to all the server has. A book that is deleted is not in the model.
 - **"I bought it" is not in the model.** `buy` changes one book by its id, so pressing it twice gives the same book. It
   answers a lost answer with the same sentence as `save`, and ends the same scans.
 - **Left out:** the sentences in `words.ts` and the buttons in `ResultSheet.tsx` (a change there doesn't ask for another
-  look), the shelf of a scan, signing out, a book without an ISBN, the lookups remembered by a tab, CSV import, the cover that is attached
-  after a save, and a browser that clears its storage by itself.
+  look), the shelf of a scan, a sign-out that waits for the server (`web/src/auth/signOut.test.ts`), a scan without an
+  owner from an older version (the first person who lists it gets it), a book without an ISBN, the lookups remembered by
+  a tab, CSV import, the cover that is attached after a save, and a browser that clears its storage by itself.

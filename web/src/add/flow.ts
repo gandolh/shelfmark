@@ -381,9 +381,10 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
       return go({ kind: "offline", id, isbn13: step.isbn13, answer: event.answer });
 
     case "retry":
-      if (step.kind === "failed" || step.kind === "offline") return go({ kind: "looking", id, isbn13: step.isbn13 });
+      if (step.kind === "failed" || step.kind === "offline")
+        return go({ kind: "looking", id, isbn13: step.isbn13, again: true });
       if (step.kind === "form" && step.reason === "not-found" && step.lookup && !saving) {
-        return go({ kind: "looking", id, isbn13: step.lookup.isbn13 });
+        return go({ kind: "looking", id, isbn13: step.lookup.isbn13, again: true });
       }
       return state;
 

@@ -1,23 +1,48 @@
-import { useEffect, type ReactNode } from "react";
-import { useSession } from "../../vendor/ward/ward-auth-react.js";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useSession, type SessionState } from "../../vendor/ward/ward-auth-react.js";
 import { lookupIsbn } from "../add/api";
 import { Button } from "../components/Button";
 import { startScanQueue, stopScanQueue } from "../offline/queueStore";
 import { LOGIN, navigate, useMatchedRoute } from "../router";
 import { LoginPage } from "./LoginPage";
-import { afterSignIn, forgetReturnPath, rememberReturnPath } from "./session";
+import {
+  afterSignIn,
+  askSession,
+  deviceFacts,
+  forgetReturnPath,
+  onDeviceFacts,
+  rememberReturnPath,
+  type DeviceFacts,
+} from "./session";
+
+export type Screen = "loading" | "unreachable" | "login" | "app";
+
+/** A device's own library copy opens the app only for somebody who didn't sign out on it, so it takes the mark too. */
+export function screenFor(status: SessionState["status"], facts: DeviceFacts): Screen {
+  const { waited, mark, signingOut, hasCopy, open, usingCopy } = facts;
+  // Whatever the session says: it is still the one that somebody wanted to end.
+  if (signingOut !== null) return status === "error" || waited ? "unreachable" : "loading";
+  if (status === "signed_in") return "app";
+  if (status === "signed_out") return usingCopy && mark !== null && hasCopy ? "app" : "login";
+  const closed = status === "error" ? "unreachable" : "loading";
+  if (mark === null || (status === "loading" && !waited)) return closed;
+  if (open || hasCopy) return "app";
+  return hasCopy === undefined ? "loading" : closed;
+}
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const session = useSession();
-  switch (session.status) {
+  const { status } = useSession();
+  const facts = useSyncExternalStore(onDeviceFacts, deviceFacts);
+  const signingOut = facts.signingOut !== null;
+  switch (screenFor(status, facts)) {
     case "loading":
-      return <GateScreen state="loading" />;
-    case "error":
-      return <GateScreen state="unreachable" onRetry={() => void session.refresh()} />;
-    case "signed_out":
+      return <GateScreen state="loading" signingOut={signingOut} />;
+    case "unreachable":
+      return <GateScreen state="unreachable" signingOut={signingOut} onRetry={() => void askSession()} />;
+    case "login":
       return <SignedOut />;
-    case "signed_in":
-      return <SignedIn>{children}</SignedIn>;
+    case "app":
+      return <OpenApp signedIn={status === "signed_in"}>{children}</OpenApp>;
   }
 }
 
@@ -31,7 +56,7 @@ function SignedOut() {
   return <LoginPage />;
 }
 
-function SignedIn({ children }: { children: ReactNode }) {
+function OpenApp({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
   const atLogin = useMatchedRoute()?.name === "login";
   useEffect(() => {
     if (atLogin) navigate(afterSignIn(), { replace: true });
@@ -39,18 +64,20 @@ function SignedIn({ children }: { children: ReactNode }) {
   }, [atLogin]);
   // Looked up only for somebody signed in: signed out, every waiting scan would be refused.
   useEffect(() => {
+    if (!signedIn) return;
     startScanQueue(lookupIsbn);
     return stopScanQueue;
-  }, []);
+  }, [signedIn]);
   return atLogin ? null : children;
 }
 
 export interface GateScreenProps {
   state: "loading" | "unreachable";
+  signingOut?: boolean;
   onRetry?: () => void;
 }
 
-export function GateScreen({ state, onRetry }: GateScreenProps) {
+export function GateScreen({ state, signingOut = false, onRetry }: GateScreenProps) {
   return (
     <main
       className="grid min-h-[100dvh] [place-items:start_center] bg-ground pt-[max(14vh,64px)] pr-gutter-phone pb-12 pl-gutter-phone max-md:pt-[calc(env(safe-area-inset-top)_+_max(7vh,80px))] max-md:leading-phone"
@@ -63,11 +90,12 @@ export function GateScreen({ state, onRetry }: GateScreenProps) {
           </h1>
           {state === "loading" ? (
             <p className="text-meta text-muted motion-safe:animate-fade-in motion-safe:[animation-delay:400ms] motion-safe:[animation-fill-mode:both]">
-              Loading…
+              {signingOut ? "Signing out…" : "Loading…"}
             </p>
           ) : (
             <p className="text-body leading-tight text-muted" role="alert">
               Shelfmark can't be reached. Check your connection, then try again.
+              {signingOut && " Your sign-out will be finished when Shelfmark can be reached again."}
             </p>
           )}
         </header>

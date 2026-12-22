@@ -1,5 +1,5 @@
 ---
-summary: How the app reads a book's barcode. Browser support for BarcodeDetector (Chrome only by default), the barcode-detector polyfill on ZXing-C++ WASM and why its .wasm is self-hosted, the HTTPS rule, the iOS standalone-PWA camera bug that forces a single-screen scanner, why the picture looks soft (the stream's size, iPhone's lens switching, what Chrome on Android lets a page set) and what we ask for since 2026-10-21 (1080p, continuous focus, a 1×/2× zoom chip, no lens picker), the `?camera` readout, scanning on a press (read until a code is read, *Stop reading*, a minute's limit, a sticker's 1 s wait, the button only while no result is open), ISBN-10/13 validation, non-ISBN barcodes, USB keyboard-wedge scanners, and the offline scan queue with what its checked model found.
+summary: How the app reads a book's barcode. Browser support for BarcodeDetector (Chrome only by default), the barcode-detector polyfill on ZXing-C++ WASM and why its .wasm is self-hosted, the HTTPS rule, the iOS standalone-PWA camera bug that forces a single-screen scanner, why the picture looks soft (the stream's size, iPhone's lens switching, what Chrome on Android lets a page set) and what we ask for since 2026-10-21 (1080p, continuous focus, a 1×/2× zoom chip, no lens picker), the `?camera` readout, scanning on a press (read until a code is read, *Stop reading*, a minute's limit, a sticker's 1 s wait, the button only while no result is open), ISBN-10/13 validation, non-ISBN barcodes, and USB keyboard-wedge scanners. What answers without a network, and the scan queue, are in offline.md.
 updated: 2026-12-22
 ---
 
@@ -144,44 +144,8 @@ scanned ISBN already in the library shows "Already in your library" with
 
 ## Offline
 
-The app shell and the scanner work offline, but the answer to a scan is the server's
-(`POST /api/lookup`), and the service worker keeps every API call network-only. So the page
-keeps its own copy of the library in IndexedDB ([`web/src/offline/`](../../web/src/offline/library.ts)):
-`{ isbn13, title, shelf, collection }` per book with an ISBN, one record rewritten whole
-(with `savedAt`) each time the book list loads or changes, and cleared on sign out.
-
-When a lookup fails with a `network` error (no answer at all; a 4xx or 5xx is the server
-answering and stays a failure), `AddBookPage` reads the copy and the flow enters the
-`offline` step: "Already on Living room · A2", "On your wishlist" or "Not in your library",
-with "This is the offline answer ... as of <date>". It offers no save, only the next scan
-and "Try again online". With no copy (a device that never loaded the library, or after sign
-out) the step is the ordinary failed one, saying the offline check needs one visit online
-first. Only books with an ISBN are in the copy, and a book added on another device appears
-once this one loads the library again, as it does when the page comes back after 30 seconds.
-
-### The scan queue
-
-On the offline answer for a book not in the copy (and on the no-copy failed step), "Look it
-up later" keeps `{ isbn13, scannedAt, shelf }` in a second IndexedDB store (`queue`, database
-version 2; [`web/src/offline/queue.ts`](../../web/src/offline/queue.ts)). A second scan of a
-queued ISBN says it is already waiting. Add a book shows "Waiting to look up (N)", which opens
-the list. Signed in and online, they are looked up one by one by `POST /api/lookup` ([`queueStore.ts`](../../web/src/offline/queueStore.ts)),
-so the server's per-source queues pace them. No answer, a 401, a 429 or a 500 or more stops the run and the scan waits;
-another refusal fails it. A run starts when Add a book opens or the page comes back to the front, after a sign-in and on
-`online`, never on a timer or in the background. An answer waits in the list, in memory
-only, until the owner opens it: it becomes the usual found / owned / wishlisted sheet, on the
-shelf it was queued with. Opening compares it with the book list the app has now, and with the
-phone's copy without a network; a list older than the answer only adds to it. Nothing found, or a
-lookup the server refused, opens the by-hand form with the ISBN filled. Nothing is saved without a
-confirm. A scan leaves the queue only when a book with its ISBN is saved on the add page, or the
-owner discards it (the sheet's discard or "Remove" in the list), so abandoning the sheet any other
-way loses nothing. Sign out clears it.
-
-A checked model tries the scans in every order of their steps, with two tabs and lost answers
-([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is lost, and tasks
-43 to 46 and 49 closed what it found. "Look it up later" looks and stores in one transaction. A finished scan leaves
-the store before the list, "Saved" comes after that, and "Review" asks the store first. One the browser can't delete
-stays on the list and is looked up again.
+The scanner works without a network. What answers then, and the scans that wait for a lookup, are in
+[offline.md](offline.md).
 
 ## What a code means
 

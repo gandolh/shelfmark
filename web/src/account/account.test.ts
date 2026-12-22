@@ -127,7 +127,7 @@ describe("the account actions", () => {
   it("sends the typed password with the link and the unlink", async () => {
     const replace = vi.fn();
     vi.stubGlobal("window", { location: { replace, assign: vi.fn() } });
-    const calls = serve(200, { signedOut: false });
+    const calls = serve(200, { signedOut: false, user: null, session: null });
     await unlinkWard("hunter2 hunter2");
     expect(calls[0]).toEqual({ url: "/shelfmark-api/auth/ward/unlink", method: "POST" });
     expect(bodies[0]).toEqual({ currentPassword: "hunter2 hunter2" });

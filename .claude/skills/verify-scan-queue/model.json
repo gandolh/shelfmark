@@ -24,6 +24,7 @@
     "Queue.today-closed.cfg": "holds",
     "Queue.today-other-tab.cfg": "holds",
     "Queue.today-waits.cfg": "holds",
+    "Queue.today-two-people.cfg": "holds",
     "Queue.adds-another.cfg": "NoCopyNobodyAskedFor",
     "Queue.looks-in-its-list.cfg": "ABookWaitsOnce",
     "Queue.says-not-saved.cfg": "WhatThePageSaysIsTrue",
@@ -36,21 +37,25 @@
     "Queue.keeps-it-all-the-way.cfg": "NoScanIsLost",
     "Queue.knows-a-repeat.cfg": "NoCopyNobodyAskedFor",
     "Queue.asks-for-a-word.cfg": "NoCopyNobodyAskedFor",
+    "Queue.shows-everybodys.cfg": "AScanIsItsOwners",
+    "Queue.sends-first.cfg": "AScanIsItsOwners",
+    "Queue.clears-everybodys.cfg": "NoScanIsLost",
     "Queue.fixed-one-tab.cfg": "holds",
     "Queue.fixed-two-tabs.cfg": "holds",
-    "Queue.fixed-two-scans.cfg": "holds"
+    "Queue.fixed-two-scans.cfg": "holds",
+    "Queue.fixed-two-people.cfg": "holds"
   },
   "confirmed": {
     "code": {
-      "web/src/offline/queueStore.ts": "fa8389caceea82f8a0eed8c4b6461c2c4933f448",
-      "web/src/offline/queue.ts": "81f9e0fddb63a38fdd4135ac980196053efef2c9",
+      "web/src/offline/queueStore.ts": "9183bcc6712aff41748237e66fb14ebbdb37e0ce",
+      "web/src/offline/queue.ts": "ecb7379da459b2ba4cea668e68eddfbcbf594e02",
       "web/src/offline/db.ts": "0677a5f56a290973a1cf33d55a021cd6b3d820a8",
-      "web/src/add/AddBookPage.tsx": "d764fa9995dea5eeb44d838524d1d53213cd365c",
-      "web/src/add/flow.ts": "14fbfbde1bc98bbf981080dd52518ea1132745a9",
+      "web/src/add/AddBookPage.tsx": "d0d3546bc05baff721ffed4b15ede413d923d9eb",
+      "web/src/add/flow.ts": "bcbc0deb0e94e1ed0e92aae5496e265ffa322102",
       "server/src/features/books/routes.ts": "d9b307621792dd2b865170b84b20a9665a1c02c5",
       "server/src/features/books/store.ts": "794a22c042aa2c040cd3f9311c86127ea0791c3c",
       "server/src/features/lookup/routes.ts": "fa548c296951eb0c1f612f2ad266fa7fe92fe560"
     },
-    "model": "41c61a4bb6f6b45d1999813150bfa6257bb52eeb86cd0f3c84b060f60ec582e2"
+    "model": "3d0cf27312e1ad27b2d076891e901f7eac64d5b3265476aff1c5d0ceb61fadce"
   }
 }

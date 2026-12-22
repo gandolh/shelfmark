@@ -1,6 +1,6 @@
 ---
 summary: Snapshot as of 2026-11-04, per area (Similar books judged 2026-11-24: kept); the Covers, typeset redesign (brief 09) built on local main 2026-11-13, web only, not deployed; each reader their own status and rating (briefs 11, server, and 12, web) built on local main 2026-11-17, not deployed; Similar books (brief 16) built on local main 2026-11-23, not deployed. v1 built 2026-10-14/15; Romanian catalogs and the CIP index 2026-10-17; the scanning changes to 2026-10-21; Base UI and the v1.x set 2026-10-23; change the username 2026-10-24; pages in the Library 2026-11-02 (pushed); ten a page, the page's tick box, the full width and a header card 2026-11-04 (built, not deployed); the toolbar on the card and "Export library" in the account menu 2026-11-04 (built, not deployed). Deployed 2026-10-24 and pushed. What waits on the owner (a lookup check, the phone checks on the scanner and the camera readout, the CIP photos, the owner-setup checks).
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Status
@@ -79,6 +79,7 @@ estate calls of 2026-11-09. The product calls are in
 - **A waiting scan opens with today's library** (2026-12-22, brief 49). An opened scan is compared with the book list the app has, or with the phone's copy without a network. A save or "I bought it" on the add page ends every waiting scan with that ISBN, and the shelf stays with the scan through "Look up again". Built on local `main`, not deployed (`node cli.ts shelfmark deploy`; brief 43 needs `all`, which covers it).
 - **A scan refused for now waits** (2026-12-22, brief 50). A 401, a 429 or a server error no longer marks waiting scans as failed; they are looked up again after a sign-in or when Add a book or the page is opened again. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`).
 - **An open page sees the other device** (2026-12-22, brief 51). The books load again when the page comes back and the list is older than 30 seconds, and saving tags or subjects keeps what another device added. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`).
+- **Opens without a network** (2026-12-22, brief 47). With no network, a server error or no answer in five seconds, the app opens on a device that has the library's copy and the signed-in mark, and Add a book answers from the copy. The session is asked again by itself. A sign-out waits until the server has heard it, Ward out of reach keeps the copy, and a waiting scan is its owner's (2026-12-23, [offline.md](offline.md)). Built on local `main`, not deployed (`node cli.ts shelfmark deploy`).
 - **Pages in the Library** (2026-11-02). The table and the covers show one
   page at a time, with a pager under the list
   ([library-table.md](library-table.md)).

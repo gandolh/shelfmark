@@ -95,9 +95,12 @@ list. Saving the book any other way on the add page does the same.
 
 Left out: more than one scan (they are looked up one after the other), a book the phone's copy has (the last chart),
 also when you press Review without a network, a book that waits already, "Edit details", a save that fails (the scan
-stays on the list), and signing out, which clears the list.
+stays on the list), and signing out, which clears your list. A scan is yours: when the server ends your session, the
+list waits on the phone for your next sign-in, and somebody else who signs in there meanwhile neither sees it nor has
+it looked up.
 
-Read from `e7a35e7`, and changed with the check against today's library (2026-12-22).
+Read from `e7a35e7`, and changed with the check against today's library (2026-12-22) and a list for each person
+(2026-12-23).
 
 ## From the wishlist to bought
 
@@ -144,7 +147,7 @@ Read from `e7a35e7` (2026-12-22).
 ```mermaid
 stateDiagram-v2
   s0: The app is closed
-  s1: Add a book, opened before the network went
+  s1: Add a book
   s2: Looking it up in Open Library…
   s3: Shelfmark can't be reached
   s4: This device has no copy of your library yet
@@ -154,10 +157,11 @@ stateDiagram-v2
   s8: Waiting to look up (1)
   [*] --> s0
   [*] --> s1
-  s0 --> s3: you open it without a network
+  s0 --> s1: you open it without a network [signed in here, and the library was loaded here]
+  s0 --> s3: you open it without a network [signed out, or the library was never loaded here]
   s1 --> s2: you scan the book
   s2 --> s4: no answer, and the library was never loaded here
-  s3 --> s7: the network is back, and you press Try again
+  s3 --> s7: the network is back, and you return to the page or press Try again
   s2 --> s5: no answer, and the phone's copy doesn't have it
   s2 --> s6: no answer, but the phone's copy has it
   s4 --> s7: you press Try again, and there is a network
@@ -170,10 +174,28 @@ stateDiagram-v2
 ```
 
 The phone's answer comes from a copy of your library, and says from which day it is. The copy is made each time your
-books load, and signing out clears it. It works only while the app is open: opened without a network, Shelfmark can't
-check who you are, so it shows neither the camera nor the list of waiting scans.
+books load. It belongs to that sign-in, and signing out ends it.
+
+Opened without a network, Shelfmark can't check who you are. It opens all the same when you signed in on this phone,
+didn't sign out since, and your library was loaded here. A server that answers with an error counts too, and so does
+one that hasn't answered after five seconds. The Library then says that your books didn't load, and Add a book answers
+from the copy. Scans that wait are listed, and nothing is looked up. Shelfmark checks again when the network returns,
+when you come back to the page and when you press Try again. Your books load then, and the page keeps what you typed.
+If you turn out to be signed out, the sign-in page comes and the typed ISBN is gone.
+
+Pressing Sign out without a network closes Shelfmark on the phone at once, in every tab, and it stays closed when you
+open it again. The page says "Your sign-out will be finished when Shelfmark can be reached again." When the server
+answers, it hears the sign-out before anything else. Then the copy, the covers and your waiting scans are cleared, and
+the sign-in page comes. A sign-in waits for that too. When the server refuses the sign-out, the app opens again and says
+that you're still signed in.
+
+Somebody who signs in with Ward can meet a Ward that doesn't answer. Shelfmark then shows the sign-in page, because it
+can't check them, and keeps the copy. "Check a book without signing in" opens Add a book, which answers from the copy
+as it does without a network. When Ward answers again, the app opens without a sign-in. Somebody else who signs in with
+a password meanwhile gets their own copy and their own list.
 
 Left out: a book without an ISBN, which isn't in the copy, a book added on another device since that day, and a server
-that answers with an error, which counts as a failed lookup and not as offline.
+that starts to answer with an error while the app is open, which counts as a failed lookup and not as offline.
 
-Read from `e7a35e7` (2026-12-22).
+Read from `e7a35e7`, and changed with opening without a network (2026-12-22) and with the sign-out that waits
+(2026-12-23).

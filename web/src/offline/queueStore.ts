@@ -1,6 +1,7 @@
 import type { LookupResponse } from "@shelfmark/shared";
 import { useSyncExternalStore } from "react";
 import { isTryLater } from "../api";
+import { deviceMark, personOf } from "../auth/device";
 import { inOrder, inStore, STORES } from "./db";
 import {
   addScan,
@@ -58,8 +59,15 @@ function publish(): void {
   for (const listener of listeners) listener();
 }
 
+/** Whose scans this tab lists and keeps: the person who was signed in on the device when the list was loaded. */
+let owner: string | null = null;
+
 function load(): Promise<void> {
-  loading ??= loadQueue().then((stored) => {
+  if (loading !== null) return loading;
+  const mine = generation;
+  owner = personOf(deviceMark());
+  loading = loadQueue(owner).then((stored) => {
+    if (mine !== generation) return;
     for (const scan of stored) if (!entries.some((e) => e.id === scan.id)) entries.push(scan);
     loaded = true;
     publish();
@@ -121,8 +129,10 @@ export function stopScanQueue(): void {
 export async function queueScan(isbn13: string, shelf: string | null): Promise<"queued" | "already" | "failed"> {
   await load();
   if (isQueued(entries, isbn13)) return "already";
-  const stored = await addScan({ isbn13, scannedAt: new Date().toISOString(), shelf });
+  const mine = generation;
+  const stored = await addScan({ isbn13, scannedAt: new Date().toISOString(), shelf, owner });
   if (stored === null) return "failed";
+  if (mine !== generation) return "queued";
   // A scan that another tab kept joins this list, so the page shows what it says.
   if (!entries.some((e) => e.id === stored.scan.id)) entries.push(stored.scan);
   publish();
@@ -148,7 +158,8 @@ export async function takeScan(id: number): Promise<void> {
 
 /** A saved book ends the scan it came from and every other one with its ISBN, also one that only another tab lists. */
 export async function takeScansOf(isbn13: string | null, from: number | null): Promise<void> {
-  const known = [...(await loadQueue()), ...entries];
+  await load();
+  const known = [...(await loadQueue(owner)), ...entries];
   const done = known.filter((scan) => scan.id === from || scan.isbn13 === isbn13).map((scan) => scan.id);
   await Promise.all([...new Set(done)].map(takeScan));
 }
@@ -168,14 +179,22 @@ export async function findScan(id: number): Promise<QueueItem | null> {
   return snapshot.items.find((item) => item.id === id) ?? null;
 }
 
-export async function clearScanQueue(): Promise<void> {
+/** Empties the list on this page, for the next person. The scans stay in the store for the one who scanned them. */
+export function forgetScans(): void {
   generation += 1;
   entries = [];
+  loaded = false;
+  loading = null;
   answers.clear();
   refused.clear();
   lookingId = null;
   publish();
-  await clearQueue();
+}
+
+/** For somebody who signed out. The scans of the others stay. */
+export async function clearScansOf(person: string | null): Promise<void> {
+  forgetScans();
+  await clearQueue(person);
 }
 
 function subscribe(listener: () => void): () => void {

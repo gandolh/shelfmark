@@ -5,7 +5,12 @@ export interface QueuedScan {
   isbn13: string;
   scannedAt: string;
   shelf: string | null;
+  /** The id of the person who scanned it. The other people on the device neither see it nor send it. */
+  owner: string | null;
 }
+
+/** As the browser has it. A scan has no owner when an older version stored it, or when the device had no mark. */
+type StoredScan = Omit<QueuedScan, "owner"> & { owner?: string | null };
 
 export type NewScan = Omit<QueuedScan, "id">;
 
@@ -29,7 +34,8 @@ export function addScan(scan: NewScan): Promise<{ added: boolean; scan: QueuedSc
   const lookThenStore = (store: IDBObjectStore) => {
     const all = store.getAll() as IDBRequest<QueuedScan[]>;
     all.onsuccess = () => {
-      there = inScanOrder(all.result).find((waiting) => waiting.isbn13 === scan.isbn13);
+      const own = all.result.filter((waiting) => waiting.owner === scan.owner);
+      there = inScanOrder(own).find((waiting) => waiting.isbn13 === scan.isbn13);
       if (there === undefined) key = store.add(scan);
     };
     return all;
@@ -40,9 +46,20 @@ export function addScan(scan: NewScan): Promise<{ added: boolean; scan: QueuedSc
   );
 }
 
-export function loadQueue(): Promise<QueuedScan[]> {
-  return inOrder(() => inStore<QueuedScan[]>(STORES.queue, "readonly", (store) => store.getAll())).then(
-    (list) => inScanOrder(list),
+/** One person's scans. Those without an owner become theirs, so that no later person gets them. */
+export function loadQueue(owner: string | null): Promise<QueuedScan[]> {
+  let own: QueuedScan[] = [];
+  const readAndClaim = (store: IDBObjectStore) => {
+    const all = store.getAll() as IDBRequest<StoredScan[]>;
+    all.onsuccess = () => {
+      own = all.result.map((scan) => ({ ...scan, owner: scan.owner ?? owner })).filter((scan) => scan.owner === owner);
+      if (owner === null) return;
+      for (const scan of all.result) if ((scan.owner ?? null) === null) store.put({ ...scan, owner });
+    };
+    return all;
+  };
+  return inOrder(() => inStore(STORES.queue, "readwrite", readAndClaim)).then(
+    () => inScanOrder(own),
     () => [],
   );
 }
@@ -54,8 +71,15 @@ export function removeScan(id: number): Promise<boolean> {
   );
 }
 
-export function clearQueue(): Promise<void> {
-  return inOrder(() => inStore(STORES.queue, "readwrite", (store) => store.clear())).then(
+export function clearQueue(owner: string | null): Promise<void> {
+  const deleteOwn = (store: IDBObjectStore) => {
+    const all = store.getAll() as IDBRequest<StoredScan[]>;
+    all.onsuccess = () => {
+      for (const scan of all.result) if ((scan.owner ?? owner) === owner) store.delete(scan.id);
+    };
+    return all;
+  };
+  return inOrder(() => inStore(STORES.queue, "readwrite", deleteOwn)).then(
     () => undefined,
     () => undefined,
   );

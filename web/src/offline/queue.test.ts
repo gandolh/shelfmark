@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { inScanOrder, isQueued, nextWaiting, type QueuedScan } from "./queue";
 
 function scan(id: number, isbn13: string, scannedAt: string): QueuedScan {
-  return { id, isbn13, scannedAt, shelf: null };
+  return { id, isbn13, scannedAt, shelf: null, owner: null };
 }
 
 const A = scan(1, "9780547928227", "2026-10-23T08:00:00.000Z");

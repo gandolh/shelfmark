@@ -122,13 +122,25 @@ function sessionEnded(): ApiError {
   return new ApiError(401, "signed_out", "You're signed out. Sign in to carry on.");
 }
 
+let held = false;
+
+/** For a page that is open before the session has answered: a held call fails at once, as it does without a network. */
+export function holdCalls(hold: boolean): void {
+  held = hold;
+}
+
 async function send(url: string, init: RequestInit, signal: AbortSignal | undefined): Promise<Response> {
+  if (held) throw unreachable();
   try {
     return await fetch(url, init);
   } catch (error) {
     if (signal?.aborted) throw signal.reason ?? error;
-    throw new ApiError(0, "network", "Shelfmark can't be reached. Check your connection.", { cause: error });
+    throw unreachable(error);
   }
+}
+
+function unreachable(cause?: unknown): ApiError {
+  return new ApiError(0, "network", "Shelfmark can't be reached. Check your connection.", { cause });
 }
 
 async function failure(response: Response): Promise<ApiError> {
