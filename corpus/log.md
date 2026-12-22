@@ -1066,3 +1066,17 @@ From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the netw
 ## [2026-12-22] todo | Task 38 filed: a checked model of the scan queue, and charts of the main flows
 
 My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the scan queue. The reading left four suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/38-a-checked-model-of-the-scan-queue.md).
+
+## [2026-12-22] todo | Tasks 39 to 42 filed: an improvements sweep
+
+Agents read this repo on 2026-12-22 for faults, dead code and structure, and each finding was read again in the code
+before it became a brief. Nothing was built.
+
+- [Task 39](briefs/todo/39-find-again-keeps-the-list-when-open-library-is-down.md), Find again keeps the list when
+  Open Library is down: an outage emptied the Similar list and called it "nothing new".
+- [Task 40](briefs/todo/40-a-pick-nobody-could-check-is-not-called-missing.md), A pick nobody could check is not
+  called missing: an outage made real books read as invented.
+- [Task 41](briefs/todo/41-an-unreachable-server-is-not-an-empty-wishlist.md), An unreachable server is not an empty
+  wishlist: the wishlist and the stats say when the books couldn't be loaded.
+- [Task 42](briefs/todo/42-the-add-flow-has-no-import-cycles.md), The add flow has no import cycles: two cycles go,
+  and the checks become errors again.
