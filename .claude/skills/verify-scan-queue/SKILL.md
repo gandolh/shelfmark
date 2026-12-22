@@ -21,7 +21,7 @@ in every order the steps can happen, and a test replays each broken path on the 
 **`NoScanIsLost` holds** in the code of 2026-12-22 (`Queue.today-waits.cfg`): closed pages, lost answers and failed
 removals included. It would break if the scan left before its book is saved (`Queue.take-first.cfg`).
 
-Three broke and are fixed:
+Four broke and are fixed:
 
 - **`NoCopyNobodyAskedFor` and `WhatThePageSaysIsTrue`.** The server never compared, and the page saved on the word of a
   lookup that could be old. Five ways led there: a lost answer, two tabs, a waiting book that was scanned again, a page
@@ -36,10 +36,13 @@ Three broke and are fixed:
   44](../../../corpus/briefs/done/44-look-up-again-ends-the-scan-it-came-from.md)). Keeping the scan through every step
   loses it on the offline answer (`Queue.keeps-it-all-the-way.cfg`).
 
-The others break. Each path was replayed on the real code and has a brief.
+- **`ABookWaitsOnce`.** "Look it up later" pressed twice, or pressed in two tabs, stored the book twice. Now the scan
+  is looked for and stored in one transaction ([task
+  45](../../../corpus/briefs/done/45-a-book-waits-to-be-looked-up-once.md)). Looking in the tab's own list breaks it
+  (`Queue.looks-in-its-list.cfg`).
 
-- **`ABookWaitsOnce`.** "Look it up later" pressed twice, or pressed in two tabs. [Task
-  45](../../../corpus/briefs/todo/45-a-book-waits-to-be-looked-up-once.md).
+The last one breaks. Each of its paths was replayed on the real code, and it has a brief.
+
 - **`ADoneScanStaysDone`, the rest.** The browser refuses to delete the scan, the page is closed before it is deleted,
   or another tab still lists it. [Task 46](../../../corpus/briefs/todo/46-a-scan-that-is-done-stays-done.md).
 

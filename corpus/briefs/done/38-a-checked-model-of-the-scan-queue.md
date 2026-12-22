@@ -135,7 +135,7 @@ ending in "main flows (brief 38)".
 |---|---|
 | 1. A lost answer to `createBook`, then a second copy | True. [Task 43](43-a-second-copy-is-saved-only-when-you-ask-for-one.md) |
 | 2. A scan saved in one tab can be saved again in the other | True. Task 43 stops the second copy, [task 46](../todo/46-a-scan-that-is-done-stays-done.md) stops the offer |
-| 3. Two quick scans of one book are both stored | True, but only in the few milliseconds before the first is stored. Two tabs that each keep the book are the likelier way. [Task 45](../todo/45-a-book-waits-to-be-looked-up-once.md) |
+| 3. Two quick scans of one book are both stored | True, but only in the few milliseconds before the first is stored. Two tabs that each keep the book are the likelier way. [Task 45](45-a-book-waits-to-be-looked-up-once.md) |
 | 4. A failed `removeScan` brings the scan back | True, and so does a page closed before the removal. Task 46 |
 
 The model found four more. Three end in a second copy (task 43): a waiting book scanned again with a network, a page

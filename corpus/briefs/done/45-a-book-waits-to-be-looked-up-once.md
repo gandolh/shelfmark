@@ -55,3 +55,14 @@ All settled. None is open.
 
 - "two presses keep it once" and "two tabs keep it once" in `queue.replay.test.ts` lose their `.fails` and pass.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 45)".
+
+- "two presses keep it once" and "two tabs keep it once" lost their `.fails` and pass.
+- `addScan` answers `{ added, scan }`: `added` is false when the book waited already, and `scan` is the one that waited
+  first.
+- The `today` configs of `verify-scan-queue` check the store. `Queue.looks-in-its-list.cfg` keeps the old check and
+  breaks `ABookWaitsOnce`.
+- Deploy: web only, not done.

@@ -21,9 +21,21 @@ export function nextWaiting(list: readonly QueuedScan[], settled: (id: number) =
   return inScanOrder(list).find((scan) => !settled(scan.id)) ?? null;
 }
 
-export function addScan(scan: NewScan): Promise<QueuedScan | null> {
-  return inOrder(() => inStore<IDBValidKey>(STORES.queue, "readwrite", (store) => store.add(scan))).then(
-    (key) => ({ ...scan, id: Number(key) }),
+/** `added` is false when the book waited already; `scan` is then the one that waited first. */
+export function addScan(scan: NewScan): Promise<{ added: boolean; scan: QueuedScan } | null> {
+  let there: QueuedScan | undefined;
+  let key: IDBRequest<IDBValidKey> | undefined;
+  // One readwrite transaction looks and stores, and the browser runs those one at a time across tabs.
+  const lookThenStore = (store: IDBObjectStore) => {
+    const all = store.getAll() as IDBRequest<QueuedScan[]>;
+    all.onsuccess = () => {
+      there = inScanOrder(all.result).find((waiting) => waiting.isbn13 === scan.isbn13);
+      if (there === undefined) key = store.add(scan);
+    };
+    return all;
+  };
+  return inOrder(() => inStore(STORES.queue, "readwrite", lookThenStore)).then(
+    () => (there ? { added: false, scan: there } : { added: true, scan: { ...scan, id: Number(key?.result) } }),
     () => null,
   );
 }

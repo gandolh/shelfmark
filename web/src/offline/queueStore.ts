@@ -114,10 +114,11 @@ export async function queueScan(isbn13: string, shelf: string | null): Promise<"
   if (isQueued(entries, isbn13)) return "already";
   const stored = await addScan({ isbn13, scannedAt: new Date().toISOString(), shelf });
   if (stored === null) return "failed";
-  entries.push(stored);
+  // A scan that another tab kept joins this list, so the page shows what it says.
+  if (!entries.some((e) => e.id === stored.scan.id)) entries.push(stored.scan);
   publish();
   void drain();
-  return "queued";
+  return stored.added ? "queued" : "already";
 }
 
 export function takeScan(id: number): void {

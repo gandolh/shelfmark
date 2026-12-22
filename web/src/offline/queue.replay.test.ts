@@ -598,11 +598,11 @@ describe("one book is kept for later twice", () => {
     afterTwoTabs = phone.waiting().length;
   });
 
-  it.fails("two presses keep it once", () => {
+  it("two presses keep it once", () => {
     expect(afterTwoPresses).toBe(1);
   });
 
-  it.fails("two tabs keep it once", () => {
+  it("two tabs keep it once", () => {
     expect(afterTwoTabs).toBe(1);
   });
 });

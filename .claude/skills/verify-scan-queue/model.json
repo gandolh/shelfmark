@@ -16,14 +16,15 @@
     "Queue.today-leave.cfg": "holds",
     "Queue.today-refused.cfg": "holds",
     "Queue.today-says.cfg": "holds",
-    "Queue.today-twice.cfg": "ABookWaitsOnce",
-    "Queue.today-two-lists.cfg": "ABookWaitsOnce",
+    "Queue.today-twice.cfg": "holds",
+    "Queue.today-two-lists.cfg": "holds",
     "Queue.today-again.cfg": "holds",
     "Queue.today-removal.cfg": "ADoneScanStaysDone",
     "Queue.today-closed.cfg": "ADoneScanStaysDone",
     "Queue.today-other-tab.cfg": "ADoneScanStaysDone",
     "Queue.today-waits.cfg": "holds",
     "Queue.adds-another.cfg": "NoCopyNobodyAskedFor",
+    "Queue.looks-in-its-list.cfg": "ABookWaitsOnce",
     "Queue.says-not-saved.cfg": "WhatThePageSaysIsTrue",
     "Queue.forgets-the-scan.cfg": "ADoneScanStaysDone",
     "Queue.take-first.cfg": "NoScanIsLost",
@@ -36,8 +37,8 @@
   },
   "confirmed": {
     "code": {
-      "web/src/offline/queueStore.ts": "7faf356a954e0227afcbcdd7be025e13f2cc3f38",
-      "web/src/offline/queue.ts": "e148a71265425500a1ec2f525858131e45d10c9a",
+      "web/src/offline/queueStore.ts": "2b662fa44eb48cb3a91342270367bbeb12088674",
+      "web/src/offline/queue.ts": "a9994936dcb40fee1e9cabb5d8bde4df5e34e38c",
       "web/src/offline/db.ts": "0677a5f56a290973a1cf33d55a021cd6b3d820a8",
       "web/src/add/AddBookPage.tsx": "dd1141bfc2d9794cd91daa76f29ea003c132da2a",
       "web/src/add/flow.ts": "03ec79ac5fc8c0e9fe7e925e09f52391ffa4b749",
@@ -45,6 +46,6 @@
       "server/src/features/books/store.ts": "794a22c042aa2c040cd3f9311c86127ea0791c3c",
       "server/src/features/lookup/routes.ts": "fa548c296951eb0c1f612f2ad266fa7fe92fe560"
     },
-    "model": "576e43fe1bfea71fef3ecbbf53c42dcd9799e4bc8820eb77edf932a3df063f04"
+    "model": "571cb498121f99f138eeb4470f608fce884b9be68a4a59dfda93876922edbc23"
   }
 }

@@ -32,8 +32,8 @@ CONSTANTS
               \*   "not saved"
               \*   "not sure"       (the code today)
   Checks,     \* how queueScan knows that the book is waiting already:
-              \*   "its list"       it looks in the tab's memory, then stores the scan (the code today)
-              \*   "the store"      it looks and stores in one transaction
+              \*   "its list"       it looks in the tab's memory, then stores the scan
+              \*   "the store"      it looks and stores in one transaction (the code today)
   Takes,      \* how takeScan ends a scan:
               \*   "list first"     off the list, then out of the store, whatever comes of it (the code today)
               \*   "store first"    out of the store, then off the list. A failure leaves it on the list
@@ -153,7 +153,7 @@ QueueScan(t) ==
   /\ UNCHANGED <<store, kept, books, open, list, answer, removing, sheet, save, trouble, wanted, settled, done,
                  offered>>
 
-(* queue.ts, addScan: one transaction. Then the scan is on the list, and the sheet of the scan closes. *)
+(* queue.ts, addScan: one transaction. Then the scan, new or found, is on the list, and the sheet closes.  *)
 AddScan(t) ==
   LET new == kept + 1
       waits == Checks = "the store" /\ store # {} IN

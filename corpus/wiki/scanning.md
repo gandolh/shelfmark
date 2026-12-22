@@ -178,7 +178,9 @@ nothing. Sign out clears it.
 
 A checked model tries this in every order of its steps, with two tabs and lost answers
 ([verify-scan-queue](../../.claude/skills/verify-scan-queue/SKILL.md), 2026-12-22). No waiting scan is
-lost. A second copy, a book on the list twice and a finished scan that comes back can all happen: tasks 43 to 46.
+lost. A second copy and a book on the list twice can no longer happen (tasks 43 and 45): "Look it up later" looks for
+the scan and stores it in one transaction, which the browser runs one at a time across tabs, and says "already waiting"
+when it finds one. A finished scan can still come back: task 46.
 
 ## What a code means
 
