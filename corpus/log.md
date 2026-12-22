@@ -1062,3 +1062,7 @@ c5994e9, a001aa1, 40bfd4f. `npm audit` 16 to 0; `better-sqlite3` 13.2.0; the ima
 ## [2026-12-22] security | Vite 8.3.8
 
 From 8.3.5. GHSA-p4f5-76q4-ffq7 (critical): a dev server reachable from the network could be made to run code. Only the dev server and the build use Vite, so nothing needs a deploy. `npm run check` and the build pass.
+
+## [2026-12-22] todo | Task 38 filed: a checked model of the scan queue, and charts of the main flows
+
+My-personal-skills read this repo for code whose steps can happen in more than one order. What qualifies: the scan queue. The reading left four suspicions, none run yet. The brief also asks for `docs/user-flows.md` and takes house-style 1.11.0. See [the brief](briefs/todo/38-a-checked-model-of-the-scan-queue.md).
