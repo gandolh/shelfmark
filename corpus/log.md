@@ -1080,3 +1080,7 @@ before it became a brief. Nothing was built.
   wishlist: the wishlist and the stats say when the books couldn't be loaded.
 - [Task 42](briefs/todo/42-the-add-flow-has-no-import-cycles.md), The add flow has no import cycles: two cycles go,
   and the checks become errors again.
+
+## [2026-12-22] done | Dependencies: faulty packages moved
+
+From a dependency audit. `semver` 6.3.1 to 6.3.2 and 7.8.5 to 7.8.6 (GHSA-rfgr-cjwv-66j6), in the lockfile only. The 7.x copies reach the server under `fastify` and `sharp`, which compare plugin and library versions with them, not outside input, so it ships with the next deploy. `npm run check` passes (1019 tests) and the build.
