@@ -25,6 +25,7 @@ import {
   bodyFromProposal,
   copyProposal,
   currentIsbn,
+  endsQueuedScan,
   flowReducer,
   initialFlow,
   isSaving,
@@ -238,7 +239,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     buy: (bookId, shelf) => void buy(bookId, shelf),
     saveForm: (fields, base, photo) => void save(bodyFromForm(fields, base), base.cover, photo),
     discard: () => {
-      if (fromQueue !== null && !isSaving(step)) takeScan(fromQueue);
+      if (fromQueue !== null && !isSaving(step) && endsQueuedScan(step)) takeScan(fromQueue);
       dispatch({ type: "discard" });
       isbnField.current?.reset();
     },

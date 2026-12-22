@@ -7,6 +7,7 @@ import {
   currentIsbn,
   flowReducer,
   initialFlow,
+  endsQueuedScan,
   lookupFromLibrary,
   newestCopy,
   proposalFromBook,
@@ -817,6 +818,54 @@ describe("a sheet that came from the queue", () => {
       shelf: null,
     });
     expect(missed.queued).toBe(8);
-    expect(flowReducer(missed, { type: "retry" }).queued).toBeNull();
+    const again = flowReducer(missed, { type: "retry" });
+    expect(flowReducer(again, { type: "mode", mode: "isbn" }).queued).toBeNull();
+  });
+
+  const lookedAgain = () => {
+    const form = flowReducer(flowReducer(run("scan"), { type: "show-queue" }), {
+      type: "open-queued",
+      id: 8,
+      isbn13: ISIDOR,
+      lookup: NOT_FOUND,
+      shelf: null,
+    });
+    return flowReducer(form, { type: "retry" });
+  };
+  const lookingId = (state: FlowState) => expectStep(state, "looking").id;
+
+  it("is kept through “Look up again”, to end with the book it finds", () => {
+    const looking = lookedAgain();
+    expect(looking.queued).toBe(8);
+    expect(endsQueuedScan(looking.step)).toBe(false);
+    const found = flowReducer(looking, { type: "looked-up", id: lookingId(looking), lookup: lookup() });
+    expectStep(found, "found");
+    expect(found.queued).toBe(8);
+    expect(endsQueuedScan(found.step)).toBe(true);
+  });
+
+  it("stays in the queue when the second lookup is offline and the owner scans the next one", () => {
+    const looking = lookedAgain();
+    const offline = flowReducer(looking, {
+      type: "answered-offline",
+      id: lookingId(looking),
+      answer: { kind: "absent", savedAt: "2026-12-01T10:00:00.000Z" },
+    });
+    expectStep(offline, "offline");
+    expect(offline.queued).toBe(8);
+    expect(endsQueuedScan(offline.step)).toBe(false);
+  });
+
+  it("is kept from a lookup that failed to the form filled in by hand", () => {
+    const looking = lookedAgain();
+    const failed = flowReducer(looking, {
+      type: "lookup-failed",
+      id: lookingId(looking),
+      failure: { message: "The lookup didn’t work. Try again.", network: false },
+    });
+    expect(endsQueuedScan(failed.step)).toBe(false);
+    const byHand = flowReducer(failed, { type: "by-hand" });
+    expectStep(byHand, "form");
+    expect(byHand.queued).toBe(8);
   });
 });

@@ -151,6 +151,11 @@ export function isSaving(step: Step): boolean {
   return (step.kind === "found" || step.kind === "form" || step.kind === "wishlisted") && step.save.saving;
 }
 
+/** Leaving a sheet with an answer ends the waiting scan it came from. Any other sheet leaves it in the queue. */
+export function endsQueuedScan(step: Step): boolean {
+  return step.kind === "found" || step.kind === "form" || step.kind === "owned" || step.kind === "wishlisted";
+}
+
 export function currentIsbn(step: Step): string | null {
   switch (step.kind) {
     case "looking":
@@ -350,12 +355,22 @@ function answered(lookup: LookupResponse, id: number, shelf?: string | null): St
   };
 }
 
+const KEEPS_THE_SCAN: ReadonlySet<FlowEvent["type"]> = new Set([
+  "edit",
+  "another-copy",
+  "refused",
+  "retry",
+  "looked-up",
+  "lookup-failed",
+  "answered-offline",
+  "by-hand",
+]);
+
 export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
   const next = reduce(state, event);
   if (next === state) return state;
   if (event.type === "open-queued") return { ...next, queued: next.step === state.step ? state.queued : event.id };
-  const keeps = event.type === "edit" || event.type === "another-copy" || event.type === "refused";
-  const same = next.step.id === state.step.id || keeps;
+  const same = next.step.id === state.step.id || KEEPS_THE_SCAN.has(event.type);
   return same || next.queued === null ? next : { ...next, queued: null };
 }
 

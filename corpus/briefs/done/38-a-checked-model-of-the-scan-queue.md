@@ -140,7 +140,7 @@ ending in "main flows (brief 38)".
 
 The model found four more. Three end in a second copy (task 43): a waiting book scanned again with a network, a page
 left while it saves, and "Add by hand" after a refused lookup. The fourth is "Look up again", which forgets the scan it
-came from ([task 44](../todo/44-look-up-again-ends-the-scan-it-came-from.md)). Rule 3 holds: a scan that waits is never
+came from ([task 44](44-look-up-again-ends-the-scan-it-came-from.md)). Rule 3 holds: a scan that waits is never
 lost.
 
 - `verify-scan-queue` has 20 configs: 12 break a rule in today's code, 1 holds in it, 4 are half or wrong fixes that

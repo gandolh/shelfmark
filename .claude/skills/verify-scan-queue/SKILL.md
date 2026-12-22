@@ -21,7 +21,7 @@ in every order the steps can happen, and a test replays each broken path on the 
 **`NoScanIsLost` holds** in the code of 2026-12-22 (`Queue.today-waits.cfg`): closed pages, lost answers and failed
 removals included. It would break if the scan left before its book is saved (`Queue.take-first.cfg`).
 
-Two broke and are fixed:
+Three broke and are fixed:
 
 - **`NoCopyNobodyAskedFor` and `WhatThePageSaysIsTrue`.** The server never compared, and the page saved on the word of a
   lookup that could be old. Five ways led there: a lost answer, two tabs, a waiting book that was scanned again, a page
@@ -31,11 +31,13 @@ Two broke and are fixed:
   its name leaves the book that is scanned again and the refused lookup open (`Queue.knows-a-repeat.cfg`). Refusing
   until "Add another copy" is pressed stores that copy twice when its answer is lost (`Queue.asks-for-a-word.cfg`).
 
-The other two break. Each path was replayed on the real code and has a brief.
+- **`ADoneScanStaysDone`, one tab, nothing went wrong.** "Look up again" found the book of a waiting scan, and the scan
+  stayed after the save. Now the sheet keeps its scan, and leaving ends it only from a sheet with an answer ([task
+  44](../../../corpus/briefs/done/44-look-up-again-ends-the-scan-it-came-from.md)). Keeping the scan through every step
+  loses it on the offline answer (`Queue.keeps-it-all-the-way.cfg`).
 
-- **`ADoneScanStaysDone`, one tab, nothing goes wrong.** "Look up again" finds the book of a waiting scan, and the scan
-  stays after the save. [Task 44](../../../corpus/briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md). Keeping
-  the scan through every step loses it on the offline answer (`Queue.keeps-it-all-the-way.cfg`).
+The others break. Each path was replayed on the real code and has a brief.
+
 - **`ABookWaitsOnce`.** "Look it up later" pressed twice, or pressed in two tabs. [Task
   45](../../../corpus/briefs/todo/45-a-book-waits-to-be-looked-up-once.md).
 - **`ADoneScanStaysDone`, the rest.** The browser refuses to delete the scan, the page is closed before it is deleted,

@@ -625,7 +625,7 @@ describe('"Look up again" finds the book of a scan that waits', () => {
     stillWaits = tab.waits();
   });
 
-  it.fails("the scan doesn't wait any more", () => {
+  it("the scan doesn't wait any more", () => {
     expect(stillWaits).toBeNull();
   });
 });

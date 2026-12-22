@@ -1092,7 +1092,7 @@ In the order to build them. Each fix passed the model alone and with the others.
 - [Task 43](briefs/done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md), A second copy is saved only when you
   ask for one: a lost answer, a second tab, a book scanned again, a page left while it saves or a refused lookup could
   put one book in the library twice.
-- [Task 44](briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md), "Look up again" ends the scan it came from: the
+- [Task 44](briefs/done/44-look-up-again-ends-the-scan-it-came-from.md), "Look up again" ends the scan it came from: the
   saved book stayed on the waiting list.
 - [Task 45](briefs/todo/45-a-book-waits-to-be-looked-up-once.md), A book waits to be looked up once: two presses or two
   tabs put it on the list twice.
@@ -1134,3 +1134,8 @@ brief. Nothing was built.
 The page sends with each book how many copies of it you were shown, and the server refuses a book it has more of. The
 five paths to a second copy are closed, and a save that gets no answer says that the book may be saved. Deploy `all`,
 not done. See [the brief](briefs/done/43-a-second-copy-is-saved-only-when-you-ask-for-one.md).
+
+## [2026-12-22] done | Task 44: "Look up again" ends the scan it came from
+
+A waiting scan that is found on the second lookup leaves the queue when its book is saved. Deploy web, not done. See
+[the brief](briefs/done/44-look-up-again-ends-the-scan-it-came-from.md).

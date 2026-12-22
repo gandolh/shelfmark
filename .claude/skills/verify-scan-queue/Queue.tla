@@ -39,8 +39,8 @@ CONSTANTS
               \*   "store first"    out of the store, then off the list. A failure leaves it on the list
               \*   "before saving"  the same as today, but before the book is saved
   LookAgain,  \* what "Look up again" does with the scan the form came from:
-              \*   "forgets it"             (the code today)
-              \*   "keeps it"               the scan ends with the book. Leaving before the answer ends nothing
+              \*   "forgets it"
+              \*   "keeps it"               the scan ends with the book. Leaving before the answer ends nothing (the code today)
               \*   "keeps it all the way"   the same, and leaving before the answer ends it
   Opens       \* what "Review" and "Add by hand" open:
               \*   "its list"       what the tab has in memory (the code today)
@@ -233,7 +233,7 @@ RemovalFails(t, s) ==
   /\ answer' = [answer EXCEPT ![t][s] = NotYet]
   /\ UNCHANGED <<store, kept, books, open, list, adding, sheet, save, wanted, settled, done, offered>>
 
-(* AddBookPage.tsx, on.retry in the by-hand form: "Look up again". flowReducer clears state.queued. *)
+(* AddBookPage.tsx, on.retry in the by-hand form: "Look up again". flowReducer keeps state.queued. *)
 LookUpAgain(t) ==
   /\ "again" \in Happens
   /\ sheet[t].step = "found"

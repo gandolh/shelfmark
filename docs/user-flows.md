@@ -66,7 +66,6 @@ stateDiagram-v2
   s7: The book, on the shelf you picked
   s8: Already in your library
   s9: Saved, and off the list
-  s10: Saved, and still on the list
   [*] --> s0
   s0 --> s1: you press Look it up later, and the phone can't store it
   s0 --> s2: you pick a shelf and press Look it up later
@@ -86,14 +85,10 @@ stateDiagram-v2
   s7 --> s5: you press Not this book
   s7 --> s9: you save it
   s8 --> s5: you press Scan the next one
-  s7 --> s10: you save it [after Look up again]
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s10 breaks
 ```
 
 The list outlives a closed app and a restart of the phone. Nothing is saved until you confirm it. After "Look up
-again" the scan stays on the list although its book is saved. [Task
-44](../corpus/briefs/todo/44-look-up-again-ends-the-scan-it-came-from.md) closes that path.
+again" the form or the book it finds still belongs to the scan, so saving it takes the scan off the list.
 
 Left out: more than one scan (they are looked up one after the other), a book the phone's copy has (the last chart), a
 book that waits already, "Edit details", a save that fails (the scan stays on the list), and signing out, which clears

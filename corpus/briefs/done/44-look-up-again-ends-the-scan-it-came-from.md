@@ -58,3 +58,14 @@ All settled. None is open.
 
 - "the scan doesn't wait any more" in `queue.replay.test.ts` loses its `.fails` and passes.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-22)
+
+Built as decided, in the commit ending in "(brief 44)".
+
+- "the scan doesn't wait any more" lost its `.fails` and passes.
+- Which sheets end their scan is `endsQueuedScan` in `web/src/add/flow.ts`, so `discard` and `flow.test.ts` ask the
+  same question.
+- The model has one new config that keeps the old value: `Queue.forgets-the-scan.cfg`. All 23 give their recorded
+  result.
+- `npm run check` exit 0.
