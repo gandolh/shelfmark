@@ -1,7 +1,5 @@
 # Task 56: Back asks before it drops typed text
 
-**Blocked by:** the owner's yes to its drawing on the design board
-
 **Depends on:** 55, for `useCloseRequest`.
 
 **Builder:** Sonnet: one dialog and two places that open it.
@@ -9,8 +7,7 @@
 **Before you start:** run `brief-board guide`.
 
 Filed 2026-12-23. The owner's answer, 2026-12-23: yes to "Android's Back closes an open panel first, and asks before it drops
-typed text". This is the second half. It adds a dialog, and a change to an interface is drawn first. To draw: the dialog over
-the edit form, on a phone in light and dark. The code was read before filing. Line numbers are from that day.
+typed text". This is the second half. It adds a dialog. The code was read before filing. Line numbers are from that day.
 
 ## Context
 
@@ -19,7 +16,8 @@ on Add a book (`web/src/add/ManualForm.tsx:99`). Android's Back leaves the page,
 
 ## Decisions
 
-All settled but the look, which waits for the drawing.
+All settled. None is open. The look is the drawing in `design/56-back-asks-before-it-drops-typed-text/`, which the owner
+approved on 2026-12-23.
 
 - **It asks only when something changed.** The edit form compares `values` with its `baseline`, the by-hand form with its
   `initial`, and a chosen photo counts as a change. An untouched form lets Back through as today.

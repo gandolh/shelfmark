@@ -1206,8 +1206,8 @@ on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-op
 ## [2026-12-23] todo | Tasks 55, 56 and 57, from the owner's answers
 
 - [55](briefs/todo/55-back-closes-what-is-open.md): Android's Back closes the open dialog, menu or Filter panel first.
-- [56](briefs/blocked/56-back-asks-before-it-drops-typed-text.md): Back asks before it drops typed text. Waits for the yes to
-  its drawing.
+- [56](briefs/todo/56-back-asks-before-it-drops-typed-text.md): Back asks before it drops typed text. The owner approved its
+  drawing the same day.
 - [57](briefs/todo/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
   says while the lookup goes on.
 - [52](briefs/todo/52-the-offline-notice-takes-its-own-row.md) also settles the notice's words for a page without the library.
