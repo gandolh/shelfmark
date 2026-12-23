@@ -1244,3 +1244,8 @@ After 3.5 seconds the sheet says what the copy of the library on the phone knows
 ## [2026-12-24] done | Task 56: Back asks before it drops typed text
 
 On Android, Back on a changed edit form or by-hand form asks first. Deploy web, not done. See [the brief](briefs/done/56-back-asks-before-it-drops-typed-text.md).
+
+## [2026-12-24] done | The note beside "Read the CIP block" keeps its width on a phone
+
+Below 768 px the text takes the full width and the button stands under it; from 768 px nothing changes. Deploy web, not
+done.

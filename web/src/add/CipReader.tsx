@@ -301,7 +301,7 @@ export function CipReader({ onRead, disabled }: CipReaderProps) {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-menu pt-2.5 pr-2.5 pb-2.5 pl-3 [outline:1.5px_dashed_color-mix(in_srgb,var(--color-muted)_55%,transparent)] outline-offset-[-1.5px]">
+    <div className="flex items-center gap-3 rounded-menu pt-2.5 pr-2.5 pb-2.5 pl-3 [outline:1.5px_dashed_color-mix(in_srgb,var(--color-muted)_55%,transparent)] outline-offset-[-1.5px] max-md:flex-wrap">
       <span className="flex flex-none text-muted">
         <TextScanIcon size={22} />
       </span>
@@ -320,7 +320,7 @@ export function CipReader({ onRead, disabled }: CipReaderProps) {
           </p>
         )}
       </div>
-      <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 max-md:w-full max-md:pl-8.5">
         {phase.kind === "failed" ? (
           <>
             <Button
