@@ -1,6 +1,6 @@
 import { ApiError } from "../api";
 import { describe, expect, it, vi } from "vitest";
-import type { LookupResponse } from "@shelfmark/shared";
+import type { BookCreate, LookupResponse } from "@shelfmark/shared";
 import { toCsv } from "../export/csv";
 import { cellOf } from "../export/fields";
 import { COLUMNS } from "../library/columns";
@@ -323,5 +323,78 @@ describe("cell values", () => {
     expect(parseStatus("currently-reading")).toBe("reading");
     expect(parseStatus("to-read")).toBe("unread");
     expect(parseStatus("who knows")).toBeUndefined();
+  });
+});
+
+describe("an import run a second time", () => {
+  const titles = Array.from({ length: 300 }, (_, i) => `Volume ${i + 1}`);
+  const { rows } = load(`Title,Author\n${titles.map((title) => `${title},Mihail Sadoveanu`).join("\n")}`);
+  const answering502After = (limit: number, saved: ReturnType<typeof book>[]) => {
+    let calls = 0;
+    return async (body: BookCreate) => {
+      calls++;
+      if (calls > limit) throw new ApiError(502, "bad_response", "Bad gateway");
+      saved.push(book({ title: body.title, authors: body.authors ?? [], isbn13: null }));
+    };
+  };
+
+  it("stops at a server that answers 502 and, read again, gives each book once", async () => {
+    const saved: ReturnType<typeof book>[] = [];
+    const create = vi.fn(answering502After(100, saved));
+    const first = await saveRows(rows, "owned", create);
+    expect(create).toHaveBeenCalledTimes(101);
+    expect(first).toMatchObject({ saved: 100, untried: 199 });
+    expect(first.failed.map((row) => row.line)).toEqual([102]);
+
+    const again = flagRows(rows, saved, "owned");
+    const ticked = rows.filter((_, i) => tickedByDefault(again[i] ?? []));
+    expect(ticked.map((row) => row.title)).toEqual(titles.slice(100));
+    await saveRows(ticked, "owned", answering502After(300, saved));
+    expect(saved.map((b) => b.title)).toEqual(titles);
+  });
+
+  it("matches a row without an ISBN by title and first author, past case, diacritics and spaces", () => {
+    const csv = `Title,Author\nBALTAGUL ,mihail  sadoveanu\nAmintiri  din copilarie,Ion Creanga\nBaltagul,Ion Creanga\nPovești,\nPovești,Petre Ispirescu`;
+    const books = [
+      book({ title: "Baltagul", authors: ["Mihail Sadoveanu", "Somebody Else"], isbn13: DUNE }),
+      book({ title: "Amintiri din copilărie", authors: ["Ion Creangă"], isbn13: null }),
+      book({ title: "Povesti", authors: [], isbn13: null }),
+    ];
+    expect(flagRows(load(csv).rows, books, "owned")).toEqual([["in-library"], ["in-library"], [], ["in-library"], []]);
+  });
+
+  it("looks in the collections the ISBN rule looks in", () => {
+    const wished = [book({ title: "Baltagul", authors: [], collection: "wishlist", isbn13: null })];
+    const { rows: one } = load(`Title\nBaltagul`);
+    expect(flagRows(one, wished, "owned")).toEqual([[]]);
+    expect(flagRows(one, wished, "wishlist")).toEqual([["in-library"]]);
+  });
+
+  it("unticks a repeat in the file, and saves two books when it is ticked again", async () => {
+    const { rows: two } = load(`Title,Author\nBaltagul,Mihail Sadoveanu\nbaltagul,Mihail Sadoveanu`);
+    expect(flagRows(two, [], "owned")).toEqual([[], ["in-file"]]);
+    const saved: ReturnType<typeof book>[] = [];
+    await saveRows(two, "owned", answering502After(2, saved));
+    expect(saved.map((b) => b.title)).toEqual(["Baltagul", "baltagul"]);
+  });
+
+  it("keeps two editions with different ISBNs as two books", () => {
+    const { rows: editions } = load(`Title,Author,ISBN\nDune,Frank Herbert,${DUNE}\nDune,Frank Herbert,${ULYSSES}`);
+    const owned = [book({ title: "Dune", authors: ["Frank Herbert"], isbn13: SOLENOID })];
+    expect(flagRows(editions, owned, "owned")).toEqual([[], []]);
+  });
+
+  it("stops at a 429 as at a 502, and goes past a 400", async () => {
+    const { rows: three } = load(`Title\nA\nB\nC`);
+    const answering = (status: number) =>
+      vi.fn(async () => {
+        throw new ApiError(status, "bad_response", "no");
+      });
+    for (const status of [429, 500, 502]) {
+      const create = answering(status);
+      expect(await saveRows(three, "owned", create)).toMatchObject({ saved: 0, untried: 2 });
+      expect(create).toHaveBeenCalledTimes(1);
+    }
+    expect((await saveRows(three, "owned", answering(400))).failed).toHaveLength(3);
   });
 });

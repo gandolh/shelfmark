@@ -1113,7 +1113,7 @@ brief. Nothing was built.
 
 - [Task 47](briefs/done/47-shelfmark-opens-without-a-network.md), Shelfmark opens without a network and still answers:
   opened in a shop without a signal, the app now answers "do I own this?" from its own copy.
-- [Task 48](briefs/todo/48-an-import-can-be-run-twice.md), An import can be run twice without a second copy of every
+- [Task 48](briefs/done/48-an-import-can-be-run-twice.md), An import can be run twice without a second copy of every
   book: books without an ISBN are recognised in a second import, and a server that is down stops the import.
 - [Task 49](briefs/done/49-a-waiting-scan-opens-with-todays-library.md), A scan that waited is checked against the
   library when it is opened: a queued scan says at once that you have the book by now, leaves the list when its book
@@ -1221,3 +1221,8 @@ Deploy web, not done. See [the brief](briefs/done/52-the-offline-notice-takes-it
 
 The keys work in the library table again, and a reload that drops the focused row leaves the focus at its place. Deploy
 web, not done. See [the brief](briefs/done/53-arrow-keys-move-through-the-table-again.md).
+
+## [2026-12-24] done | Task 48: An import can be run twice without a second copy of every book
+
+Rows without an ISBN are matched by title and first author, and a failing server stops the import. Deploy web, not done.
+See [the brief](briefs/done/48-an-import-can-be-run-twice.md).

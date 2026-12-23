@@ -7,7 +7,8 @@ import {
   type LookupResponse,
   type MetadataSource,
 } from "@shelfmark/shared";
-import { isApiError } from "../api";
+import { isApiError, isTryLater } from "../api";
+import { fold } from "../library/search";
 import { unguard } from "./csv";
 import {
   firstLast,
@@ -137,20 +138,30 @@ export function buildRows(table: readonly (readonly string[])[], mapping: Mappin
   return rows;
 }
 
+/** What makes two books the same when no ISBN says it: the title and the first author, as a person reads them. */
+function titleKey(title: string, authors: readonly string[]): string {
+  return [title, authors[0] ?? ""].map((text) => fold(text).replace(/\s+/g, " ").trim()).join("\n");
+}
+
 export function flagRows(rows: readonly ImportRow[], books: readonly Book[], collection: Collection): RowFlag[][] {
-  const known = new Set(
-    books
-      .filter((b) => b.isbn13 !== null && (b.collection === "owned" || b.collection === collection))
-      .map((b) => b.isbn13),
-  );
+  const there = books.filter((b) => b.collection === "owned" || b.collection === collection);
+  const known = new Set(there.flatMap((b) => b.isbn13 ?? []));
+  const knownTitles = new Set(there.map((b) => titleKey(b.title, b.authors)));
   const seen = new Set<string>();
+  const seenTitles = new Set<string>();
   return rows.map((row) => {
     const flags: RowFlag[] = [];
+    const key = row.title === "" ? null : titleKey(row.title, row.authors);
     if (row.isbn13 !== null) {
       if (known.has(row.isbn13)) flags.push("in-library");
       else if (seen.has(row.isbn13)) flags.push("in-file");
       seen.add(row.isbn13);
-    } else if (row.isbnText !== "") flags.push("invalid-isbn");
+    } else {
+      if (row.isbnText !== "") flags.push("invalid-isbn");
+      if (key !== null && knownTitles.has(key)) flags.push("in-library");
+      else if (key !== null && seenTitles.has(key)) flags.push("in-file");
+    }
+    if (key !== null) seenTitles.add(key);
     if (row.title === "") {
       if (row.lookup === "not_found") flags.push("not-found");
       else if (row.lookup === "failed") flags.push("lookup-failed");
@@ -282,7 +293,7 @@ export async function saveRows(
     } catch (error) {
       const reason = error instanceof Error ? error.message : "That didn't work.";
       report.failed.push({ line: row.line, title: row.title, reason });
-      if (isApiError(error, "network") || isApiError(error, "signed_out")) {
+      if (isTryLater(error) || isApiError(error, "signed_out")) {
         report.untried = rows.length - index - 1;
         break;
       }

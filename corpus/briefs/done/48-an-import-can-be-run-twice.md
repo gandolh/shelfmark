@@ -56,3 +56,18 @@ All settled. None is open.
   gives each book once.
 - With a server that answers 502 after row 100, one more call is made and the report says 199 rows weren't tried.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-24)
+
+A row without a valid ISBN is matched by title and first author, folded as the library's search folds, with runs of
+spaces as one. An import stops at anything that can work later (no network, a lost session, 429, 500 and up); a 400 fails
+its own row. `ImportPage.tsx` needed no change. Five new tests in `rows.test.ts` failed before the change.
+
+**Two copies of one book in a file** are still two books: the second row comes in unticked as a repeat, as the brief
+says, and saves a second book when it is ticked. So a second try leaves it unticked even when only the first was saved.
+
+**A file changed between the two tries:** a row whose title or first author was edited no longer matches the saved book
+and comes in ticked, which makes a second book. A row edited anywhere else still matches and stays unticked, so the edit
+doesn't reach the saved book.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.
