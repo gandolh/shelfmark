@@ -1202,3 +1202,12 @@ from its copy. A mark in `localStorage` says who is signed in, and the copy open
 Sign out pressed without a network closes every tab, and the server hears it once when it answers again. The copy
 carries the mark of its sign-in, a waiting scan belongs to the person who scanned it, and Ward out of reach leaves both
 on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-opens-without-a-network.md).
+
+## [2026-12-23] todo | Tasks 55, 56 and 57, from the owner's answers
+
+- [55](briefs/todo/55-back-closes-what-is-open.md): Android's Back closes the open dialog, menu or Filter panel first.
+- [56](briefs/blocked/56-back-asks-before-it-drops-typed-text.md): Back asks before it drops typed text. Waits for the yes to
+  its drawing.
+- [57](briefs/todo/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
+  says while the lookup goes on.
+- [52](briefs/todo/52-the-offline-notice-takes-its-own-row.md) also settles the notice's words for a page without the library.

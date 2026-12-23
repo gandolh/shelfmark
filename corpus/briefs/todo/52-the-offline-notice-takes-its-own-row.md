@@ -23,7 +23,9 @@ other pages it sits over the title and the back link.
 All settled. None is open.
 
 - **On a phone the notice takes a row of its own above the page,** so the page moves down and nothing is under it. It
-  keeps its look and its words.
+  keeps its look.
+- **Its words stay for somebody who is signed in.** On the sign-in page and on the closed screen after a sign-out it says only
+  "You're offline.", because the library doesn't come back there by itself (added 2026-12-23, after task 47).
 - **It never takes a tap,** on any width.
 - **On a wide screen it stays where it is,** under the top bar.
 - **The line in `DESIGN.md` about the notice says the new place.**
