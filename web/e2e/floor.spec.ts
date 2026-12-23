@@ -108,3 +108,35 @@ test.describe("themes", () => {
     await context.close();
   });
 });
+
+test.describe("offline at 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  const NOTICE = "You’re offline.";
+
+  test("the notice takes its own row and every Add tab can be tapped", async ({ page, context }) => {
+    await open(page, "add");
+    await page.getByRole("tab", { name: "Type ISBN" }).click();
+    await context.setOffline(true);
+    const notice = page.getByRole("status").filter({ hasText: NOTICE });
+    await expect(notice).toHaveText(`${NOTICE} Your library will be back when you are.`);
+    const bottom = await notice.evaluate((el) => el.getBoundingClientRect().bottom);
+    const tabs = await page.getByRole("tab").all();
+    expect(tabs).toHaveLength(3);
+    for (const tab of tabs) {
+      const found = await tab.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { top: box.top, hit: el.contains(hit) };
+      });
+      expect(found.hit).toBe(true);
+      expect(found.top).toBeGreaterThanOrEqual(bottom);
+    }
+  });
+
+  test("somebody signed out is not told that the library comes back", async ({ page, context }) => {
+    await page.goto("");
+    await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+    await context.setOffline(true);
+    await expect(page.getByRole("status").filter({ hasText: NOTICE })).toHaveText(NOTICE);
+  });
+});

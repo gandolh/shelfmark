@@ -53,7 +53,7 @@ export function AppShell() {
   const Page = PAGES[route.name] as PageComponent<RouteName> | null;
 
   return (
-    <div className="flex min-h-dvh flex-col max-md:pt-[env(safe-area-inset-top)] max-md:leading-phone">
+    <div className="flex flex-[1_0_auto] flex-col max-md:pt-[env(safe-area-inset-top)] max-md:leading-phone max-md:[[data-offline-notice]~&]:pt-0">
       <a
         className="fixed top-3 left-3 z-[calc(var(--z-index-float)+1)] -translate-y-[calc(100%+24px)] rounded-control bg-surface px-3.5 py-2.5 font-semibold no-underline focus-visible:translate-y-0 focus-visible:shadow-float"
         href="#main"

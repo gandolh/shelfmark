@@ -1122,7 +1122,7 @@ brief. Nothing was built.
   502, a 429 or an ended session no longer marks waiting scans as failed.
 - [Task 51](briefs/done/51-a-page-left-open-sees-the-other-device.md), A library left open sees what the other device
   did: the list loads again when you come back to it, and saving tags keeps the tags another device added.
-- [Task 52](briefs/todo/52-the-offline-notice-takes-its-own-row.md), The offline notice stops covering the Add tabs:
+- [Task 52](briefs/done/52-the-offline-notice-takes-its-own-row.md), The offline notice stops covering the Add tabs:
   without a network, "Type ISBN" can be tapped on the phone again.
 - [Task 53](briefs/todo/53-arrow-keys-move-through-the-table-again.md), The arrow keys move through the table again:
   arrows, Page Down, Home and End work in the library table.
@@ -1210,4 +1210,9 @@ on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-op
   drawing the same day.
 - [57](briefs/todo/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
   says while the lookup goes on.
-- [52](briefs/todo/52-the-offline-notice-takes-its-own-row.md) also settles the notice's words for a page without the library.
+- [52](briefs/done/52-the-offline-notice-takes-its-own-row.md) also settles the notice's words for a page without the library.
+
+## [2026-12-24] done | Task 52: The offline notice stops covering the Add tabs
+
+On a phone the notice has a row of its own above the page and takes no tap; signed out it says only "You're offline.".
+Deploy web, not done. See [the brief](briefs/done/52-the-offline-notice-takes-its-own-row.md).

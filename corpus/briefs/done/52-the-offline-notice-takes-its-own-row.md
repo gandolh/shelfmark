@@ -50,3 +50,15 @@ All settled. None is open.
 
 - Offline at 390 px the three tabs of Add a book can be tapped, and the camera view still fits without scrolling.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-24)
+
+On a phone the notice is in the flow of the page, above it, with the safe area under its top margin, and it takes no tap
+on any width. The page and the sign-in screens share one screen of height with it, so the camera view still fits at 390 by
+844. Without the app open (sign-in page, loading and unreachable screens) it says only "You're offline.". Two checks in
+`web/e2e/floor.spec.ts` failed before the change and pass after it. The words are chosen with the gate's own `screenFor`,
+read by the notice; `web/src/auth/` is not changed.
+
+**Noticed, not changed:** in "By hand" at 390 px the text beside "Read the CIP block" is squeezed into a narrow column.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.
