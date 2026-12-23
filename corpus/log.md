@@ -1208,7 +1208,7 @@ on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-op
 - [55](briefs/done/55-back-closes-what-is-open.md): Android's Back closes the open dialog, menu or Filter panel first.
 - [56](briefs/todo/56-back-asks-before-it-drops-typed-text.md): Back asks before it drops typed text. The owner approved its
   drawing the same day.
-- [57](briefs/todo/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
+- [57](briefs/done/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
   says while the lookup goes on.
 - [52](briefs/done/52-the-offline-notice-takes-its-own-row.md) also settles the notice's words for a page without the library.
 
@@ -1236,3 +1236,7 @@ and 52 left untried.
 ## [2026-12-24] done | Task 55: Android's Back closes what is open
 
 Back closes the open dialog, menu or Filter panel first, instead of leaving the page. Deploy web, not done. See [the brief](briefs/done/55-back-closes-what-is-open.md).
+
+## [2026-12-24] done | Task 57: A slow lookup shows the phone's own answer
+
+After 3.5 seconds the sheet says what the copy of the library on the phone knows, while the lookup goes on. Deploy web, not done. See [the brief](briefs/done/57-a-slow-lookup-shows-the-phones-own-answer.md).

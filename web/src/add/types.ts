@@ -34,7 +34,8 @@ export type Step =
   | { kind: "ready"; id: number }
   | { kind: "typing"; id: number; code: string }
   /** `again` after a press on "Try again", which asks for the session first when it hasn't answered yet. */
-  | { kind: "looking"; id: number; isbn13: string; again?: true }
+  /** `slow`: the lookup has taken long, and this is what the device's copy says of the book; null without a copy. */
+  | { kind: "looking"; id: number; isbn13: string; again?: true; slow?: OfflineAnswer | null }
   | { kind: "other"; id: number; code: string }
   | { kind: "failed"; id: number; isbn13: string; failure: Failure }
   | { kind: "offline"; id: number; isbn13: string; answer: OfflineAnswer }

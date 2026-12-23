@@ -1,6 +1,6 @@
 ---
 summary: What Shelfmark does without a network, with a server that fails or one that doesn't answer. The library's copy in IndexedDB and what Add a book answers from it, how the app opens before the session has answered (the signed-in mark in localStorage, why the copy alone isn't enough, calls held until the first answer, when the session is asked again), a sign-out that waits until the server has heard it, what stays when Ward can't be asked, whose a waiting scan is, and the offline scan queue with what its checked model found.
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Offline
@@ -20,6 +20,12 @@ and "Try again online". With no copy (a device that never loaded the library, or
 out) the step is the ordinary failed one, saying the offline check needs one visit online
 first. Only books with an ISBN are in the copy, and a book added on another device appears
 once this one loads the library again, as it does when the page comes back after 30 seconds.
+
+**A slow lookup** (brief 57) doesn't fail and doesn't answer. After 3.5 seconds (`web/src/add/slow.ts`) the line under
+the ISBN says what the copy knows and that the lookup goes on: "Already on Living room · A2: The Odyssey. Still looking
+online." or "Not in your library, says this device. Still looking online.". The answer is a fact of the `looking` step,
+so nothing is offered to save or to keep for later, and the server's answer replaces it whenever it comes. Without a
+copy the line stays "Still looking. Open Library can take a few seconds.".
 
 ## Opened before the session answered
 

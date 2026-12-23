@@ -32,6 +32,7 @@ export type FlowEvent =
   | { type: "looked-up"; id: number; lookup: LookupResponse }
   | { type: "lookup-failed"; id: number; failure: Failure }
   | { type: "answered-offline"; id: number; answer: OfflineAnswer }
+  | { type: "slow-lookup"; id: number; answer: OfflineAnswer | null }
   | { type: "retry" }
   | { type: "queued"; isbn13: string; outcome: QueueOutcome }
   | { type: "show-queue" }
@@ -371,6 +372,10 @@ function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "looked-up":
       if (step.kind !== "looking" || step.id !== event.id) return state;
       return go(answered(event.lookup, id, shelf));
+
+    case "slow-lookup":
+      if (step.kind !== "looking" || step.id !== event.id) return state;
+      return { ...state, step: { ...step, slow: event.answer } };
 
     case "lookup-failed":
       if (step.kind !== "looking" || step.id !== event.id) return state;

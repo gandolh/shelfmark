@@ -20,6 +20,7 @@ import {
   ownedLine,
   saveFailure,
   sessionCount,
+  slowLine,
   sourceLine,
 } from "./words";
 
@@ -267,5 +268,27 @@ describe("the scan queue's words", () => {
       queueItemLine({ state: "answered", lookup: { ...found, wishlisted: [{}] } as unknown as LookupResponse }),
     ).toBe("On your wishlist");
     expect(queueItemLine({ state: "failed", lookup: null })).toBe("The lookup didn't work");
+  });
+});
+
+describe("slowLine, under the ISBN while a lookup takes long", () => {
+  const copy = { isbn13: ISIDOR, title: "The Odyssey", shelf: "Living room · A2", collection: "owned" as const };
+  const savedAt = "2026-10-22T10:00:00.000Z";
+
+  it.each([
+    [
+      "owned",
+      { kind: "owned" as const, copies: [copy], savedAt },
+      "Already on Living room · A2: The Odyssey. Still looking online.",
+    ],
+    [
+      "wishlisted",
+      { kind: "wishlisted" as const, copies: [{ ...copy, shelf: null, collection: "wishlist" as const }], savedAt },
+      "On your wishlist: The Odyssey. Still looking online.",
+    ],
+    ["absent", { kind: "absent" as const, savedAt }, "Not in your library, says this device. Still looking online."],
+    ["without a copy of the library", null, "Still looking. Open Library can take a few seconds."],
+  ])("%s", (_name, answer, line) => {
+    expect(slowLine(answer)).toBe(line);
   });
 });

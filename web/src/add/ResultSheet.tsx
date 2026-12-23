@@ -4,6 +4,7 @@ import { Button, ButtonLink } from "../components/Button";
 import { CoverImage, type CoverBook } from "../components/CoverImage";
 import { CheckIcon } from "../components/icons";
 import { Sheet } from "../components/Sheet";
+import type { OfflineAnswer } from "../offline/library";
 import type { QueueItem } from "../offline/queueStore";
 import { bookRoute } from "../router";
 import { CoverCapture, type CoverPhoto } from "./CoverCapture";
@@ -22,6 +23,7 @@ import {
   notFoundWording,
   offlineNote,
   offlineStatus,
+  slowLine,
   ownedLine,
   queueItemLine,
   sourceLine,
@@ -81,7 +83,7 @@ export function ResultSheet({
   let content: ReactNode;
   switch (step.kind) {
     case "looking":
-      content = <Looking key={step.id} isbn13={step.isbn13} {...shared} />;
+      content = <Looking key={step.id} isbn13={step.isbn13} slow={step.slow} {...shared} />;
       break;
     case "found":
       content = <Found key={step.id} step={step} shelves={shelves} defaultShelf={defaultShelf} {...shared} />;
@@ -189,14 +191,8 @@ function Leave({ children, onClick, disabled }: { children: ReactNode; onClick: 
   );
 }
 
-function Looking({ isbn13, headingId, takeFocus, on }: Shared & { isbn13: string }) {
+function Looking({ isbn13, slow, headingId, takeFocus, on }: Shared & { isbn13: string; slow?: OfflineAnswer | null }) {
   const heading = useHeadingFocus(takeFocus);
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 3500);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <>
       <Head cover={<span className="block aspect-[2/3] w-18 rounded-cover bg-control" />}>
@@ -209,7 +205,7 @@ function Looking({ isbn13, headingId, takeFocus, on }: Shared & { isbn13: string
           {isbn13}
         </h2>
         <p className="text-meta text-muted tabular-nums" role="status">
-          {slow ? "Still looking. Open Library can take a few seconds." : "Looking it up in Open Library…"}
+          {slow === undefined ? "Looking it up in Open Library…" : slowLine(slow)}
         </p>
       </Head>
       <div

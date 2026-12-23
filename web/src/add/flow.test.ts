@@ -446,6 +446,23 @@ describe("the offline answer", () => {
     expect(flowReducer(looking, { type: "answered-offline", id: id + 9, answer })).toBe(looking);
   });
 
+  it("stands on a slow lookup without ending it, and the server's answer still wins", () => {
+    const looking = run("scan", scanIsbn(HOBBIT));
+    const id = expectStep(looking, "looking").id;
+    const slow = flowReducer(looking, { type: "slow-lookup", id, answer });
+    expect(slow.step).toEqual({ kind: "looking", id, isbn13: HOBBIT, slow: answer });
+    expect(flowReducer(slow, { type: "looked-up", id, lookup: lookup() }).step.kind).toBe("found");
+    expect(flowReducer(slow, { type: "answered-offline", id, answer }).step.kind).toBe("offline");
+  });
+
+  it("drops a copy's answer that comes for another lookup, or after the server's", () => {
+    const looking = run("scan", scanIsbn(HOBBIT));
+    const id = expectStep(looking, "looking").id;
+    expect(flowReducer(looking, { type: "slow-lookup", id: id + 9, answer })).toBe(looking);
+    const found = flowReducer(looking, { type: "looked-up", id, lookup: lookup() });
+    expect(flowReducer(found, { type: "slow-lookup", id, answer })).toBe(found);
+  });
+
   it("looks again on retry, and lets the same ISBN be submitted again", () => {
     const looking = run("isbn", { type: "submit-isbn", isbn13: HOBBIT });
     const done = flowReducer(looking, { type: "answered-offline", id: expectStep(looking, "looking").id, answer });

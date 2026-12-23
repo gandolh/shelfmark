@@ -55,3 +55,20 @@ All settled. None is open.
   answer after ten.
 - A fast lookup never shows the copy's answer.
 - `npm run check` exits 0. Deploy step: `node cli.ts shelfmark deploy`, the owner's.
+
+## Outcome (2026-12-24)
+
+The `looking` step carries the copy's answer (`slow`), set by the `slow-lookup` event for its own lookup only; the timer
+is `whenSlow` in `web/src/add/slow.ts`, started by the effect that asks, so one timer decides both. Six tests in
+`flow.test.ts` and `words.test.ts` failed before the change, and `slow.test.ts` had nothing to import; it runs on fake
+timers. No new step, so nothing can be typed or pressed on the sheet before the server answers, except Cancel.
+
+Tried in Chrome at 390 px with a lookup held for ten seconds: the copy's line came after about 3.5 to 6 s on a busy
+machine and the server's answer at 10 s after it was asked; a half-second lookup never showed the copy. One of the runs
+showed no answer within 11.5 s; four later ones did. The scan queue's model and replay ran before and after; no action
+of the model changed. Before the change one config did not finish (TLC could not parse its own module), after it all gave
+their recorded results.
+
+Not tried: a real phone on a weak signal.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

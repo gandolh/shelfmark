@@ -223,6 +223,14 @@ export function offlineStatus(answer: OfflineAnswer): string {
   }
 }
 
+/** The line under the ISBN while a lookup takes long. Without a copy of the library there is nothing more to say. */
+export function slowLine(answer: OfflineAnswer | null): string {
+  if (answer === null) return "Still looking. Open Library can take a few seconds.";
+  const title = answer.kind === "absent" ? undefined : answer.copies[0]?.title;
+  const known = answer.kind === "absent" ? `${offlineStatus(answer)}, says this device` : offlineStatus(answer);
+  return `${known}${title ? `: ${title}` : ""}. Still looking online.`;
+}
+
 export function offlineNote(answer: OfflineAnswer): string {
   return `This is the offline answer. Shelfmark can't be reached, so it comes from the copy of your library on this device, as of ${asOf(answer.savedAt)}.`;
 }

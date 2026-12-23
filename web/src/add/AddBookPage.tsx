@@ -43,6 +43,7 @@ import { Toggle } from "../components/ui/ToggleGroup";
 import { ModeSwitch } from "./ModeSwitch";
 import { ResultSheet, type SheetActions } from "./ResultSheet";
 import { shelvesInUse } from "./shelves";
+import { whenSlow } from "./slow";
 import {
   announcement,
   lookupFailure,
@@ -107,12 +108,17 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     const controller = new AbortController();
     const ask = () => lookupIsbn(lookingIsbn, { signal: controller.signal });
     const session = lookingAgain ? sessionFirst() : undefined;
+    const notSlow = whenSlow(loadLibraryCopy, (copy) =>
+      dispatch({ type: "slow-lookup", id: lookingId, answer: copy && answerFor(copy, lookingIsbn) }),
+    );
     (session === undefined ? ask() : session.then(ask)).then(
       (lookup) => {
+        notSlow();
         memo.keep(lookup);
         dispatch({ type: "looked-up", id: lookingId, lookup });
       },
       async (error: unknown) => {
+        notSlow();
         if (controller.signal.aborted) return;
         if (isApiError(error, "network")) {
           const copy = await loadLibraryCopy();
@@ -127,7 +133,10 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
         dispatch({ type: "lookup-failed", id: lookingId, failure: lookupFailure(error) });
       },
     );
-    return () => controller.abort();
+    return () => {
+      notSlow();
+      controller.abort();
+    };
   }, [lookingId, lookingIsbn, lookingAgain, memo]);
 
   const canPress = mode === "scan" && step.kind === "ready" && scannerState === "scanning";
