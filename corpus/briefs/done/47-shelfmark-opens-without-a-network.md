@@ -73,10 +73,9 @@ All settled. None is open.
 
 ## Outcome (2026-12-22, and 2026-12-23 for the sign-out)
 
-Built in the two commits ending in "(brief 47)". It was stopped once before any code: the first decision above says that a
-copy on the device means nobody signed out, and that isn't so. In the built app, a second tab whose list was still on
-its way saved the copy again after a sign-out, and a browser that refuses to delete kept it. The controller of the
-brief run then decided the following.
+Built in the commit ending in "(brief 47)". It was stopped once before any code, because the first decision above takes the
+copy itself for the sign that somebody is signed in. A mark of its own says that now. The controller of the brief run
+decided the following.
 
 **Decided by the controller**
 
@@ -142,4 +141,5 @@ ISBN was answered from the sign-in page and nothing was sent.
 line until the page is opened again. A tab in front can wait up to 30 seconds for another tab whose request about the
 sign-out gets no answer.
 
-- `npm run check` exit 0. Deploy: web only, not done.
+- `npm run check` exit 0. Deploy: `node cli.ts shelfmark server` first, then `node cli.ts shelfmark deploy`, because the page
+  also brings briefs 40 and 43, which need the new server. Not done.

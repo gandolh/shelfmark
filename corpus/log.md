@@ -1194,7 +1194,7 @@ Deploy web, not done. See [the brief](briefs/done/51-a-page-left-open-sees-the-o
 ## [2026-12-22] done | Task 47: Shelfmark opens without a network and still answers
 
 With no network, a 502 or no answer in five seconds, the app opens on a device where somebody is signed in and answers
-from its copy. A mark in `localStorage` guards it, because the copy can outlive a sign-out. Deploy web, not done. See
+from its copy. A mark in `localStorage` says who is signed in, and the copy opens only with it. Deploy web, not done. See
 [the brief](briefs/done/47-shelfmark-opens-without-a-network.md).
 
 ## [2026-12-23] done | Task 47: A sign-out waits until the server has heard it

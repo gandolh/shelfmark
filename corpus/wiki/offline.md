@@ -28,8 +28,7 @@ both the copy and a mark in `localStorage` (`shelfmark.signed-in`). `screenFor` 
 [`AuthGate.tsx`](../../web/src/auth/AuthGate.tsx) decides, [`session.ts`](../../web/src/auth/session.ts) keeps the mark,
 and [`device.ts`](../../web/src/auth/device.ts) stores it. Without both, the screens are the closed ones.
 
-- **Why the copy isn't enough.** It can outlive a sign-out: a second tab whose list was still on its way saved it again
-  (measured in the built app), and a browser can refuse to delete. So the mark says who is signed in and since when
+- **What the mark is for.** The copy says what is in the library, and the mark says who is signed in and since when
   (`<when> <person id>`), and the copy carries the mark its list was asked under. `loadLibraryCopy` returns nothing
   unless the two are the same.
 - **When the mark changes.** It goes when Sign out is pressed, before the request, and when the server says that the
