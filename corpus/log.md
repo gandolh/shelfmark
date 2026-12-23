@@ -1249,3 +1249,10 @@ On Android, Back on a changed edit form or by-hand form asks first. Deploy web, 
 
 Below 768 px the text takes the full width and the button stands under it; from 768 px nothing changes. Deploy web, not
 done.
+
+## [2026-12-24] todo | What the Back briefs left
+
+On a computer a typed form is still dropped without a question, a subject or tag that is typed but not entered is
+lost, and three smaller things. Filed as [a todo](todos/what-the-back-briefs-left.md), with what tasks 55 to 57 left
+untried.
+
