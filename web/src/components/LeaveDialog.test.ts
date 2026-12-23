@@ -1,0 +1,126 @@
+import type { Book } from "@shelfmark/shared";
+import { act, createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ManualForm } from "../add/ManualForm";
+import { initialFlow } from "../add/flow";
+import { EditForm } from "../book/EditForm";
+import { book } from "../library/test-books";
+import { ANDROID, createCloseWatchers } from "../testing/close-watcher";
+import { createPage } from "../testing/dom";
+
+// Base UI needs a real DOM to place and focus things. This stands in for its parts; the wrappers are the real ones.
+vi.mock("@base-ui/react/dialog", async () => ({ Dialog: (await import("../testing/popups")).popup() }));
+// The pickers and the cover are Base UI and the camera. None of them is what is typed here.
+vi.mock("../add/CipReader", () => ({ CipReader: () => null }));
+vi.mock("../add/CoverCapture", () => ({ CoverCapture: () => null }));
+vi.mock("../add/ShelfPicker", () => ({ ShelfPicker: () => null }));
+vi.mock("../add/StatusPicker", () => ({ StatusPicker: () => null }));
+vi.mock("../book/RatingField", () => ({ RatingField: () => null }));
+vi.mock("../books/store", () => ({ useBooks: () => ({ books: [] }), freshBooks: () => Promise.resolve([]) }));
+
+const THE_ODYSSEY: Book = book({ title: "The Odyssey", authors: ["Homer"] });
+
+async function onAndroid(form: React.ReactNode) {
+  const watchers = createCloseWatchers();
+  const page = createPage();
+  const back = vi.fn();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("window", {
+    CloseWatcher: watchers.CloseWatcher,
+    // React asks once, as it loads, whether the browser tells it about typing.
+    document: page.document,
+    location: { protocol: "about:" },
+    HTMLIFrameElement: class {},
+    matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
+    history: { back },
+  });
+  vi.stubGlobal("document", page.document);
+  vi.stubGlobal("navigator", { userAgent: ANDROID });
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(page.root as unknown as Element);
+  await act(async () => root.render(form));
+  return {
+    page,
+    left: () => back.mock.calls.length,
+    back: () => act(async () => watchers.back()),
+    type: (text: string, at = 0) => act(async () => page.type(text, at)),
+    press: (label: string) => act(async () => page.press(label)),
+    asks: () => page.text().includes("Leave without saving?"),
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function empty() {
+  const { step } = initialFlow("manual");
+  if (step.kind !== "form") throw new Error("By hand starts on its form.");
+  return { ...step.initial, shelf: step.initial.shelf ?? null };
+}
+
+const editForm = (onSave = () => Promise.resolve()) =>
+  createElement(EditForm, { book: THE_ODYSSEY, onSave, onCancel: () => undefined });
+const byHand = (saving = false) =>
+  createElement(ManualForm, {
+    initial: empty(),
+    shelves: [],
+    onSubmit: () => undefined,
+    submitLabel: "Add",
+    saving,
+  });
+
+describe.each([
+  ["the edit form", editForm, "The Odyssey", "Your changes to this book aren't saved."],
+  ["the by-hand form", byHand, "", "This book isn't saved yet."],
+] as const)("Back on %s", (_name, form, title, text) => {
+  it("leaves an untouched form alone", async () => {
+    const device = await onAndroid(form());
+    expect(await device.back()).toBe("page left");
+  });
+
+  it("asks once something is typed, and keeps it on Keep editing", async () => {
+    const device = await onAndroid(form());
+    await device.type("Ilíada");
+    expect(await device.back()).toBe("taken");
+    expect(device.page.text()).toContain(text);
+    await device.press("Keep editing");
+    expect([device.asks(), device.page.typed(), device.left()]).toEqual([false, "Ilíada", 0]);
+  });
+
+  it("takes a Back on the question as Keep editing, and asks again after it", async () => {
+    const device = await onAndroid(form());
+    await device.type("Ilíada");
+    await device.back();
+    await device.back();
+    expect([device.asks(), device.page.typed(), device.left()]).toEqual([false, "Ilíada", 0]);
+    await device.back();
+    expect(device.asks()).toBe(true);
+  });
+
+  it("goes back on Leave without saving, and is out of the way after it", async () => {
+    const device = await onAndroid(form());
+    await device.type("Ilíada");
+    await device.back();
+    await device.press("Leave without saving");
+    expect(device.left()).toBe(1);
+    expect(await device.back()).toBe("page left");
+  });
+
+  it("asks nothing when the text is changed back", async () => {
+    const device = await onAndroid(form());
+    await device.type("Ilíada");
+    await device.type(title);
+    expect(await device.back()).toBe("page left");
+  });
+});
+
+describe("Back on a form that is saving", () => {
+  it("waits for the answer, without a question", async () => {
+    const device = await onAndroid(byHand(true));
+    expect(await device.back()).toBe("taken");
+    expect(device.asks()).toBe(false);
+    expect(await device.back()).toBe("taken");
+    expect(device.asks()).toBe(false);
+  });
+});

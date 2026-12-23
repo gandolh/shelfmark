@@ -8,7 +8,7 @@
 
 Filed 2026-12-23. The owner's answer, 2026-12-23: yes to "Android's Back closes an open panel first, and asks before it drops
 typed text". This is the first half. The question about typed text is
-[task 56](../todo/56-back-asks-before-it-drops-typed-text.md). The code was read before filing. Line numbers are from that
+[task 56](../done/56-back-asks-before-it-drops-typed-text.md). The code was read before filing. Line numbers are from that
 day.
 
 ## Context

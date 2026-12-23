@@ -44,3 +44,22 @@ approved on 2026-12-23.
   dialog, "Keep editing" keeps every typed character, and "Leave without saving" goes where Back would have gone.
 - The dialog looks like the drawing at 390 px, in light and dark.
 - `npm run check` exits 0. Deploy step: `node cli.ts shelfmark deploy`, the owner's.
+
+## Outcome (2026-12-24)
+
+`LeaveGuard` (`web/src/components/LeaveDialog.tsx`) is used by `EditForm` and `ManualForm`. Its tests render the two real
+forms on a fake `CloseWatcher`; seven of eleven failed with the forms as they were.
+
+Compared with the drawing at 390 px in light and dark in Chrome: the same sheet, words and button order; the one
+difference is the focus ring on "Keep editing", which the brief asks for. With an Android browser name and Esc standing in
+for Back: the question, then Keep editing on the next one, asked again on the one after with no press between, and "Leave
+without saving" went to the Library.
+
+On a computer nothing changes: a tab of the tab bar and the browser's Back leave a typed by-hand form without a word,
+and the text is gone on the way back. Not changed, the brief does not name them.
+
+**Noticed, not changed:** a subject or a tag typed and not yet entered is not a value, so Back asks nothing for it.
+
+Not tried: a real phone. **Owner:** on Android, open a book, press Edit details, change the title and press Back.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

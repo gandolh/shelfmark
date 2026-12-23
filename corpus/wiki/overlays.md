@@ -76,6 +76,16 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   watcher, and the hook makes a new one. A browser without `CloseWatcher`
   behaves as before. Base UI's own Back handling is in its drawer, which is not
   used here.
+- **Back asks before it drops typed text** (brief 56). `LeaveGuard`
+  (`web/src/components/LeaveDialog.tsx`) sits beside the edit form and the
+  by-hand form. It takes the close request only while a value differs from the
+  form's start (or a photo was chosen) or a save is on its way, and it is off
+  while its own `Dialog` is up, so a second Back means "Keep editing". A save on
+  its way is waited for without a question. "Leave without saving" calls
+  `history.back()` and leaves the guard off. Cancel, links, the tab bar and a
+  reload don't ask, and neither does a computer. Text typed in the Subjects or
+  Tags field and not yet entered isn't a value, so it doesn't count.
+  The drawing is in [design/](../../design/56-back-asks-before-it-drops-typed-text/README.md).
 
 Code that looked for a style class now looks for a data attribute
 (`data-chip-remove`, `data-panel-scroll`, `data-panel-back`, `data-topbar`), so

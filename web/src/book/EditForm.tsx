@@ -1,3 +1,4 @@
+import { LeaveGuard } from "../components/LeaveDialog";
 import type { Book, BookPatch } from "@shelfmark/shared";
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { shelvesInUse } from "../add/shelves";
@@ -119,6 +120,7 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
   const [errors, setErrors] = useState<EditErrors>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const changed = JSON.stringify(values) !== JSON.stringify(baseline);
 
   const shelves = useMemo(() => shelvesInUse(books), [books]);
   const tagsInUse = useMemo(() => {
@@ -166,148 +168,151 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
   };
 
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => void submit(event)}
-      noValidate
-      aria-busy={saving || undefined}
-    >
-      <fieldset
-        className="flex min-w-0 flex-col gap-4 rounded-container bg-surface p-5 max-md:p-4 [&>legend+*]:clear-both"
-        disabled={saving}
+    <>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => void submit(event)}
+        noValidate
+        aria-busy={saving || undefined}
       >
-        <legend className="float-left mb-1 w-full text-row-title font-semibold text-ink">About the book</legend>
-        <TextField label="Title" {...text("title")} required autoFocus autoCapitalize="sentences" />
-        <TextField label="Subtitle" optional {...text("subtitle")} autoCapitalize="sentences" />
-        <TextField
-          label="Authors"
-          optional
-          {...text("authors")}
-          autoCapitalize="words"
-          hint="For several authors, put & between them."
-        />
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5">
-          <TextField label="Publisher" optional {...text("publisher")} autoCapitalize="words" />
-          <TextField
-            label="Year"
-            optional
-            {...text("publishedYear")}
-            inputMode="numeric"
-            maxLength={4}
-            className="tabular-nums"
-          />
-        </div>
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
-          <TextField
-            label="Pages"
-            optional
-            {...text("pages")}
-            inputMode="numeric"
-            maxLength={6}
-            className="tabular-nums"
-          />
-          <TextField
-            label="Language"
-            optional
-            {...text("language")}
-            maxLength={2}
-            autoCapitalize="none"
-            spellCheck={false}
-            hint="Two letters: ro, en."
-          />
-        </div>
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
-          <TextField label="Series" optional {...text("series")} autoCapitalize="words" />
-          <TextField label="Number in series" optional {...text("seriesNumber")} maxLength={32} />
-        </div>
-        <TextField
-          label="ISBN"
-          optional
-          {...text("isbn13")}
-          className="md:max-w-70"
-          inputMode="numeric"
-          autoCorrect="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={24}
-          hint="ISBN-10 or ISBN-13. Shelfmark works out the ISBN-10 from it."
-        />
-        <TagsField label="Subjects" value={values.subjects} onChange={(next) => set("subjects", next)} />
-        <AreaField
-          label="Description"
-          name="description"
-          value={values.description}
-          onChange={(event) => set("description", event.target.value)}
-          rows={6}
-        />
-      </fieldset>
-
-      <fieldset
-        className="flex min-w-0 flex-col gap-4 rounded-container bg-surface p-5 max-md:p-4 [&>legend+*]:clear-both"
-        disabled={saving}
-      >
-        <legend className="float-left mb-1 w-full text-row-title font-semibold text-ink">About this copy</legend>
-        <ShelfPicker value={values.shelf} onChange={(shelf) => set("shelf", shelf)} shelves={shelves} />
-        <StatusPicker value={values.status} onChange={(status) => set("status", status)} options={STATUSES} />
-        <RatingField value={values.rating} onChange={(rating) => set("rating", rating)} />
-        <OptionalChoice
-          label="Format"
-          value={values.format}
-          options={FORMAT_LABELS}
-          onChange={(next) => set("format", next)}
-        />
-        <OptionalChoice
-          label="Condition"
-          value={values.condition}
-          options={CONDITION_LABELS}
-          onChange={(next) => set("condition", next)}
-        />
-        <label className="flex min-h-touch cursor-pointer items-center gap-2.5 text-body [&_input]:h-5 [&_input]:w-5 [&_input]:accent-accent [&:has(input:focus-visible)]:rounded-control [&:has(input:focus-visible)]:outline-2 [&:has(input:focus-visible)]:outline-offset-2 [&:has(input:focus-visible)]:outline-focus-ring">
-          <input type="checkbox" checked={values.signed} onChange={(event) => set("signed", event.target.checked)} />
-          Signed by the author
-        </label>
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
-          <TextField label="Acquired on" optional {...text("acquiredOn")} type="date" />
-          <TextField label="Acquired from" optional {...text("acquiredFrom")} autoCapitalize="words" />
-        </div>
-        <TextField
-          label={`Price in lei${book.currency === "RON" ? "" : ` (${book.currency})`}`}
-          optional
-          {...text("price")}
-          className="tabular-nums"
-          inputMode="decimal"
-          hint="Two decimals, such as 49.90."
-        />
-        <TagsField
-          label="Tags"
-          value={values.tags}
-          onChange={(next) => set("tags", next)}
-          suggestions={tagsInUse}
-          hint="Your own words: gift, signed, to lend."
-        />
-        <AreaField
-          label="Notes"
-          name="notes"
-          value={values.notes}
-          onChange={(event) => set("notes", event.target.value)}
-        />
-      </fieldset>
-
-      {failure && <FailureLine>{failure}</FailureLine>}
-      <div className="sticky bottom-0 z-1 flex gap-2.5 border-t border-hairline bg-ground py-3 max-md:bottom-[calc(var(--spacing-tabbar)_-_10px_+_max(10px,env(safe-area-inset-bottom)))] max-md:mx-[calc(var(--spacing-gutter-phone)_*_-1)] max-md:px-gutter-phone">
-        <Button
-          type="submit"
-          variant="primary"
-          size="large"
-          className="max-md:flex-1"
-          aria-disabled={saving || undefined}
+        <fieldset
+          className="flex min-w-0 flex-col gap-4 rounded-container bg-surface p-5 max-md:p-4 [&>legend+*]:clear-both"
+          disabled={saving}
         >
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Button variant="secondary" size="large" pill onClick={onCancel} disabled={saving}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+          <legend className="float-left mb-1 w-full text-row-title font-semibold text-ink">About the book</legend>
+          <TextField label="Title" {...text("title")} required autoFocus autoCapitalize="sentences" />
+          <TextField label="Subtitle" optional {...text("subtitle")} autoCapitalize="sentences" />
+          <TextField
+            label="Authors"
+            optional
+            {...text("authors")}
+            autoCapitalize="words"
+            hint="For several authors, put & between them."
+          />
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2.5">
+            <TextField label="Publisher" optional {...text("publisher")} autoCapitalize="words" />
+            <TextField
+              label="Year"
+              optional
+              {...text("publishedYear")}
+              inputMode="numeric"
+              maxLength={4}
+              className="tabular-nums"
+            />
+          </div>
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
+            <TextField
+              label="Pages"
+              optional
+              {...text("pages")}
+              inputMode="numeric"
+              maxLength={6}
+              className="tabular-nums"
+            />
+            <TextField
+              label="Language"
+              optional
+              {...text("language")}
+              maxLength={2}
+              autoCapitalize="none"
+              spellCheck={false}
+              hint="Two letters: ro, en."
+            />
+          </div>
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
+            <TextField label="Series" optional {...text("series")} autoCapitalize="words" />
+            <TextField label="Number in series" optional {...text("seriesNumber")} maxLength={32} />
+          </div>
+          <TextField
+            label="ISBN"
+            optional
+            {...text("isbn13")}
+            className="md:max-w-70"
+            inputMode="numeric"
+            autoCorrect="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={24}
+            hint="ISBN-10 or ISBN-13. Shelfmark works out the ISBN-10 from it."
+          />
+          <TagsField label="Subjects" value={values.subjects} onChange={(next) => set("subjects", next)} />
+          <AreaField
+            label="Description"
+            name="description"
+            value={values.description}
+            onChange={(event) => set("description", event.target.value)}
+            rows={6}
+          />
+        </fieldset>
+
+        <fieldset
+          className="flex min-w-0 flex-col gap-4 rounded-container bg-surface p-5 max-md:p-4 [&>legend+*]:clear-both"
+          disabled={saving}
+        >
+          <legend className="float-left mb-1 w-full text-row-title font-semibold text-ink">About this copy</legend>
+          <ShelfPicker value={values.shelf} onChange={(shelf) => set("shelf", shelf)} shelves={shelves} />
+          <StatusPicker value={values.status} onChange={(status) => set("status", status)} options={STATUSES} />
+          <RatingField value={values.rating} onChange={(rating) => set("rating", rating)} />
+          <OptionalChoice
+            label="Format"
+            value={values.format}
+            options={FORMAT_LABELS}
+            onChange={(next) => set("format", next)}
+          />
+          <OptionalChoice
+            label="Condition"
+            value={values.condition}
+            options={CONDITION_LABELS}
+            onChange={(next) => set("condition", next)}
+          />
+          <label className="flex min-h-touch cursor-pointer items-center gap-2.5 text-body [&_input]:h-5 [&_input]:w-5 [&_input]:accent-accent [&:has(input:focus-visible)]:rounded-control [&:has(input:focus-visible)]:outline-2 [&:has(input:focus-visible)]:outline-offset-2 [&:has(input:focus-visible)]:outline-focus-ring">
+            <input type="checkbox" checked={values.signed} onChange={(event) => set("signed", event.target.checked)} />
+            Signed by the author
+          </label>
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
+            <TextField label="Acquired on" optional {...text("acquiredOn")} type="date" />
+            <TextField label="Acquired from" optional {...text("acquiredFrom")} autoCapitalize="words" />
+          </div>
+          <TextField
+            label={`Price in lei${book.currency === "RON" ? "" : ` (${book.currency})`}`}
+            optional
+            {...text("price")}
+            className="tabular-nums"
+            inputMode="decimal"
+            hint="Two decimals, such as 49.90."
+          />
+          <TagsField
+            label="Tags"
+            value={values.tags}
+            onChange={(next) => set("tags", next)}
+            suggestions={tagsInUse}
+            hint="Your own words: gift, signed, to lend."
+          />
+          <AreaField
+            label="Notes"
+            name="notes"
+            value={values.notes}
+            onChange={(event) => set("notes", event.target.value)}
+          />
+        </fieldset>
+
+        {failure && <FailureLine>{failure}</FailureLine>}
+        <div className="sticky bottom-0 z-1 flex gap-2.5 border-t border-hairline bg-ground py-3 max-md:bottom-[calc(var(--spacing-tabbar)_-_10px_+_max(10px,env(safe-area-inset-bottom)))] max-md:mx-[calc(var(--spacing-gutter-phone)_*_-1)] max-md:px-gutter-phone">
+          <Button
+            type="submit"
+            variant="primary"
+            size="large"
+            className="max-md:flex-1"
+            aria-disabled={saving || undefined}
+          >
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Button variant="secondary" size="large" pill onClick={onCancel} disabled={saving}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+      <LeaveGuard changed={changed} saving={saving} text="Your changes to this book aren't saved." />
+    </>
   );
 }
