@@ -1226,3 +1226,9 @@ web, not done. See [the brief](briefs/done/53-arrow-keys-move-through-the-table-
 
 Rows without an ISBN are matched by title and first author, and a failing server stops the import. Deploy web, not done.
 See [the brief](briefs/done/48-an-import-can-be-run-twice.md).
+
+## [2026-12-24] todo | Two observers look for a page element that is gone
+
+The table and the covers grid watch `closest(".page")`, which matches nothing since the move to Tailwind, and fall
+back on the body. Filed as [a todo](todos/two-observers-look-for-a-page-element-that-is-gone.md), with what tasks 48
+and 52 left untried.
