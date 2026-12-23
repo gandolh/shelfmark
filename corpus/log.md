@@ -1124,7 +1124,7 @@ brief. Nothing was built.
   did: the list loads again when you come back to it, and saving tags keeps the tags another device added.
 - [Task 52](briefs/done/52-the-offline-notice-takes-its-own-row.md), The offline notice stops covering the Add tabs:
   without a network, "Type ISBN" can be tapped on the phone again.
-- [Task 53](briefs/todo/53-arrow-keys-move-through-the-table-again.md), The arrow keys move through the table again:
+- [Task 53](briefs/done/53-arrow-keys-move-through-the-table-again.md), The arrow keys move through the table again:
   arrows, Page Down, Home and End work in the library table.
 - [Task 54](briefs/done/54-only-your-own-books-hide-a-recommendation.md), Only your own books hide a recommendation:
   looking a book up without saving it no longer hides it from the recommendations.
@@ -1216,3 +1216,8 @@ on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-op
 
 On a phone the notice has a row of its own above the page and takes no tap; signed out it says only "You're offline.".
 Deploy web, not done. See [the brief](briefs/done/52-the-offline-notice-takes-its-own-row.md).
+
+## [2026-12-24] done | Task 53: The arrow keys move through the table again
+
+The keys work in the library table again, and a reload that drops the focused row leaves the focus at its place. Deploy
+web, not done. See [the brief](briefs/done/53-arrow-keys-move-through-the-table-again.md).

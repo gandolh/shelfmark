@@ -22,6 +22,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type FocusEvent,
 } from "react";
 import { authorLine } from "../components/cover";
 import { CoverImage } from "../components/CoverImage";
@@ -71,6 +72,10 @@ function resolve<T>(updater: Updater<T>, current: T): T {
 }
 
 type RowPart = "select" | "title";
+
+/** On a row's checkbox and title link: how the arrow keys find the next one. */
+const ROW_FOCUS = "data-row-focus";
+const rowFocus = (index: number, part: RowPart) => `${index}-${part}`;
 
 interface RowNav {
   tabbable: number;
@@ -144,6 +149,7 @@ function BookCell({ book, index }: { book: Book; index: number }) {
         <Link
           to={bookRoute(book.id)}
           className="[display:-webkit-box] overflow-hidden font-book text-row-title leading-row-title font-semibold wrap-anywhere text-ink no-underline [-webkit-box-orient:vertical] [-webkit-line-clamp:2] hover:text-ink focus-visible:outline-none"
+          {...{ [ROW_FOCUS]: rowFocus(index, "title") }}
           tabIndex={nav.tabbable === index ? 0 : -1}
           onFocus={() => nav.onFocus(index)}
           onKeyDown={(event) => nav.onKeyDown(event, index, "title")}
@@ -172,6 +178,7 @@ function SelectCell({ book, index, selected }: { book: Book; index: number; sele
       <label className="absolute inset-0 flex cursor-pointer items-center pl-6 max-md:pl-5 [&_input]:flex-none">
         <input
           type="checkbox"
+          {...{ [ROW_FOCUS]: rowFocus(index, "select") }}
           checked={selected}
           aria-label={`Select “${book.title}”`}
           tabIndex={nav.tabbable === index ? 0 : -1}
@@ -363,6 +370,44 @@ export function BookTable({
   const lastShown = items.at(-1)?.index ?? 0;
   const tabbable = active >= firstShown && active <= lastShown && active < tableRows.length ? active : firstShown;
 
+  /** What holds the focus in the rows, so it can be given back when the list changes under it. */
+  const held = useRef<{ id: number; index: number; part: RowPart; el: Element; rows: readonly Book[] } | null>(null);
+
+  const holdFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const el: Element = event.target;
+    if (!event.currentTarget.contains(el)) return;
+    const index = Number(el.closest("[data-index]")?.getAttribute("data-index"));
+    const book = tableRows[index]?.original;
+    if (book) held.current = { id: book.id, index, part: el.tagName === "INPUT" ? "select" : "title", el, rows };
+  };
+
+  const dropFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const el: Element = event.target;
+    // A row that is removed or moved blurs too. The effect below has run by the time this asks.
+    queueMicrotask(() => {
+      if (el.isConnected && document.activeElement !== el && held.current?.el === el) held.current = null;
+    });
+  };
+
+  // Before the effect that gives the pending focus, so both happen in one commit.
+  useLayoutEffect(() => {
+    const was = held.current;
+    if (was === null) return;
+    if (was.rows === rows) {
+      // Scrolled out of the drawn rows: the page stays where the person scrolled to.
+      if (!was.el.isConnected) held.current = null;
+      return;
+    }
+    was.rows = rows;
+    if (document.activeElement !== document.body) return;
+    held.current = null;
+    const found = tableRows.findIndex((row) => row.original.id === was.id);
+    const index = found >= 0 ? found : Math.min(was.index, tableRows.length - 1);
+    if (index < 0) return;
+    pendingFocus.current = { index, part: was.part, rows };
+    virtualizer.scrollToIndex(index, { align: "auto" });
+  });
+
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
     if (pending === null) return;
@@ -370,8 +415,8 @@ export function BookTable({
       pendingFocus.current = null;
       return;
     }
-    const selector = pending.part === "select" ? ".library-tick input" : ".library-book__title";
-    const target = body.current?.querySelector<HTMLElement>(`[data-index="${pending.index}"] ${selector}`);
+    const selector = `[${ROW_FOCUS}="${rowFocus(pending.index, pending.part)}"]`;
+    const target = body.current?.querySelector<HTMLElement>(selector);
     if (target) {
       pendingFocus.current = null;
       target.focus({ preventScroll: true });
@@ -480,6 +525,8 @@ export function BookTable({
         >
           <div
             role="rowgroup"
+            onFocus={holdFocus}
+            onBlur={dropFocus}
             className="relative w-[max(100%,var(--library-width))]"
             style={{ height: virtualizer.getTotalSize() }}
           >

@@ -51,3 +51,16 @@ All settled. None is open.
   from a checkbox, with the focus staying in that column.
 - The row with the focus is on screen and not under the header or the tab bar.
 - `npm run check` exits 0. Deploy step: web only, the owner's.
+
+## Outcome (2026-12-24)
+
+The checkbox and the title link of a row carry `data-row-focus`, and the keys find the next one by it. When the list
+changes under a focused row (a reload after another device's change, another page), the focus goes back to the same book,
+or to the row at the same place when the book has gone. It is not taken back from somebody who clicked elsewhere or
+scrolled the row out of the drawn ones. Three checks in `web/e2e/floor.spec.ts` failed before the change and pass after
+it.
+
+**Noticed, not changed:** `closest(".page")` in `BookTable.tsx` and `CoversGrid.tsx` matches nothing and falls back on the
+body. It is harmless.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

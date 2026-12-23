@@ -140,3 +140,64 @@ test.describe("offline at 390 px", () => {
     await expect(page.getByRole("status").filter({ hasText: NOTICE })).toHaveText(NOTICE);
   });
 });
+
+test.describe("the table's keys", () => {
+  async function openTable(page: Page): Promise<void> {
+    await open(page, "");
+    await page.getByText("Table", { exact: true }).click();
+    await page.getByRole("table", { name: "Books" }).waitFor();
+  }
+
+  /** The focused element's row on the page, its kind, and whether nothing covers it. */
+  const focused = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const row = el.closest("[data-index]");
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return { row: row?.getAttribute("data-index") ?? null, tag: el.tagName, seen: hit !== null && el.contains(hit) };
+    });
+
+  for (const width of [390, 1280]) {
+    test(`Down, End and Home move through the rows at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openTable(page);
+      // Fifty rows are more than are drawn at once, so End has to reach one that isn't there yet.
+      await page.getByRole("button", { name: "10 per page" }).click();
+      await page.getByRole("menuitem", { name: "50" }).click();
+      const table = page.getByRole("table", { name: "Books" });
+      for (const [start, tag] of [
+        [table.locator("[data-index='0'] a"), "A"],
+        [table.locator("[data-index='0'] input[type='checkbox']"), "INPUT"],
+      ] as const) {
+        await start.focus();
+        await page.keyboard.press("ArrowDown");
+        await expect.poll(() => focused(page)).toEqual({ row: "1", tag, seen: true });
+        await page.keyboard.press("End");
+        await expect.poll(() => focused(page)).toEqual({ row: "49", tag, seen: true });
+        await page.keyboard.press("Home");
+        await expect.poll(() => focused(page)).toEqual({ row: "0", tag, seen: true });
+      }
+    });
+  }
+
+  test("a row that goes away leaves the focus at its place", async ({ page }) => {
+    let drop: number | null = null;
+    await page.clock.install();
+    await page.route("**/shelfmark-api/api/books", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { books: { id: number }[] };
+      await route.fulfill({ response, json: { ...body, books: body.books.filter((book) => book.id !== drop) } });
+    });
+    await openTable(page);
+    const table = page.getByRole("table", { name: "Books" });
+    const second = table.locator("[data-index='1'] a");
+    const third = await table.locator("[data-index='2'] a").innerText();
+    await second.focus();
+    drop = Number((await second.getAttribute("href"))?.split("/").at(-1));
+    await page.clock.fastForward("30:00");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(table.locator("[data-index='1'] a")).toHaveText(third);
+    await expect(table.locator("[data-index='1'] a")).toBeFocused();
+  });
+});

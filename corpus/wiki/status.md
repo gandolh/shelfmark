@@ -81,6 +81,7 @@ estate calls of 2026-11-09. The product calls are in
 - **An open page sees the other device** (2026-12-22, brief 51). The books load again when the page comes back and the list is older than 30 seconds, and saving tags or subjects keeps what another device added. Built on local `main`, not deployed (`node cli.ts shelfmark deploy`).
 - **Opens without a network** (2026-12-22, brief 47). With no network, a server error or no answer in five seconds, the app opens on a device that has the library's copy and the signed-in mark, and Add a book answers from the copy. The session is asked again by itself. A sign-out waits until the server has heard it, Ward out of reach keeps the copy, and a waiting scan is its owner's (2026-12-23, [offline.md](offline.md)). Not deployed: `node cli.ts shelfmark server` first, then `node cli.ts shelfmark deploy`.
 - **Offline notice** (2026-12-24, brief 52). On a phone it has its own row above the page and takes no tap, so it covers nothing; signed out it says only "You're offline.". Web only; not deployed (`node cli.ts shelfmark deploy`).
+- **Table keys** (2026-12-24, brief 53). The arrows, Page Up and Down, Home and End move through the table's rows again, and the focus survives a reload of the list. Web only; not deployed (`node cli.ts shelfmark deploy`).
 - **Pages in the Library** (2026-11-02). The table and the covers show one
   page at a time, with a pager under the list
   ([library-table.md](library-table.md)).
