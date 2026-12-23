@@ -3,6 +3,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { BackIcon } from "../../components/icons";
+import { useCloseRequest } from "../../components/ui/close-request";
 
 export interface PanelProps {
   anchor: HTMLElement;
@@ -24,6 +25,8 @@ function keptOpen(details: { reason: string; event: Event }): boolean {
 
 export function Panel({ anchor, fallback, desktop, align = "start", onClose, children }: PanelProps) {
   const popupRef = useRef<HTMLDivElement>(null);
+
+  useCloseRequest(true, onClose);
 
   const lastPlace = useRef<DOMRect | null>(null);
   const placedBy = useMemo(

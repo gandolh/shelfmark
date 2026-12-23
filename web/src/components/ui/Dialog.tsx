@@ -3,6 +3,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useRef, type ReactNode } from "react";
 import { useIsDesktop } from "../../layout/viewport";
 import { Button } from "../Button";
+import { useCloseRequest } from "./close-request";
 import { closeAllowed, pickInitialFocus } from "./dialog-logic";
 
 export interface DialogProps {
@@ -30,6 +31,10 @@ export function Dialog({
 }: DialogProps) {
   const popupRef = useRef<HTMLDivElement>(null);
   const desktop = useIsDesktop();
+  useCloseRequest(true, () => {
+    if (pending) return false;
+    onClose();
+  });
   return (
     <BaseDialog.Root
       open

@@ -1,7 +1,8 @@
 import { cn } from "../../lib/cn";
 import { buttonClass } from "../Button";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useCloseRequest } from "./close-request";
 
 export interface MenuItem {
   label: string;
@@ -30,9 +31,11 @@ const MARGIN = 8;
 export function Menu({ label, sections, trigger, triggerLabel, triggerClassName, align = "start" }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const chosen = useRef<MenuItem | null>(null);
+  const [open, setOpen] = useState(false);
+  useCloseRequest(open, () => setOpen(false));
 
   return (
-    <BaseMenu.Root modal={false}>
+    <BaseMenu.Root modal={false} open={open} onOpenChange={setOpen}>
       <BaseMenu.Trigger
         ref={triggerRef}
         className={triggerClassName ?? buttonClass({ variant: "secondary", size: "regular" })}

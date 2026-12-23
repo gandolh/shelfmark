@@ -1205,7 +1205,7 @@ on the device. Deploy web, not done. See [the brief](briefs/done/47-shelfmark-op
 
 ## [2026-12-23] todo | Tasks 55, 56 and 57, from the owner's answers
 
-- [55](briefs/todo/55-back-closes-what-is-open.md): Android's Back closes the open dialog, menu or Filter panel first.
+- [55](briefs/done/55-back-closes-what-is-open.md): Android's Back closes the open dialog, menu or Filter panel first.
 - [56](briefs/todo/56-back-asks-before-it-drops-typed-text.md): Back asks before it drops typed text. The owner approved its
   drawing the same day.
 - [57](briefs/todo/57-a-slow-lookup-shows-the-phones-own-answer.md): on a weak signal the sheet shows what the copy on the phone
@@ -1232,3 +1232,7 @@ See [the brief](briefs/done/48-an-import-can-be-run-twice.md).
 The table and the covers grid watch `closest(".page")`, which matches nothing since the move to Tailwind, and fall
 back on the body. Filed as [a todo](todos/two-observers-look-for-a-page-element-that-is-gone.md), with what tasks 48
 and 52 left untried.
+
+## [2026-12-24] done | Task 55: Android's Back closes what is open
+
+Back closes the open dialog, menu or Filter panel first, instead of leaving the page. Deploy web, not done. See [the brief](briefs/done/55-back-closes-what-is-open.md).

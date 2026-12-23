@@ -8,7 +8,7 @@
 
 Filed 2026-12-23. The owner's answer, 2026-12-23: yes to "Android's Back closes an open panel first, and asks before it drops
 typed text". This is the first half. The question about typed text is
-[task 56](56-back-asks-before-it-drops-typed-text.md). The code was read before filing. Line numbers are from that
+[task 56](../todo/56-back-asks-before-it-drops-typed-text.md). The code was read before filing. Line numbers are from that
 day.
 
 ## Context
@@ -55,3 +55,19 @@ All settled. None is open.
 - `npm run check` exits 0. Not checkable here: a real phone, so the closing note asks the owner to try Back with the Filter
   panel open.
 - Deploy step: `node cli.ts shelfmark deploy`, the owner's.
+
+## Outcome (2026-12-24)
+
+`useCloseRequest` is copied from Almanac into `web/src/components/ui/close-request.ts`, and `Dialog`, `Menu` and `Panel`
+call it; `Menu` now holds its own open state for it. The tests run the three real wrappers on a fake `CloseWatcher`, with
+Base UI stood in for (`web/src/testing/popups.ts`): six of the eight failed before the wrappers called the hook.
+
+Tried in Chrome 156 on a computer with an Android browser name, where Esc sends the same close request as Back
+once the page can not hear the key: the Filter panel, the Views menu and the Views dialog closed and the address stayed.
+On a dialog held in the middle of a save, three requests in a row with no press between left it open, so the second Back
+in a row does not get past it; it closed on the request after the save.
+
+Not tried: a real phone. **Owner:** on Android, open the Filter panel and press Back: the panel closes and the Library
+stays.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

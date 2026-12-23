@@ -1,6 +1,6 @@
 ---
 summary: How Shelfmark's menus, panels, dialogs, tabs and toggles sit on Base UI since 2026-10-23. What each hand-built widget became, the four behaviours that needed explicit code (the desktop panel's focus trap, items that open something, a click on a mode tab, Esc a control already used), what stayed as it was, and the cost.
-updated: 2026-11-11
+updated: 2026-12-24
 ---
 
 # Overlays and widgets
@@ -65,6 +65,17 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   The `Tab` wrapper calls `preventDefault` on `mousedown`, so a click switches without focusing
   the tab and focus moves into the form; ← → Home End still switch at once.
 - **Esc a control inside already used** doesn't close a panel or the dialog.
+- **Android's Back** closes what is open, one thing at a time (brief 55).
+  `useCloseRequest` (`web/src/components/ui/close-request.ts`) asks the browser's
+  `CloseWatcher` for it, on Android only and with no history entries, because
+  the router counts its own. The newest watcher gets the request, so a menu
+  inside a panel inside a dialog closes first. `Dialog`, `Menu` and `Panel` call
+  it: Back does what Esc does, a dialog that is `pending` stays, and one press
+  closes the Filter panel from a page inside it too. Chrome lets a page refuse
+  Back only after a press since the last time; the second Back in a row ends the
+  watcher, and the hook makes a new one. A browser without `CloseWatcher`
+  behaves as before. Base UI's own Back handling is in its drawer, which is not
+  used here.
 
 Code that looked for a style class now looks for a data attribute
 (`data-chip-remove`, `data-panel-scroll`, `data-panel-back`, `data-topbar`), so
