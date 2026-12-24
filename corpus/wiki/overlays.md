@@ -82,7 +82,9 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   form's start (or a photo was chosen) or a save is on its way, and it is off
   while its own `Dialog` is up, so a second Back means "Keep editing". A save on
   its way is waited for without a question. "Leave without saving" calls
-  `history.back()` and leaves the guard off. Cancel, links, the tab bar and a
+  `history.back()` and leaves the guard off. In the first page of a tab there is
+  nowhere to go back to, so the Library takes the form's place instead (brief
+  60); a tab that came from another site still goes back to it. Cancel, links, the tab bar and a
   reload don't ask, and neither does a computer. Text typed in the Subjects or
   Tags field and not yet entered counts too (brief 59): `TagsField` tells the
   form when such text waits, and spaces alone don't. As the question opens, the

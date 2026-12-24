@@ -20,10 +20,18 @@ vi.mock("../books/store", () => ({ useBooks: () => ({ books: [] }), freshBooks: 
 
 const THE_ODYSSEY: Book = book({ title: "The Odyssey", authors: ["Homer"] });
 
-async function onAndroid(form: React.ReactNode) {
+/** The pages of the tab before this one: the app's own, then those of other sites. The browser tells apart only these. */
+interface Before {
+  app: number;
+  otherSites: number;
+}
+
+async function onAndroid(form: React.ReactNode, before?: Before) {
   const watchers = createCloseWatchers();
   const page = createPage();
   const back = vi.fn();
+  const instead: string[] = [];
+  let scrolledTo = 300;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("window", {
     CloseWatcher: watchers.CloseWatcher,
@@ -32,7 +40,14 @@ async function onAndroid(form: React.ReactNode) {
     location: { protocol: "about:" },
     HTMLIFrameElement: class {},
     matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
-    history: { back },
+    scrollTo: (_x: number, y: number) => (scrolledTo = y),
+    dispatchEvent: () => true,
+    history: {
+      back,
+      length: before && 1 + before.app + before.otherSites,
+      replaceState: (_state: unknown, _title: string, path: string) => instead.push(path),
+    },
+    navigation: before && { canGoBack: before.app > 0, entries: () => Array.from({ length: 1 + before.app }) },
   });
   vi.stubGlobal("document", page.document);
   vi.stubGlobal("navigator", { userAgent: ANDROID });
@@ -42,6 +57,9 @@ async function onAndroid(form: React.ReactNode) {
   return {
     page,
     left: () => back.mock.calls.length,
+    /** The pages that took this one's place in the tab. */
+    instead,
+    scrolledTo: () => scrolledTo,
     back: () => act(async () => watchers.back()),
     type: (text: string, at = 0) => act(async () => page.type(text, at)),
     fieldNamed: (label: string) =>
@@ -151,6 +169,31 @@ describe.each([
     await device.type("epic,", at);
     expect(device.page.typed(at)).toBe("");
     expect(await device.back()).toBe("page left");
+  });
+});
+
+describe("Leave without saving", () => {
+  const leave = async (before: Before) => {
+    const device = await onAndroid(byHand(), before);
+    await device.type("Ilíada");
+    await device.back();
+    await device.press("Leave without saving");
+    return device;
+  };
+
+  it("puts the Library in the form's place when the tab has no page before it", async () => {
+    const device = await leave({ app: 0, otherSites: 0 });
+    expect([device.asks(), device.instead, device.left()]).toEqual([false, ["/"], 0]);
+    expect(device.scrolledTo()).toBe(0);
+    expect(await device.back()).toBe("page left");
+  });
+
+  it.each([
+    ["the app's page before the form", { app: 1, otherSites: 0 }],
+    ["the site the tab came from", { app: 0, otherSites: 1 }],
+  ])("goes back to %s", async (_name, before) => {
+    const device = await leave(before);
+    expect([device.instead, device.left()]).toEqual([[], 1]);
   });
 });
 

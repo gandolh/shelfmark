@@ -1266,7 +1266,7 @@ code before it became a brief. Nothing was built.
   body by name: the library's two size observers name the body instead of a class that is gone.
 - [Task 59](briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), A typed tag that isn't entered
   counts as typed text: Back asks before it drops a subject or a tag that was typed and not entered.
-- [Task 60](briefs/todo/60-leave-without-saving-leaves-when-there-is-no-page-before.md), Leave without saving leaves
+- [Task 60](briefs/done/60-leave-without-saving-leaves-when-there-is-no-page-before.md), Leave without saving leaves
   when there is no page before: Leave without saving goes to the Library when the form is the first page of the tab.
 - [Task 61](briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md), waits for its drawing, A link asks before
   it drops a typed form: the tab bar, the page's links and the browser's Back ask before they drop a typed form.
@@ -1285,3 +1285,8 @@ web, not done. See [the brief](briefs/done/58-the-table-and-the-covers-watch-the
 
 On Android, Back asks before it drops a subject or a tag that was typed and not entered. Deploy web, not done. See
 [the brief](briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md).
+
+## [2026-12-24] done | Task 60: Leave without saving leaves when there is no page before
+
+On Android the button goes to the Library when the form is the first page of its tab; it used to do nothing there.
+Deploy web, not done. See [the brief](briefs/done/60-leave-without-saving-leaves-when-there-is-no-page-before.md).

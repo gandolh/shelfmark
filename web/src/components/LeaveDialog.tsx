@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIsDesktop } from "../layout/viewport";
+import { LIBRARY, navigate } from "../router";
 import { Button } from "./Button";
 import { useCloseRequest } from "./ui/close-request";
 import { Dialog, DialogActions } from "./ui/Dialog";
@@ -10,6 +11,12 @@ export interface LeaveGuardProps {
   /** A save is on its way, so Back waits for its answer. */
   saving: boolean;
   text: string;
+}
+
+/** Nothing to go back to, in the app or on another site: only the app's pages are entries, and the length counts all. */
+function firstOfItsTab(): boolean {
+  const { navigation } = window as { navigation?: Navigation };
+  return navigation?.canGoBack === false && navigation.entries().length === window.history.length;
 }
 
 /** Android's Back on a form with typed text asks before it leaves. Put it anywhere inside the form's page. */
@@ -24,9 +31,14 @@ export function LeaveGuard({ changed, saving, text }: LeaveGuardProps) {
 
   const keep = () => setAsked("no");
   const leave = () => {
-    // The guard stays off: with nowhere to go back to, the next Back leaves the app.
+    // The guard stays off, so the next Back isn't asked about.
     setAsked("leaving");
-    window.history.back();
+    if (firstOfItsTab()) {
+      navigate(LIBRARY, { replace: true });
+      window.scrollTo(0, 0);
+    } else {
+      window.history.back();
+    }
   };
   return (
     <Dialog title="Leave without saving?" onClose={keep}>

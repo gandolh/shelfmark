@@ -59,3 +59,22 @@ Where it
   `web/src/components/LeaveDialog.test.ts` pass
   unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-24)
+
+"Leave without saving" puts the Library in the form's place when the tab has no page before it, by the condition decided
+above. Everywhere else it goes back, as before.
+
+Seen first in Chrome at 390 px, with an Android browser name and Esc standing in for Back: a new tab on Add a book, By
+hand, a typed title, Back, the button. The question closed and the form stayed. After the change the Library is shown,
+the tab still has one entry, and the browser has nothing to go back to, so the next Back leaves the app. The edit form of
+a book opened in a new tab does the same. From the Wishlist the button goes back there, and from another site to that
+site.
+
+**One line more than the condition:** the page is scrolled to the top. Without it the Library opened 334 px down, where the
+form had been left.
+
+The new test failed before the change. The tests that were in `web/src/components/LeaveDialog.test.ts` pass with their
+cases unchanged; only the stand-in window around them grew. Not tried: a real phone.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.
