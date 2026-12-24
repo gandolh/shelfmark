@@ -1256,3 +1256,22 @@ On a computer a typed form is still dropped without a question, a subject or tag
 lost, and three smaller things. Filed as [a todo](todos/what-the-back-briefs-left.md), with what tasks 55 to 57 left
 untried.
 
+## [2026-12-24] todo | Tasks 58 to 63 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 58](briefs/todo/58-the-table-and-the-covers-watch-the-body-by-name.md), The table and the covers watch the
+  body by name: the library's two size observers name the body instead of a class that is gone.
+- [Task 59](briefs/todo/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), A typed tag that isn't entered
+  counts as typed text: Back asks before it drops a subject or a tag that was typed and not entered.
+- [Task 60](briefs/todo/60-leave-without-saving-leaves-when-there-is-no-page-before.md), Leave without saving leaves
+  when there is no page before: Leave without saving goes to the Library when the form is the first page of the tab.
+- [Task 61](briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md), waits for its drawing, A link asks before
+  it drops a typed form: the tab bar, the page's links and the browser's Back ask before they drop a typed form.
+- [Task 62](briefs/todo/62-a-number-typed-during-a-lookup-is-kept.md), A number typed during a lookup is kept: an ISBN
+  typed while another is looked up isn't cleared by the first one's save.
+- [Task 63](briefs/blocked/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
+  says when a known book has other details: the import preview marks a row whose book is in the library with other
+  details, and says how rows are matched.
