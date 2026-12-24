@@ -50,7 +50,8 @@ All settled. None is open.
 
 ## What to do
 
-1. In `LeaveDialog.test.ts`, type a word into the Tags field of the real edit form and send Back. See the page left.
+1. In `web/src/components/LeaveDialog.test.ts`, type a word into the Tags field of the real edit form and send Back.
+   See the page left.
 2. Add the callback, then the same for Subjects.
 3. Correct the sentence in `corpus/wiki/overlays.md`.
 

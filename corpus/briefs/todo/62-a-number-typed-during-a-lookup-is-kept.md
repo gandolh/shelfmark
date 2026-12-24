@@ -16,7 +16,7 @@ The ISBN field can be typed in while a lookup runs. When the answer comes and it
 is
 emptied, and a next number that was typed there in the meantime is lost.
 
-`web/src/add/IsbnField.tsx:36-57` keeps its text to itself. `web/src/add/AddBookPage.tsx:216`, `:240` and `:254` call
+`web/src/add/IsbnField.tsx:40-51` keeps its text to itself. `web/src/add/AddBookPage.tsx:216`, `:240` and `:254` call
 `reset()` after a save, a buy and a Cancel, and `reset()` (`web/src/add/IsbnField.tsx:47-51`) empties the field
 whatever is in
 it. The sheet under the field is replaced by the answer to the number that was asked (`web/src/add/flow.ts:372-374`),

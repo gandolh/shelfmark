@@ -18,10 +18,10 @@ On a computer a form that a person typed into is dropped without a question. The
 Wishlist
 and the browser's own Back leave the by-hand form and a book's edit form, and the text is gone on return.
 
-Seen in Chrome by the builder of brief 56, which asks only on Android's Back: `web/src/components/LeaveDialog.tsx:21`
+Seen in Chrome by the builder of brief 56, which asks only on Android's Back: `web/src/components/LeaveDialog.tsx:19`
 listens through `web/src/components/ui/close-request.ts:15`, and that is Android only. Links go through `navigate`
-(`web/src/router.ts:142-154`), which asks nobody. The browser's Back reaches the app as `popstate`
-(`web/src/router.ts:167`),
+(`web/src/router.ts:142-153`), which asks nobody. The browser's Back reaches the app as `popstate`
+(`web/src/router.ts:168`),
 after the address has changed. The phone's tab bar uses the same links, so it drops the text there too. Read in the
 code.
 

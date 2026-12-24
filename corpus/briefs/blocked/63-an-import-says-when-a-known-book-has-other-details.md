@@ -18,7 +18,7 @@ A CSV file that was edited between two imports doesn't do what a person expects,
 with a new
 title comes in as a second book. A row with another edit stays unticked, and the edit never reaches the saved book.
 
-`web/src/import/rows.ts:142-168` calls a row "already in your library" by its ISBN, or by its title and first author
+`web/src/import/rows.ts:142-163` calls a row "already in your library" by its ISBN, or by its title and first author
 when it has
 none. That is what brief 48 decided. The preview then shows only "Already in your library"
 (`web/src/import/ImportPage.tsx:29`)
