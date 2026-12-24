@@ -64,3 +64,28 @@ All settled. None is open.
   saves the
   first book, and presses Look up for the second.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-24)
+
+`reset` of the ISBN field takes the number of the sheet that closes. The field is emptied when it holds that number, in any
+way of writing it, or nothing; any other text stays, with the cursor where it was and with what the field says is wrong
+with it. The field gets the focus either way, as before.
+
+`currentIsbn` of the add flow knows no number for a lookup that failed, nor for the by-hand form opened from one. Those
+two sheets would have left their own number in the field, so `AddBookPage` reads it from the sheet itself.
+
+`web/src/add/AddBookPage.test.ts` is new: the real page, field and sheets, with a server that holds the lookup's answer
+until the test gives it. Eleven of its 21 tests failed before the change: another number, or the start of one, was gone
+after a save, a buy, a Cancel and the two ways to discard a failed lookup. The other ten passed before and after: the
+same number leaves the field.
+
+In Chrome at 1280 and at 390 px, with a stand-in that holds the lookup for five seconds: the second number was gone
+after each of the three before the change, and is there after it. Then Look up asked for the second number. No request
+went to a book source.
+
+The checked model of the scan queue watches `AddBookPage.tsx`. The text in the field is not in the model, so the model did
+not change; every run gave its recorded result, the replay passes, and the file is recorded again.
+
+Not tried: a real phone, and a hand scanner that types into a field with text in it.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

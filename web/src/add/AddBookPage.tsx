@@ -34,7 +34,7 @@ import {
   scannerPaused,
   todayIso,
 } from "./flow";
-import type { CoverPlan, FlowState, Mode, Notice, SavedOutcome } from "./types";
+import type { CoverPlan, FlowState, Mode, Notice, SavedOutcome, Step } from "./types";
 import { BarcodeIcon, TorchIcon } from "./icons";
 import { IsbnField, type IsbnFieldHandle } from "./IsbnField";
 import { createLookupMemo } from "./memo";
@@ -63,6 +63,12 @@ const session: { mode: Mode | null; added: number; lastShelf: string | null | un
 function startFlow(): FlowState {
   const mode = session.mode ?? (window.matchMedia(DESKTOP_QUERY).matches ? "isbn" : "scan");
   return initialFlow(mode, session);
+}
+
+/** The number that a sheet was opened with, also when its lookup failed. */
+function numberOn(step: Step): string | null {
+  if (step.kind === "failed") return step.isbn13;
+  return currentIsbn(step) ?? (step.kind === "form" ? step.initial.isbn : null);
 }
 
 const NOTICE_MS = 5000;
@@ -213,7 +219,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
       book: { id: book.id, title: book.title, shelf: book.shelf },
       outcome: body.collection === "wishlist" ? "wishlist" : undefined,
     });
-    isbnField.current?.reset();
+    isbnField.current?.reset(numberOn(step));
     setFocusOnEnter(true);
     if ((await attachCover(book.id, cover, photo?.blob ?? null)) === "failed") {
       dispatch({ type: "cover-failed", book: { id: book.id, title: book.title } });
@@ -237,7 +243,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     }
     if (book.isbn13 !== null) memo.forget(book.isbn13);
     dispatch({ type: "saved", book: { id: book.id, title: book.title, shelf: book.shelf }, outcome: "bought" });
-    isbnField.current?.reset();
+    isbnField.current?.reset(numberOn(step));
     setFocusOnEnter(true);
   };
 
@@ -251,7 +257,7 @@ export function AddBookPage({ target = "owned" }: { target?: Collection } = {}) 
     discard: () => {
       if (fromQueue !== null && !isSaving(step) && endsQueuedScan(step)) void takeScan(fromQueue);
       dispatch({ type: "discard" });
-      isbnField.current?.reset();
+      isbnField.current?.reset(numberOn(step));
     },
     edit: (shelf, status) => dispatch({ type: "edit", shelf, status }),
     anotherCopy: () => {

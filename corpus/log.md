@@ -1270,7 +1270,7 @@ code before it became a brief. Nothing was built.
   when there is no page before: Leave without saving goes to the Library when the form is the first page of the tab.
 - [Task 61](briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md), waits for its drawing, A link asks before
   it drops a typed form: the tab bar, the page's links and the browser's Back ask before they drop a typed form.
-- [Task 62](briefs/todo/62-a-number-typed-during-a-lookup-is-kept.md), A number typed during a lookup is kept: an ISBN
+- [Task 62](briefs/done/62-a-number-typed-during-a-lookup-is-kept.md), A number typed during a lookup is kept: an ISBN
   typed while another is looked up isn't cleared by the first one's save.
 - [Task 63](briefs/blocked/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
   says when a known book has other details: the import preview marks a row whose book is in the library with other
@@ -1290,3 +1290,8 @@ On Android, Back asks before it drops a subject or a tag that was typed and not 
 
 On Android the button goes to the Library when the form is the first page of its tab; it used to do nothing there.
 Deploy web, not done. See [the brief](briefs/done/60-leave-without-saving-leaves-when-there-is-no-page-before.md).
+
+## [2026-12-24] done | Task 62: A number typed during a lookup is kept
+
+The ISBN field is emptied only when it still holds the number of the sheet that closes. Deploy web, not done. See
+[the brief](briefs/done/62-a-number-typed-during-a-lookup-is-kept.md).

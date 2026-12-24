@@ -7,7 +7,8 @@ import { isbnProblem } from "./words";
 
 export interface IsbnFieldHandle {
   focus: () => void;
-  reset: () => void;
+  /** The sheet of this number closes: the field lets go of it, and keeps any other text for the next lookup. */
+  reset: (isbn13: string | null) => void;
 }
 
 export interface IsbnFieldProps {
@@ -44,13 +45,16 @@ export function IsbnField({
     ref,
     () => ({
       focus: () => input.current?.focus(),
-      reset: () => {
-        setValue("");
-        setProblem(null);
+      reset: (isbn13) => {
+        const held = parseIsbn(value);
+        if (clean(value) === "" || (held.ok && held.isbn13 === isbn13)) {
+          setValue("");
+          setProblem(null);
+        }
         input.current?.focus();
       },
     }),
-    [],
+    [value],
   );
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

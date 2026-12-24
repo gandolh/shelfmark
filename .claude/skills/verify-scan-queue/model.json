@@ -50,7 +50,7 @@
       "web/src/offline/queueStore.ts": "9183bcc6712aff41748237e66fb14ebbdb37e0ce",
       "web/src/offline/queue.ts": "ecb7379da459b2ba4cea668e68eddfbcbf594e02",
       "web/src/offline/db.ts": "0677a5f56a290973a1cf33d55a021cd6b3d820a8",
-      "web/src/add/AddBookPage.tsx": "f89e429124b83a3f864d8ac65c85a7b838900489",
+      "web/src/add/AddBookPage.tsx": "445968f98abc4b5eefbd63256faa6af4a327b288",
       "web/src/add/flow.ts": "26cbc47dcb9a28c3497f3f95799b5a259dd17fc7",
       "server/src/features/books/routes.ts": "d9b307621792dd2b865170b84b20a9665a1c02c5",
       "server/src/features/books/store.ts": "794a22c042aa2c040cd3f9311c86127ea0791c3c",

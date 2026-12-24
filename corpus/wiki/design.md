@@ -1,6 +1,6 @@
 ---
 summary: How Shelfmark's look was chosen and why (owner, 2026-10-14). The familiar table app played straight, in the Covers variant (calibrated on Apple's own apps; the cover leads, chrome recedes, one teal accent, light). The original token table, the three-place navigation (Library, Add a book, Wishlist; two places until 2026-11-10) with an account menu instead of Settings, the library table and covers grid, the Add a book flow and its three scan outcomes, the mock-ups, and the 2026-10-15 finish review. The Library's header card, full width and toolbar (2026-11-04). The system as built is DESIGN.md at the repo root. Read before any UI brief.
-updated: 2026-11-23
+updated: 2026-12-24
 ---
 
 # Design
@@ -151,6 +151,8 @@ Three places: **Library**, **Add a book** and **Wishlist** (two until
     Primary action: "Scan the next one"; then "Add another copy", "Open the
     book".
 - "Not this book" or "Discard this scan" sits apart from the primary action.
+- The ISBN field takes a next number while a lookup runs. When the sheet closes,
+  the field is emptied only if it still holds that sheet's number (brief 62).
 
 ## Open design work for the build (done)
 
