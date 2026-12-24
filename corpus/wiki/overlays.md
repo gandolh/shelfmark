@@ -84,7 +84,9 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   its way is waited for without a question. "Leave without saving" calls
   `history.back()` and leaves the guard off. Cancel, links, the tab bar and a
   reload don't ask, and neither does a computer. Text typed in the Subjects or
-  Tags field and not yet entered isn't a value, so it doesn't count.
+  Tags field and not yet entered counts too (brief 59): `TagsField` tells the
+  form when such text waits, and spaces alone don't. As the question opens, the
+  focus leaves the field, and that blur enters the word.
   The drawing is in [design/](../../design/56-back-asks-before-it-drops-typed-text/README.md).
 
 Code that looked for a style class now looks for a data attribute

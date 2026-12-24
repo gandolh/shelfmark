@@ -44,6 +44,10 @@ async function onAndroid(form: React.ReactNode) {
     left: () => back.mock.calls.length,
     back: () => act(async () => watchers.back()),
     type: (text: string, at = 0) => act(async () => page.type(text, at)),
+    fieldNamed: (label: string) =>
+      [...page.root.all()]
+        .filter((element) => element.nodeName === "INPUT")
+        .findIndex((element) => element.attributes.get("aria-label") === label),
     press: (label: string) => act(async () => page.press(label)),
     asks: () => page.text().includes("Leave without saving?"),
   };
@@ -111,6 +115,41 @@ describe.each([
     const device = await onAndroid(form());
     await device.type("Ilíada");
     await device.type(title);
+    expect(await device.back()).toBe("page left");
+  });
+});
+
+describe.each([
+  ["Subjects", "Add to subjects"],
+  ["Tags", "Add to tags"],
+])("Back with a word typed in %s and not entered", (_field, label) => {
+  it("asks, and keeps the word on Keep editing", async () => {
+    const device = await onAndroid(editForm());
+    const at = device.fieldNamed(label);
+    await device.type("myth", at);
+    expect(await device.back()).toBe("taken");
+    expect(device.asks()).toBe(true);
+    await device.press("Keep editing");
+    expect([device.asks(), device.page.typed(at), device.left()]).toEqual([false, "myth", 0]);
+  });
+
+  it.each(["   ", ""])("asks nothing once only %j is left of it", async (left) => {
+    const device = await onAndroid(editForm());
+    const at = device.fieldNamed(label);
+    await device.type("myth", at);
+    await device.type(left, at);
+    expect(await device.back()).toBe("page left");
+  });
+
+  it("asks nothing once a comma has entered a word the book has already", async () => {
+    const tagged: Book = { ...THE_ODYSSEY, subjects: ["Epic"], tags: ["epic"] };
+    const device = await onAndroid(
+      createElement(EditForm, { book: tagged, onSave: () => Promise.resolve(), onCancel: () => undefined }),
+    );
+    const at = device.fieldNamed(label);
+    await device.type("epic", at);
+    await device.type("epic,", at);
+    expect(device.page.typed(at)).toBe("");
     expect(await device.back()).toBe("page left");
   });
 });

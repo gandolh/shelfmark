@@ -1264,7 +1264,7 @@ code before it became a brief. Nothing was built.
 
 - [Task 58](briefs/done/58-the-table-and-the-covers-watch-the-body-by-name.md), The table and the covers watch the
   body by name: the library's two size observers name the body instead of a class that is gone.
-- [Task 59](briefs/todo/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), A typed tag that isn't entered
+- [Task 59](briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), A typed tag that isn't entered
   counts as typed text: Back asks before it drops a subject or a tag that was typed and not entered.
 - [Task 60](briefs/todo/60-leave-without-saving-leaves-when-there-is-no-page-before.md), Leave without saving leaves
   when there is no page before: Leave without saving goes to the Library when the form is the first page of the tab.
@@ -1280,3 +1280,8 @@ code before it became a brief. Nothing was built.
 
 The library's two size observers name the body instead of a class that is gone. Nothing changes on the screen. Deploy
 web, not done. See [the brief](briefs/done/58-the-table-and-the-covers-watch-the-body-by-name.md).
+
+## [2026-12-24] done | Task 59: A typed tag that isn't entered counts as typed text
+
+On Android, Back asks before it drops a subject or a tag that was typed and not entered. Deploy web, not done. See
+[the brief](briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md).

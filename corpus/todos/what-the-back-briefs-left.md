@@ -7,7 +7,7 @@ tags: [web, forms]
 
 # What the Back briefs left
 
-Promoted on 2026-12-24 to [task 59](../briefs/todo/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), [task
+Promoted on 2026-12-24 to [task 59](../briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), [task
 60](../briefs/todo/60-leave-without-saving-leaves-when-there-is-no-page-before.md), [task
 61](../briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md) (waits for its drawing) and [task
 62](../briefs/todo/62-a-number-typed-during-a-lookup-is-kept.md).

@@ -120,7 +120,9 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
   const [errors, setErrors] = useState<EditErrors>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const changed = JSON.stringify(values) !== JSON.stringify(baseline);
+  const [subjectWaiting, setSubjectWaiting] = useState(false);
+  const [tagWaiting, setTagWaiting] = useState(false);
+  const changed = subjectWaiting || tagWaiting || JSON.stringify(values) !== JSON.stringify(baseline);
 
   const shelves = useMemo(() => shelvesInUse(books), [books]);
   const tagsInUse = useMemo(() => {
@@ -235,7 +237,12 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
             maxLength={24}
             hint="ISBN-10 or ISBN-13. Shelfmark works out the ISBN-10 from it."
           />
-          <TagsField label="Subjects" value={values.subjects} onChange={(next) => set("subjects", next)} />
+          <TagsField
+            label="Subjects"
+            value={values.subjects}
+            onChange={(next) => set("subjects", next)}
+            onWaiting={setSubjectWaiting}
+          />
           <AreaField
             label="Description"
             name="description"
@@ -285,6 +292,7 @@ export function EditForm({ book, onSave, onCancel }: EditFormProps) {
             label="Tags"
             value={values.tags}
             onChange={(next) => set("tags", next)}
+            onWaiting={setTagWaiting}
             suggestions={tagsInUse}
             hint="Your own words: gift, signed, to lend."
           />

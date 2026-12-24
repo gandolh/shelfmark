@@ -65,3 +65,19 @@ All settled. None is open.
   at the
   tag after "Keep editing".
 - `npm run check` exits 0.
+
+## Outcome (2026-12-24)
+
+`TagsField` has an optional `onWaiting`, told true while its text is more than spaces and false once the text is entered or
+gone. The edit form keeps one answer for Subjects and one for Tags and adds them to `changed`. Nothing new is shown.
+
+In `web/src/components/LeaveDialog.test.ts` the word in Subjects and the word in Tags left the page before the change. The
+other new tests hold the edges: spaces alone, text deleted again, and a comma after a word the book has already.
+
+In Chrome at 390 px, with an Android browser name and Esc standing in for Back: "myth" typed in Tags (light) and in
+Subjects (dark) brings the approved question, and by then the word is a tag, because the focus left the field. It is
+still there after "Keep editing", with the focus back in the field. "Leave without saving" sent nothing to the server.
+
+A word the book has already counts as typed text until it is entered. Not tried: a real phone.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

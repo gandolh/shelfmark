@@ -7,20 +7,27 @@ export interface TagsFieldProps {
   label: string;
   value: readonly string[];
   onChange: (next: string[]) => void;
+  /** Told whether the field holds text that is not a value yet. */
+  onWaiting?: (waiting: boolean) => void;
   suggestions?: readonly string[];
   hint?: string;
   disabled?: boolean;
 }
 
-export function TagsField({ label, value, onChange, suggestions = [], hint, disabled }: TagsFieldProps) {
+export function TagsField({ label, value, onChange, onWaiting, suggestions = [], hint, disabled }: TagsFieldProps) {
   const id = useId();
   const [text, setText] = useState("");
+
+  const write = (next: string) => {
+    setText(next);
+    onWaiting?.(next.trim() !== "");
+  };
 
   const commit = (raw: string) => {
     let next = [...value];
     for (const piece of raw.split(/[,;]/)) next = addToList(next, piece);
     if (next.length !== value.length) onChange(next);
-    setText("");
+    write("");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -62,9 +69,7 @@ export function TagsField({ label, value, onChange, suggestions = [], hint, disa
         className="mt-2 h-10.5 w-full appearance-none rounded-control border border-outline bg-field px-3 text-input-phone text-ink focus-visible:outline-2 focus-visible:outline-offset-[0] focus-visible:outline-focus-ring aria-invalid:outline-[1.5px] aria-invalid:outline-offset-[-1.5px] aria-invalid:outline-ink-2 focus-visible:aria-invalid:outline-2 focus-visible:aria-invalid:outline-offset-[0] focus-visible:aria-invalid:outline-focus-ring data-filled:bg-accent-tint-soft data-filled:shadow-[inset_0_0_0_1.5px_var(--color-accent)] max-md:h-touch"
         type="text"
         value={text}
-        onChange={(event) =>
-          /[,;]/.test(event.target.value) ? commit(event.target.value) : setText(event.target.value)
-        }
+        onChange={(event) => (/[,;]/.test(event.target.value) ? commit(event.target.value) : write(event.target.value))}
         onKeyDown={onKeyDown}
         onBlur={() => commit(text)}
         list={`${id}-list`}
