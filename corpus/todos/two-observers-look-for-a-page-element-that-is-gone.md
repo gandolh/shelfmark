@@ -7,7 +7,7 @@ tags: [web, cleanup]
 
 # Two observers look for a page element that is gone
 
-Promoted on 2026-12-24 to [task 58](../briefs/todo/58-the-table-and-the-covers-watch-the-body-by-name.md) and [task
+Promoted on 2026-12-24 to [task 58](../briefs/done/58-the-table-and-the-covers-watch-the-body-by-name.md) and [task
 63](../briefs/blocked/63-an-import-says-when-a-known-book-has-other-details.md) (waits for its drawing).
 
 `web/src/library/BookTable.tsx` and `web/src/library/CoversGrid.tsx` each watch the size of

@@ -74,7 +74,8 @@ export function CoversGrid({
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    observer.observe(element.closest(".page") ?? document.body);
+    // The whole body: the offline notice moves the rows too, and it is outside the page's own frame.
+    observer.observe(document.body);
     return () => observer.disconnect();
   }, []);
 

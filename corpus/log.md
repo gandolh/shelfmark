@@ -1262,7 +1262,7 @@ The owner had the Backlog's open todos read on 2026-12-24 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 58](briefs/todo/58-the-table-and-the-covers-watch-the-body-by-name.md), The table and the covers watch the
+- [Task 58](briefs/done/58-the-table-and-the-covers-watch-the-body-by-name.md), The table and the covers watch the
   body by name: the library's two size observers name the body instead of a class that is gone.
 - [Task 59](briefs/todo/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), A typed tag that isn't entered
   counts as typed text: Back asks before it drops a subject or a tag that was typed and not entered.
@@ -1275,3 +1275,8 @@ code before it became a brief. Nothing was built.
 - [Task 63](briefs/blocked/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
   says when a known book has other details: the import preview marks a row whose book is in the library with other
   details, and says how rows are matched.
+
+## [2026-12-24] done | Task 58: The table and the covers watch the body by name
+
+The library's two size observers name the body instead of a class that is gone. Nothing changes on the screen. Deploy
+web, not done. See [the brief](briefs/done/58-the-table-and-the-covers-watch-the-body-by-name.md).

@@ -65,3 +65,18 @@ All settled. None is open.
   and the rows on the screen are still drawn with no empty band, in the table and in the covers. The builder looks at
 both.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-24)
+
+`BookTable.tsx` and `CoversGrid.tsx` observe `document.body`, with the reason beside it. Nothing changes on the screen, so
+no test could fail before and pass after; a walk in Chrome stands in for it.
+
+With 200 invented books, 100 on the page (the app's largest page, not the 200 this brief names), scrolled halfway, then
+offline: no empty band in the table or in the covers, at 1280 and at 390 px. The notice is short and eight rows are drawn
+ahead, so the same walk ran with the notice made 1,400 px high: no empty band either. With `main` watched instead of the
+body, that walk left bands of 370 to 630 px in all four.
+
+No other selector in `web/src` looks for a style class. One does in a test: `web/e2e/floor.spec.ts:76` asks for `.sr-only`,
+a class that exists.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

@@ -341,8 +341,8 @@ export function BookTable({
       );
     };
     const observer = new ResizeObserver(measure);
-    const page = rowsBox.closest(".page") ?? document.body;
-    observer.observe(page);
+    // The whole body: the offline notice moves the rows too, and it is outside the page's own frame.
+    observer.observe(document.body);
     observer.observe(rowsBox);
     if (rowsBox.firstElementChild) observer.observe(rowsBox.firstElementChild);
     window.addEventListener("resize", measure);
