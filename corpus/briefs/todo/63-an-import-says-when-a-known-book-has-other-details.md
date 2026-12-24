@@ -1,6 +1,7 @@
 # Task 63: An import says when a known book has other details
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/63-an-import-says-when-a-known-book-has-other-details/, approved 2026-12-25. Where a number here
+and the drawing differ, the drawing wins.
 
 **Depends on:** none.
 
@@ -68,6 +69,8 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in
+  `design/63-an-import-says-when-a-known-book-has-other-details/`, and the outcome names every difference.
 - The rows that are ticked by default are the same as before for every fixture in `web/src/import/rows.test.ts`, whose
   tests pass
   unchanged.

@@ -1,6 +1,7 @@
 # Task 61: A link asks before it drops a typed form
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/61-a-link-asks-before-it-drops-a-typed-form/, approved 2026-12-25. Where a number here and the
+drawing differ, the drawing wins.
 
 **Depends on:** 60, the same dialog.
 
@@ -81,6 +82,8 @@ old
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in `design/61-a-link-asks-before-it-drops-a-typed-form/`,
+  and the outcome names every difference.
 - On both forms with typed text: each link and the browser's Back bring the question, "Keep editing" leaves the
   address and
   every typed character as they were, "Leave without saving" goes where the press would have gone.

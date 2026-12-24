@@ -1268,11 +1268,11 @@ code before it became a brief. Nothing was built.
   counts as typed text: Back asks before it drops a subject or a tag that was typed and not entered.
 - [Task 60](briefs/done/60-leave-without-saving-leaves-when-there-is-no-page-before.md), Leave without saving leaves
   when there is no page before: Leave without saving goes to the Library when the form is the first page of the tab.
-- [Task 61](briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md), waits for its drawing, A link asks before
+- [Task 61](briefs/todo/61-a-link-asks-before-it-drops-a-typed-form.md), waits for its drawing, A link asks before
   it drops a typed form: the tab bar, the page's links and the browser's Back ask before they drop a typed form.
 - [Task 62](briefs/done/62-a-number-typed-during-a-lookup-is-kept.md), A number typed during a lookup is kept: an ISBN
   typed while another is looked up isn't cleared by the first one's save.
-- [Task 63](briefs/blocked/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
+- [Task 63](briefs/todo/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
   says when a known book has other details: the import preview marks a row whose book is in the library with other
   details, and says how rows are matched.
 
@@ -1295,3 +1295,13 @@ Deploy web, not done. See [the brief](briefs/done/60-leave-without-saving-leaves
 
 The ISBN field is emptied only when it still holds the number of the sheet that closes. Deploy web, not done. See
 [the brief](briefs/done/62-a-number-typed-during-a-lookup-is-kept.md).
+
+## [2026-12-25] unblocked | Task 61: the owner's yes to the drawing
+
+[Task 61](briefs/todo/61-a-link-asks-before-it-drops-a-typed-form.md) is free to build. The pictures and their README
+are in `design/61-a-link-asks-before-it-drops-a-typed-form/`. Moved from `blocked/` to `todo/`.
+
+## [2026-12-25] unblocked | Task 63: the owner's yes to the drawing
+
+[Task 63](briefs/todo/63-an-import-says-when-a-known-book-has-other-details.md) is free to build. The pictures and
+their README are in `design/63-an-import-says-when-a-known-book-has-other-details/`. Moved from `blocked/` to `todo/`.

@@ -9,7 +9,7 @@ tags: [web, forms]
 
 Promoted on 2026-12-24 to [task 59](../briefs/done/59-a-typed-tag-that-is-not-entered-counts-as-typed-text.md), [task
 60](../briefs/done/60-leave-without-saving-leaves-when-there-is-no-page-before.md), [task
-61](../briefs/blocked/61-a-link-asks-before-it-drops-a-typed-form.md) (waits for its drawing) and [task
+61](../briefs/todo/61-a-link-asks-before-it-drops-a-typed-form.md) (drawing approved) and [task
 62](../briefs/done/62-a-number-typed-during-a-lookup-is-kept.md).
 
 Seen or read by the builder of tasks 55, 56 and 57. None of it was changed.
