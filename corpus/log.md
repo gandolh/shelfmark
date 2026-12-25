@@ -1347,3 +1347,8 @@ waits. Deploy web, not done. See [offline.md](wiki/offline.md).
 
 `server/vendor/ward/` and `web/vendor/ward/` hold ward-auth 1.4.0, byte for byte the libraries repository's copy. No
 code of Shelfmark changed: its one public route is named by its pattern. It deploys with the next change.
+
+## [2026-12-25] filed | Task 64: The saved library has a way to sign in
+
+The owner's yes to the drawing in `design/64-the-saved-library-has-a-way-to-sign-in/`: somebody who is signed out and looks at the library this device keeps
+gets a small notice, "You’re not signed in." with "Sign in". [Task 64](briefs/todo/64-the-saved-library-has-a-way-to-sign-in.md) is free to build.
