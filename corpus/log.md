@@ -1322,3 +1322,10 @@ matched. No saved book is changed. Deploy web, not done. See
 
 Sign out still drops a typed form, a held search keeps its letter, and the skip link adds a page to the history. See
 [the todo](todos/what-the-leaving-question-left.md).
+
+## [2026-12-25] build | The sign-out's turn, its limit and a full storage
+
+A press on Sign out that waited for another tab asks whose session it is and ends only that person's. While Ward can't be
+asked the sign-out is kept. Its request is given up after 30 seconds. In a full storage it takes the mark's room.
+`/login` shows the sign-in page while the app is open on the copy and nobody is signed in. Deploy web, not done. See
+[offline.md](wiki/offline.md).

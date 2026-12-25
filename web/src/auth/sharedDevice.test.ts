@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LIBRARY, LOGIN, pathFor } from "../router";
 import { createDevice, HOBBIT, type Device } from "../testing/device";
 
 // The dialog sets the theme on a document that these tests don't have.
@@ -64,6 +65,22 @@ describe("Ward is out of reach, so the server can't check Ana's session", () => 
     expect(device.stored.get(MARK)).toBe(mark);
   });
 
+  it("the sign-in page has its own address while the app is open on the copy, and leads back to it", async () => {
+    const { tab } = await wardGoesDown();
+    await tab.press(CHECK_A_BOOK);
+    await tab.goesTo(LOGIN);
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(tab.shows()).not.toContain("The app.");
+    await tab.press(CHECK_A_BOOK);
+    expect(tab.shows()).toContain("The app. Books: error .");
+
+    await tab.goesTo(LOGIN);
+    await tab.signsIn("ana");
+    expect(tab.shows()).toContain(`The app. Books: ready The Hobbit. Views: To read. Waiting: ${HOBBIT}.`);
+    expect(tab.window.location.pathname).toBe(pathFor(LIBRARY, "/shelfmark/"));
+    expect(tab.loads).toBe(1);
+  });
+
   it("and has everything back without a sign-in when Ward answers", async () => {
     const { tab, mark } = await wardGoesDown();
     device.server.wardIsDown = false;
@@ -88,6 +105,18 @@ describe("Ward is out of reach, so the server can't check Ana's session", () => 
     expect(device.stored.get(MARK)).toContain("id of ana");
     expect(device.stored.get(MARK)).not.toBe(mark);
     expect(device.disk.copy()?.mark).toBe(device.stored.get(MARK));
+  });
+});
+
+describe("the sign-in page's address leads into the app", () => {
+  it.each(["fine", "no network"] as const)("for Ana, who is signed in: %s", async (weather) => {
+    const tab = await anaIsIn();
+    device.server.weather = weather;
+    for (const one of [tab, await device.openTab(pathFor(LOGIN, "/shelfmark/"))]) {
+      await one.goesTo(LOGIN);
+      expect(one.shows()).toContain("The app.");
+      expect(one.window.location.pathname).toBe(pathFor(LIBRARY, "/shelfmark/"));
+    }
   });
 });
 

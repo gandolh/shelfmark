@@ -50,11 +50,17 @@ export function signingOut(): string | null {
   return read(SIGNING_OUT_KEY) ?? unstored;
 }
 
+/** The mark is longer than this, so without it a full storage has room. The mark goes at a sign-out anyway. */
 export function keepSignOut(person: string): void {
   try {
     localStorage.setItem(SIGNING_OUT_KEY, person);
   } catch {
-    unstored = person;
+    dropMark();
+    try {
+      localStorage.setItem(SIGNING_OUT_KEY, person);
+    } catch {
+      unstored = person;
+    }
   }
 }
 

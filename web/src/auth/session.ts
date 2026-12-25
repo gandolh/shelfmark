@@ -11,7 +11,7 @@ import {
   finishSignOut,
   LOGOUT_URL,
   oneTabAtATime,
-  sendSignOut,
+  pressedSignOut,
   SESSION_URL,
   settleSignOut,
 } from "./lateSignOut";
@@ -33,8 +33,9 @@ async function patiently(ask: (signal: AbortSignal) => Promise<Response>): Promi
   asking = request;
   const patience = setTimeout(() => publish({ waited: true }), PATIENCE_MS);
   const limit = setTimeout(() => {
+    // This one first: `asking` can be a newer request by now, which waits for this one's turn to end.
+    request.stop.abort();
     if (document.visibilityState === "visible") void askSession();
-    else request.stop.abort();
   }, GIVE_UP_MS);
   try {
     return await ask(request.stop.signal);
@@ -64,8 +65,10 @@ function signIn(init: RequestInit | undefined): Promise<Response> {
   return oneTabAtATime(signal, async () => {
     await settleSignOut(signal);
     const response = await fetch(LOGIN_URL, { ...init, signal });
-    isNewSession = response.ok;
-    return response;
+    // Read here, so that a sign-out in another tab waits for the whole answer: the cookie comes first.
+    const answer = new Response(await response.text(), { status: response.status });
+    isNewSession = answer.ok;
+    return answer;
   });
 }
 
@@ -78,7 +81,7 @@ async function send(input: RequestInfo | URL, init: RequestInit | undefined): Pr
     case SESSION_URL:
       return patiently((signal) => fetchSession(init, signal));
     case LOGOUT_URL:
-      return patiently((signal) => oneTabAtATime(signal, () => sendSignOut(facts.signingOut, { ...init, signal })));
+      return patiently((signal) => pressedSignOut(facts.signingOut, init, signal));
     case LOGIN_URL:
       return signIn(init);
     case WARD_URL:

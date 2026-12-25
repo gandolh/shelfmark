@@ -15,6 +15,8 @@ const LOGOUT = "POST /auth/logout";
 const LOGIN = "POST /auth/login";
 const SIGNING_OUT = "shelfmark.signing-out";
 
+type Tab = Awaited<ReturnType<Device["openTab"]>>;
+
 let device: Device;
 
 beforeEach(() => {
@@ -146,7 +148,115 @@ describe("Sign out is pressed, and the server hears it", () => {
   );
 });
 
+describe("the request of a press on Sign out that hangs", () => {
+  it("is given up after 30 seconds and sent again, also when the page asked for the session meanwhile", async () => {
+    const tab = await anaIsIn();
+    device.server.weather = "no answer";
+    await tab.pressesSignOut();
+    await device.seconds(2);
+    tab.goesToTheBack();
+    await tab.comesToTheFront();
+    await device.seconds(8);
+    device.server.weather = "fine";
+    await tab.press("Try again");
+    await device.seconds(19);
+    expect(device.server.heard).toEqual([]);
+    expect(tab.shows()).toContain(CLOSED);
+
+    await device.seconds(1);
+    expect(heard(LOGOUT)).toBe(1);
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(tab.loads).toBe(1);
+    expect(kept()).toEqual(NOTHING);
+  });
+});
+
+describe("Sign out is pressed while a password sign-in is on its way in another tab", () => {
+  async function bobSignsInMeanwhile(missing: "all" | "the body" = "all"): Promise<{ his: Tab; hers: Tab }> {
+    const his = await device.openTab();
+    const hers = await anaIsIn();
+    device.server.hold(LOGIN, missing);
+    await his.signsIn("bob");
+    return { his, hers };
+  }
+
+  it.each(["all", "the body"] as const)("that session is his and stays, nothing of hers does: %s", async (missing) => {
+    const { his, hers } = await bobSignsInMeanwhile(missing);
+    await hers.pressesSignOut();
+    device.server.held.arrives();
+    await device.seconds(0);
+    expect(heard(LOGOUT)).toBe(0);
+    expect(device.server.session).toEqual({ person: "bob", with: "password" });
+    for (const tab of [his, hers]) expect(tab.shows()).toContain("Books: ready The Hobbit. Views: To read. Waiting: .");
+    expect(kept()).toMatchObject({ covers: false, scansOf: [], keys: ["shelfmark.signed-in"] });
+    expect(device.stored.get("shelfmark.signed-in")).toContain("id of bob");
+  });
+
+  it("the session is still hers, and is ended", async () => {
+    const { his, hers } = await bobSignsInMeanwhile();
+    device.server.session = { person: "ana", with: "password" };
+    await hers.pressesSignOut();
+    expect(heard(LOGOUT)).toBe(1);
+    expect(device.server.session).toBeNull();
+    for (const tab of [his, hers]) expect(tab.shows()).toContain(SIGN_IN);
+    expect(kept()).toEqual(NOTHING);
+  });
+
+  it("the session is still hers, and the server refuses to end it: the app opens again and says so", async () => {
+    const { hers } = await bobSignsInMeanwhile();
+    device.server.session = { person: "ana", with: "password" };
+    device.server.refusesSignOut = 403;
+    await hers.pressesSignOut();
+    expect(hers.shows()).toContain(`The app. Books: ready The Hobbit. Views: To read. Waiting: ${HOBBIT}.`);
+    expect(hers.loads).toBe(1);
+    expect(said).toEqual([STILL_IN]);
+  });
+});
+
+describe("Sign out is pressed without a network, in a browser whose storage is full", () => {
+  it("every tab stays closed, also a new one, and the server hears it later", async () => {
+    const first = await anaIsIn();
+    const second = await device.openTab();
+    device.fillStorage();
+    device.server.weather = "no network";
+    await first.pressesSignOut();
+    first.closes();
+    for (const tab of [second, await device.openTab()]) expect(tab.shows()).toContain(CLOSED);
+
+    device.server.weather = "fine";
+    device.server.heard = [];
+    const next = await device.openTab();
+    expect(heard(LOGOUT)).toBe(1);
+    expect(device.server.session).toBeNull();
+    expect(next.shows()).toContain(SIGN_IN);
+    expect(kept()).toEqual(NOTHING);
+  });
+});
+
 describe("a sign-out that waits", () => {
+  it.each([
+    ["Ana's, and is ended then", "ana", 1],
+    ["Bob's, and stays", "bob", 0],
+  ] as const)("is kept while Ward can't say whose session it is: %s", async (_, person, ended) => {
+    const tab = await anaIsIn();
+    device.server.weather = "no network";
+    await tab.pressesSignOut();
+    device.server.session = { person, with: "Ward" };
+    device.server.wardIsDown = true;
+    device.server.weather = "fine";
+    await tab.hears("online");
+    expect(heard(LOGOUT)).toBe(0);
+    expect(tab.shows()).toContain(CLOSED);
+    expect(kept()).toMatchObject({ copy: true, scansOf: ["id of ana"], keys: [SIGNING_OUT] });
+
+    device.server.wardIsDown = false;
+    await tab.press("Try again");
+    expect(heard(LOGOUT)).toBe(ended);
+    expect(device.server.session).toEqual(person === "bob" ? { person, with: "Ward" } : null);
+    expect(tab.shows()).toContain(person === "bob" ? "Waiting: ." : SIGN_IN);
+    expect(kept()).toMatchObject({ scansOf: [], keys: person === "bob" ? ["shelfmark.signed-in"] : [] });
+  });
+
   it.each(["with the browser's locks", "without them"])(
     "two tabs that finish it at once end one session: %s",
     async (locks) => {

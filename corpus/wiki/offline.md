@@ -1,6 +1,6 @@
 ---
 summary: What Shelfmark does without a network, with a server that fails or one that doesn't answer. The library's copy in IndexedDB and what Add a book answers from it, how the app opens before the session has answered (the signed-in mark in localStorage, why the copy alone isn't enough, calls held until the first answer, when the session is asked again), a sign-out that waits until the server has heard it, what stays when Ward can't be asked, whose a waiting scan is, and the offline scan queue with what its checked model found.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Offline
@@ -52,24 +52,30 @@ and [`device.ts`](../../web/src/auth/device.ts) stores it. Without both, the scr
 ## A sign-out the server hasn't heard
 
 Since 2026-12-23 a press on Sign out is kept (`shelfmark.signing-out`, the person's id) before the mark goes, and every
-tab is closed while it is there. [`lateSignOut.ts`](../../web/src/auth/lateSignOut.ts) finishes it before the next
-session request, and before a sign-in by password or through Ward:
+tab is closed while it is there. The key is shorter than the mark, so in a full storage the mark goes first and the key
+takes its room. [`lateSignOut.ts`](../../web/src/auth/lateSignOut.ts) finishes the sign-out before the next session
+request, and before a sign-in by password or through Ward:
 
 1. It asks for the session. Nobody's or somebody else's means that the sign-out was heard, or that another sign-in took
-   its place, so nothing is ended.
+   its place, so nothing is ended. A server that can't ask Ward can't say whose session it is, so the sign-out is kept,
+   the app stays closed and the next session request asks again.
 2. Otherwise it sends the sign-out. No answer or a 500 leaves it for the next time. A 4xx drops it and the app opens
    again: nothing may keep it closed for good.
 3. The covers, the copy, that person's scans and then the key go.
 
 Two tabs take turns through `navigator.locks`. Without them both can send it, which ends one session twice. A press
-whose request failed asks for the session, so it goes the same way.
+sends its request at once when no other tab has its turn. After a wait it goes the way above, because the other tab can
+have signed somebody else in: a password sign-in has its turn until its whole answer is in. A press whose request failed
+asks for the session, so it goes the same way. Its request is given up after 30 seconds like any other, also when the
+page has asked for the session since, and its turn ends with it.
 
 ## When Ward can't be asked
 
 For a session that began at Ward the server asks Ward. With no answer from it the server refuses the session and keeps
 it (`ward_unavailable`). So the sign-in page comes, and the mark, the copy and the scans stay. "Check a book without
-signing in" opens the app as it is without a network, with every call held. The session is asked again when the page
-comes back to the front, and a good answer opens the app as it was.
+signing in" opens the app as it is without a network, with every call held. `/login` shows the sign-in page meanwhile,
+and the same button leads back. The session is asked again when the page comes back to the front, and a good answer opens
+the app as it was. `/login` leads into the app for somebody who is signed in, and on a copy whose session has no answer.
 
 ## The scan queue
 

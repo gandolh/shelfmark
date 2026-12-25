@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import * as React from "react";
 import { act, createElement } from "react";
 import { vi } from "vitest";
+import type { Route } from "../router";
 import { createPage } from "./dom";
 
 export const HOBBIT = "9780547928227";
@@ -25,11 +26,12 @@ function createServer() {
     /** Who had a book looked up. */
     lookups: [] as string[],
     /** Answers to this request are held back once the server has made them, until `arrives`. */
-    held: { request: "", until: Promise.resolve(), arrives: () => undefined as void },
-    hold(request: string): void {
+    held: { request: "", part: "all", until: Promise.resolve(), arrives: () => undefined as void },
+    /** With "the body" the browser has the status and the cookie, and waits for the rest. */
+    hold(request: string, part: "all" | "the body" = "all"): void {
       let arrives = (): void => undefined;
       const until = new Promise<void>((done) => (arrives = done));
-      server.held = { request, until, arrives };
+      server.held = { request, part, until, arrives };
     },
   };
 
@@ -70,15 +72,28 @@ function createServer() {
     return Response.json({ error: { code: "internal", message: "No." } }, { status: 500 });
   }
 
-  async function ask(url: string, init: RequestInit = {}): Promise<Response> {
+  async function ask(url: string, init: RequestInit, stopped: Promise<never>): Promise<Response> {
     if (server.weather === "no network") throw new TypeError("Failed to fetch");
     if (server.weather === "502") return new Response("<h1>Bad gateway</h1>", { status: 502 });
     if (server.weather === "no answer") return new Promise(() => undefined);
     const request = `${init.method ?? "GET"} ${url.replace("/shelfmark-api", "")}`;
     server.heard.push(request);
     const made = await answer(request, String(init.body));
-    if (request === server.held.request) await server.held.until;
-    return made;
+    if (request !== server.held.request) return made;
+    const { part, until } = server.held;
+    if (part === "all") {
+      await until;
+      return made;
+    }
+    const text = await made.text();
+    const body = new ReadableStream({
+      async start(stream) {
+        await Promise.race([until, stopped]);
+        stream.enqueue(new TextEncoder().encode(text));
+        stream.close();
+      },
+    });
+    return new Response(body, { status: made.status });
   }
 
   return Object.assign(server, { ask });
@@ -192,9 +207,17 @@ export function createDevice() {
     work();
     for (const tab of tabs) if (tab !== atWork.getStore() && !tab.cached) toTell.add(tab);
   }
+  /** How many characters `localStorage` takes, keys and values together. */
+  let room = Infinity;
+  const taken = () => [...stored].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
   const localStorage = {
     getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => change(() => stored.set(key, value)),
+    setItem: (key: string, value: string) => {
+      const before = stored.has(key) ? key.length + (stored.get(key) ?? "").length : 0;
+      if (taken() - before + key.length + value.length > room)
+        throw new DOMException("The storage is full.", "QuotaExceededError");
+      change(() => stored.set(key, value));
+    },
     removeItem: (key: string) => {
       if (stored.has(key)) change(() => stored.delete(key));
     },
@@ -222,7 +245,7 @@ export function createDevice() {
         init.signal?.addEventListener("abort", stop);
         this.leaving.push(stop);
       });
-      return Promise.race([server.ask(url, init), stopped]);
+      return Promise.race([server.ask(url, init, stopped), stopped]);
     }
 
     /** Its requests end, and with them the locks it has. */
@@ -245,16 +268,20 @@ export function createDevice() {
         pathname: path,
         search: "",
         hash: "",
-        href: `https://example.com${path}`,
+        get href() {
+          return `https://example.com${location.pathname}`;
+        },
         reload: () => (this.next = location.pathname),
         replace: (url: string) => (this.next = url),
         assign: (url: string) => (this.leftFor = url),
       };
       const history = {
-        state: null,
-        replaceState: (_: unknown, __: string, url: string) => {
+        state: null as unknown,
+        replaceState: (state: unknown, _: string, url: string = location.href) => {
+          history.state = state;
           location.pathname = new URL(url, location.href).pathname;
         },
+        pushState: (state: unknown, _: string, url: string) => history.replaceState(state, _, url),
       };
       const matchMedia = () => ({
         matches: false,
@@ -262,7 +289,14 @@ export function createDevice() {
         removeEventListener: () => undefined,
       });
       const { document } = this.page;
-      this.window = Object.assign(new EventTarget(), { document, location, history, matchMedia, HTMLIFrameElement });
+      this.window = Object.assign(new EventTarget(), {
+        document,
+        location,
+        history,
+        matchMedia,
+        HTMLIFrameElement,
+        scrollTo: () => undefined,
+      });
       this.modules = await this.in(() => loadModules(this.in));
       const { AuthGate, Rooms, createRoot } = this.modules;
       const root = this.page.root as unknown as Element;
@@ -288,6 +322,7 @@ export function createDevice() {
     };
     hears = (event: "online" | "pageshow") => this.do(() => this.window.dispatchEvent(new Event(event)));
     press = (button: string) => this.do(() => this.page.press(button));
+    goesTo = (route: Route) => this.do(() => this.modules.navigate(route));
     pressesSignOut = () => this.do(() => this.modules.signOut().catch(() => undefined));
     keepsAScan = (isbn13 = HOBBIT) => this.do(() => this.modules.queueScan(isbn13, null));
     async signsIn(person: Person): Promise<void> {
@@ -347,6 +382,8 @@ export function createDevice() {
     server,
     disk,
     stored,
+    /** From now on `localStorage` takes nothing more than it has. */
+    fillStorage: () => (room = taken()),
     seconds: (n: number) => rest(n * 1000),
     async openTab(path = BASE): Promise<Tab> {
       const tab = new Tab();
@@ -376,6 +413,7 @@ async function loadModules(inThisTab: <T>(work: () => T) => T) {
   const { AuthGate } = await import("../auth/AuthGate");
   const { authClient } = await import("../auth/session");
   const { signOut } = await import("../account/actions");
+  const { navigate } = await import("../router");
   const { IsbnField } = await import("../add/IsbnField");
   const { useBooks } = await import("../books/store");
   const { useSavedViews } = await import("../library/savedViewsStore");
@@ -397,7 +435,7 @@ async function loadModules(inThisTab: <T>(work: () => T) => T) {
     );
   }
 
-  return { createRoot, authClient, AuthGate, signOut, queueScan, loadLibraryCopy, Rooms };
+  return { createRoot, authClient, AuthGate, signOut, navigate, queueScan, loadLibraryCopy, Rooms };
 }
 
 const BOOK = {

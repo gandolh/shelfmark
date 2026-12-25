@@ -42,7 +42,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     case "login":
       return <SignedOut />;
     case "app":
-      return <OpenApp signedIn={status === "signed_in"}>{children}</OpenApp>;
+      return <OpenApp status={status}>{children}</OpenApp>;
   }
 }
 
@@ -56,18 +56,22 @@ function SignedOut() {
   return <LoginPage />;
 }
 
-function OpenApp({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
+function OpenApp({ status, children }: { status: SessionState["status"]; children: ReactNode }) {
+  const signedIn = status === "signed_in";
   const atLogin = useMatchedRoute()?.name === "login";
+  // On the copy, while the server can't check the session: somebody can still want to sign in with a password.
+  const signsIn = atLogin && status === "signed_out";
   useEffect(() => {
-    if (atLogin) navigate(afterSignIn(), { replace: true });
-    else forgetReturnPath();
-  }, [atLogin]);
+    if (!atLogin) forgetReturnPath();
+    else if (!signsIn) navigate(afterSignIn(), { replace: true });
+  }, [atLogin, signsIn]);
   // Looked up only for somebody signed in: signed out, every waiting scan would be refused.
   useEffect(() => {
     if (!signedIn) return;
     startScanQueue(lookupIsbn);
     return stopScanQueue;
   }, [signedIn]);
+  if (signsIn) return <LoginPage />;
   return atLogin ? null : children;
 }
 
