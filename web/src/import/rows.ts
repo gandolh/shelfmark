@@ -143,22 +143,33 @@ function titleKey(title: string, authors: readonly string[]): string {
   return [title, authors[0] ?? ""].map((text) => fold(text).replace(/\s+/g, " ").trim()).join("\n");
 }
 
+/** The saved books a row stands for: those with its ISBN, or with its title and first author when it has none. */
+function bookFinder(books: readonly Book[], collection: Collection): (row: ImportRow) => readonly Book[] {
+  const byKey = new Map<string, Book[]>();
+  const add = (key: string, book: Book) => byKey.set(key, [...(byKey.get(key) ?? []), book]);
+  for (const book of books) {
+    if (book.collection !== "owned" && book.collection !== collection) continue;
+    if (book.isbn13 !== null) add(book.isbn13, book);
+    add(titleKey(book.title, book.authors), book);
+  }
+  return ({ isbn13, title, authors }) =>
+    (isbn13 === null && title === "" ? undefined : byKey.get(isbn13 ?? titleKey(title, authors))) ?? [];
+}
+
 export function flagRows(rows: readonly ImportRow[], books: readonly Book[], collection: Collection): RowFlag[][] {
-  const there = books.filter((b) => b.collection === "owned" || b.collection === collection);
-  const known = new Set(there.flatMap((b) => b.isbn13 ?? []));
-  const knownTitles = new Set(there.map((b) => titleKey(b.title, b.authors)));
+  const booksOf = bookFinder(books, collection);
   const seen = new Set<string>();
   const seenTitles = new Set<string>();
   return rows.map((row) => {
     const flags: RowFlag[] = [];
     const key = row.title === "" ? null : titleKey(row.title, row.authors);
     if (row.isbn13 !== null) {
-      if (known.has(row.isbn13)) flags.push("in-library");
+      if (booksOf(row).length > 0) flags.push("in-library");
       else if (seen.has(row.isbn13)) flags.push("in-file");
       seen.add(row.isbn13);
     } else {
       if (row.isbnText !== "") flags.push("invalid-isbn");
-      if (key !== null && knownTitles.has(key)) flags.push("in-library");
+      if (booksOf(row).length > 0) flags.push("in-library");
       else if (key !== null && seenTitles.has(key)) flags.push("in-file");
     }
     if (key !== null) seenTitles.add(key);
@@ -169,6 +180,40 @@ export function flagRows(rows: readonly ImportRow[], books: readonly Book[], col
       else if (row.isbnText === "") flags.push("empty");
     }
     return flags;
+  });
+}
+
+/** A list as one text: the order counts only for authors, and a tag is one tag in any case, as it is when saved. */
+function listText(key: string, items: readonly string[]): string {
+  const texts = key === "tags" ? items.map((item) => item.toLowerCase()) : [...items];
+  return (key === "authors" ? texts : texts.sort()).join("\n");
+}
+
+// The cells were trimmed as they were read, and the server trims what it saves.
+function saysTheSame(key: string, given: unknown, saved: unknown): boolean {
+  if (Array.isArray(given) && Array.isArray(saved)) return listText(key, given) === listText(key, saved);
+  return given === saved;
+}
+
+/**
+ * The rows whose file says something else than the book that is already there, or than each of its copies. Only what a
+ * cell gives is compared, so give this the rows as they were read, without what a lookup filled in.
+ */
+export function otherDetails(rows: readonly ImportRow[], books: readonly Book[], collection: Collection): boolean[] {
+  const booksOf = bookFinder(books, collection);
+  return rows.map((row) => {
+    const { shelf, ...rest } = row.details;
+    const given = Object.entries({
+      ...rest,
+      ...(shelf !== undefined && collection === "owned" ? { shelf } : {}),
+      ...(row.title !== "" ? { title: row.title } : {}),
+      ...(row.authors.length > 0 ? { authors: row.authors } : {}),
+    });
+    const there = booksOf(row);
+    return (
+      there.length > 0 &&
+      !there.some((book) => given.every(([key, value]) => saysTheSame(key, value, book[key as keyof Book])))
+    );
   });
 }
 

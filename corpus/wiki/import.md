@@ -1,6 +1,6 @@
 ---
 summary: How CSV import works and why it is shaped so. The account-menu entry (no third place), encoding detection, the header sets that map automatically, the preview flags and default ticks, the one-at-a-time lookups that spare the Google Books key, and how rows are saved. Read before changing web/src/import/.
-updated: 2026-11-17
+updated: 2026-12-25
 ---
 
 # CSV import
@@ -41,8 +41,18 @@ in [decisions.md](decisions.md)).
    it needs a Title or an ISBN column to go on.
 4. **Preview.** One row per line: title, author, ISBN, shelf, flags.
    - *Already in your library*: the ISBN is on an owned book, or on a book of the
-     collection being imported into.
-   - *Repeated in this file*: an earlier row has the same ISBN.
+     collection being imported into. A row without an ISBN is matched by its
+     title and first author.
+   - *Other details*, beside it (brief 63): the file says something else than the
+     saved book. It only says so: an import never changes a saved book, and the
+     row stays unticked. `otherDetails` in `rows.ts` compares what the row's cells
+     give, so an empty cell, a missing column and what a lookup filled in are no
+     difference. Text has to be the same, numbers, dates and prices the same
+     value. The order counts for authors, not for tags and subjects. With several
+     copies of a book, one that says the same is enough. The shelf doesn't count
+     for a row that goes to the Wishlist, which keeps none.
+   - *Repeated in this file*: an earlier row has the same ISBN, or the same title
+     and first author when it has none.
    - *Invalid ISBN*: checksum or length wrong; the ISBN is dropped if the row is
      saved.
    - *Needs a lookup*: a valid ISBN and no title.

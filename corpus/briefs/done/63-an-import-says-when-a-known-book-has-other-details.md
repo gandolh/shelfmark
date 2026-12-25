@@ -77,3 +77,30 @@ All settled. None is open.
 - An import of a file with an edited row on a throwaway library leaves the saved book's row in the database as it was.
 - The captures look like the drawing.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+The preview shows "Other details" beside "Already in your library" when the file says something else than the saved book,
+and the sentence as drawn under the count. It is always there, as the count is.
+
+`otherDetails` in `web/src/import/rows.ts` is a function of its own beside `flagRows`: the tests in
+`web/src/import/rows.test.ts` name the exact flags of a row and pass unchanged, and the ticks can't depend on it.
+
+**Decided while building:**
+
+- With several copies of a book, a row gets the mark only when it differs from each of them.
+- A row matched by its ISBN is compared by its title and authors too. A row matched by title gets the mark for a title in
+  other capitals, because the text is not the same.
+- Tags in another order or case are the same tags, as they are when saved. Subjects may stand in another order.
+- A row that goes to the Wishlist isn't compared by its shelf: the Wishlist keeps none, so the same file would be marked
+  the second time.
+- What "Look up the missing details" fills in isn't compared: the file didn't say it.
+
+**Beside the drawing** (1280 px and 390 px, light and dark): no difference on a computer. The phone's picture stands a
+little further down the page. The dark theme isn't in the drawing and has the app's own colours. On a phone the flags lie
+to the right, past the edge of the table, as they did before, and there the two marks stand one above the other.
+
+**An import with two edited rows** on a throwaway library: the rows of the three saved books, their readings and their tags
+in the database were the same before and after, and two new books came. No lookup was asked for.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

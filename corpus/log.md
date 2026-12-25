@@ -1272,7 +1272,7 @@ code before it became a brief. Nothing was built.
   it drops a typed form: the tab bar, the page's links and the browser's Back ask before they drop a typed form.
 - [Task 62](briefs/done/62-a-number-typed-during-a-lookup-is-kept.md), A number typed during a lookup is kept: an ISBN
   typed while another is looked up isn't cleared by the first one's save.
-- [Task 63](briefs/todo/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
+- [Task 63](briefs/done/63-an-import-says-when-a-known-book-has-other-details.md), waits for its drawing, An import
   says when a known book has other details: the import preview marks a row whose book is in the library with other
   details, and says how rows are matched.
 
@@ -1303,7 +1303,7 @@ are in `design/61-a-link-asks-before-it-drops-a-typed-form/`. Moved from `blocke
 
 ## [2026-12-25] unblocked | Task 63: the owner's yes to the drawing
 
-[Task 63](briefs/todo/63-an-import-says-when-a-known-book-has-other-details.md) is free to build. The pictures and
+[Task 63](briefs/done/63-an-import-says-when-a-known-book-has-other-details.md) is free to build. The pictures and
 their README are in `design/63-an-import-says-when-a-known-book-has-other-details/`. Moved from `blocked/` to `todo/`.
 
 ## [2026-12-25] done | Task 61: A link asks before it drops a typed form
@@ -1311,3 +1311,9 @@ their README are in `design/63-an-import-says-when-a-known-book-has-other-detail
 A changed edit form or by-hand form asks before a link or the browser's Back and Forward leaves it, on every device. The
 router holds the page and puts the address back. Deploy web, not done. See
 [the brief](briefs/done/61-a-link-asks-before-it-drops-a-typed-form.md).
+
+## [2026-12-25] done | Task 63: An import says when a known book has other details
+
+The import's preview marks a row whose book is already here when the file says something else, and says how rows are
+matched. No saved book is changed. Deploy web, not done. See
+[the brief](briefs/done/63-an-import-says-when-a-known-book-has-other-details.md).

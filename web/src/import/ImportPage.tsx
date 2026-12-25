@@ -15,6 +15,7 @@ import {
   hasTitle,
   isDuplicate,
   lookupTargets,
+  otherDetails,
   runLookups,
   saveRows,
   tickedByDefault,
@@ -25,8 +26,9 @@ import {
 
 const MAX_ROWS = 5000;
 
-const FLAG_TEXT: Record<RowFlag, string> = {
+const FLAG_TEXT: Record<RowFlag | "other-details", string> = {
   "in-library": "Already in your library",
+  "other-details": "Other details",
   "in-file": "Repeated in this file",
   "invalid-isbn": "Invalid ISBN",
   "needs-lookup": "Needs a lookup",
@@ -232,9 +234,11 @@ function Preview({
   onDone: (done: { report: SaveReport; skippedDuplicates: number; leftOut: number; collection: Collection }) => void;
 }) {
   const { books, status } = useBooks();
-  const [rows, setRows] = useState<ImportRow[]>(() => buildRows(file.table, file.mapping));
+  const [fileRows] = useState(() => buildRows(file.table, file.mapping));
+  const [rows, setRows] = useState<ImportRow[]>(fileRows);
   const [collection, setCollection] = useState<Collection>("owned");
   const flags = useMemo(() => flagRows(rows, books, collection), [rows, books, collection]);
+  const differs = useMemo(() => otherDetails(fileRows, books, collection), [fileRows, books, collection]);
   const [touched, setTouched] = useState<Map<number, boolean>>(new Map());
   const [progress, setProgress] = useState<Progress>({ kind: "idle" });
   const [lookupNote, setLookupNote] = useState("");
@@ -313,6 +317,7 @@ function Preview({
       <p className="text-meta leading-body text-ink-2">
         {plural(counts.duplicates, "row is", "rows are")} already in your library or repeated,{" "}
         {plural(counts.invalid, "has an", "have an")} invalid ISBN. Both are unticked.
+        <br />A row is matched by its ISBN, or by its title and first author. A book that is already here isn't changed.
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -395,7 +400,9 @@ function Preview({
           </thead>
           <tbody>
             {rows.map((row, index) => {
-              const rowFlags = flags[index] ?? [];
+              const rowFlags = (flags[index] ?? []).flatMap((flag) =>
+                flag === "in-library" && differs[index] ? [flag, "other-details" as const] : [flag],
+              );
               return (
                 <tr key={row.line} data-ticked={ticked.has(index) || undefined}>
                   <td>

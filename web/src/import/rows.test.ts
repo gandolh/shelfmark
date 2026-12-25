@@ -14,6 +14,7 @@ import {
   buildRows,
   flagRows,
   lookupTargets,
+  otherDetails,
   runLookups,
   saveRows,
   tickedByDefault,
@@ -396,5 +397,97 @@ describe("an import run a second time", () => {
       expect(create).toHaveBeenCalledTimes(1);
     }
     expect((await saveRows(three, "owned", answering(400))).failed).toHaveLength(3);
+  });
+});
+
+describe("a row that says something else than the saved book", () => {
+  const saved = book({
+    title: "Dune",
+    authors: ["Frank Herbert", "Brian Herbert"],
+    isbn13: DUNE,
+    publisher: "Ace",
+    publishedYear: 2005,
+    pages: 604,
+    shelf: "Study",
+    status: "read",
+    rating: 5,
+    signed: true,
+    acquiredOn: "2020-01-05",
+    priceMinor: 4990,
+    subjects: ["Fiction", "Deserts"],
+    tags: ["sf", "Classic"],
+  });
+  const marks = (csv: string, books = [saved], collection: "owned" | "wishlist" = "owned") =>
+    otherDetails(load(csv).rows, books, collection);
+
+  it.each([
+    [
+      "the same details",
+      `Title,Author,ISBN,Publisher,Shelf\nDune,Frank Herbert; Brian Herbert,${DUNE},Ace,Study`,
+      false,
+    ],
+    ["spaces around the same text", `Title,ISBN,Publisher\n Dune ,${DUNE},  Ace `, false],
+    ["an empty publisher", `Title,ISBN,Publisher\nDune,${DUNE},`, false],
+    ["another publisher", `Title,ISBN,Publisher\nDune,${DUNE},Gollancz`, true],
+    ["another shelf", `Title,ISBN,Shelf\nDune,${DUNE},Hall`, true],
+    ["another status", `Title,ISBN,Status\nDune,${DUNE},to-read`, true],
+    ["another rating", `Title,ISBN,Rating\nDune,${DUNE},4`, true],
+    ["another title beside the same ISBN", `Title,ISBN\nDune Messiah,${DUNE}`, true],
+    ["the title in other capitals", `Title,ISBN\nDUNE,${DUNE}`, true],
+    ["one author less", `Title,Author,ISBN\nDune,Frank Herbert,${DUNE}`, true],
+    ["only its ISBN", `Title,ISBN\n,${DUNE}`, false],
+    [
+      "the same numbers and date in another form",
+      `Title,ISBN,Year,Pages,Price,Acquired on\nDune,${DUNE},2005,604,"49,9 RON",2020/01/05`,
+      false,
+    ],
+    ["another price", `Title,ISBN,Price\nDune,${DUNE},49.91`, true],
+    [
+      "the same tags and subjects in another order",
+      `Title,ISBN,Tags,Subjects\nDune,${DUNE},"classic, SF",Deserts; Fiction`,
+      false,
+    ],
+    ["one tag more", `Title,ISBN,Tags\nDune,${DUNE},"sf, classic, gift"`, true],
+    ["a subject in another case", `Title,ISBN,Subjects\nDune,${DUNE},fiction; Deserts`, true],
+    ["the authors in another order", `Title,Author,ISBN\nDune,Brian Herbert; Frank Herbert,${DUNE}`, true],
+    ["one subject instead of another", `Title,ISBN,Subjects\nDune,${DUNE},Fiction; Spice`, true],
+  ])("with %s", (_name, csv, other) => {
+    expect(marks(csv)).toEqual([other]);
+  });
+
+  it("is found by title and first author too, when the row has no ISBN", () => {
+    const csv = `Title,Author,Year\nDune,Frank Herbert; Brian Herbert,2005\nDune,Frank Herbert; Brian Herbert,1965`;
+    expect(marks(csv)).toEqual([false, true]);
+  });
+
+  it("isn't a row that matches no book, whatever it says", () => {
+    expect(marks(`Title,Author,Publisher\nDune Messiah,Frank Herbert,Gollancz\nDune,Somebody Else,Gollancz`)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("isn't one that says what any of several copies says", () => {
+    const copies = [saved, { ...saved, id: 900, shelf: "Hall" }];
+    expect(marks(`Title,ISBN,Shelf\nDune,${DUNE},Study\nDune,${DUNE},Hall\nDune,${DUNE},Attic`, copies)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("isn't judged by the shelf when the row goes to the wishlist, which keeps none", () => {
+    const wished = [book({ title: "Dune", isbn13: DUNE, collection: "wishlist" })];
+    expect(marks(`Title,ISBN,Shelf\nDune,${DUNE},Hall`, wished, "wishlist")).toEqual([false]);
+  });
+
+  it("isn't found in a file that was just exported", () => {
+    const books = [saved, book({ title: "Emma", authors: ["Jane Austen"], notes: "=1+1", language: "en" })];
+    const columns = columnsIn("owned", COLUMNS);
+    const csv = toCsv(
+      columns.map((column) => column.label),
+      books.map((each) => columns.map((column) => cellOf(column, each, false))),
+    );
+    expect(marks(csv, books)).toEqual([false, false]);
   });
 });
