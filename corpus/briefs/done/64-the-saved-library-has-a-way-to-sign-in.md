@@ -71,3 +71,34 @@ All settled. None is open.
   and "Keep editing" stays.
 - With the keyboard the button can be reached and shows its focus ring.
 - `npm run check` exits 0. Deploy step, the owner's: `shelfmark deploy`, web only.
+
+## Outcome (2026-12-25)
+
+Somebody who is signed out and looks at the library this device keeps sees "You’re not signed in." with "Sign in" at the
+top of every page. The press opens the sign-in page, and the sign-in ends on the page where the button was pressed. A
+typed by-hand form asks first, and "Keep editing" stays with the text.
+
+`noticeFor` in `web/src/pwa/OfflineNotice.tsx` gets the four facts and says which notice shows. Its test goes through
+every pair of a session answer and a screen. Three more tests press the button on a fake device with the real session,
+gate and router.
+
+**Beside the drawing** (Add a book at 390 px light and dark and at 1280 px, the Library at 390 and 1280 px): no
+difference. The pictures are the same but for their compression. One thing differs that no picture shows: the drawn code
+took the presses on the whole notice, and here only the button does, as decided.
+
+**Looked at beyond the drawing:** the Wishlist, Stats and Import pages at 390 and 1280 px, light and dark, all at 320 px,
+and the dark theme at 1280 px. The notice is one line and 215 px wide everywhere. With text twice as large, and with a
+page zoomed to 195 px, its words take two lines and the button stays whole.
+
+**Walked** in headless Chromium on the built page, with a throwaway server and a proxy that answered as the server does
+when Ward can't be asked. There is no such notice signed in, on `/login`, offline, or while a sign-out waits, both when
+the server can't be reached and when it can't ask Ward. The button's press area is 44 px high on a phone. Tab reaches it
+and shows the ring, and Enter opens the sign-in page. The status holds the words without the button, and it stays the
+same element from page to page, so it isn't read out again. Not tried: a screen reader, Safari, a real phone, a sign-in
+through Ward itself.
+
+**Left as it is:** at 1280 px the notice lies 14 px over the upper edge of the Library's and the Wishlist's header card,
+where the offline one lies too. Its button comes before "Skip to content" in the tab order. DESIGN.md still says that the
+offline notice never takes a tap, which holds for that one only.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

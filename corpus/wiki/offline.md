@@ -1,5 +1,5 @@
 ---
-summary: What Shelfmark does without a network, with a server that fails or one that doesn't answer. The library's copy in IndexedDB and what Add a book answers from it, how the app opens before the session has answered (the signed-in mark in localStorage, why the copy alone isn't enough, calls held until the first answer, when the session is asked again), a sign-out that waits until the server has heard it, what stays when Ward can't be asked, whose a waiting scan is, and the offline scan queue with what its checked model found.
+summary: What Shelfmark does without a network, with a server that fails or one that doesn't answer. The library's copy in IndexedDB and what Add a book answers from it, how the app opens before the session has answered (the signed-in mark in localStorage, why the copy alone isn't enough, calls held until the first answer, when the session is asked again, how somebody on the copy gets to the sign-in page), a sign-out that waits until the server has heard it, what stays when Ward can't be asked, whose a waiting scan is, and the offline scan queue with what its checked model found.
 updated: 2026-12-25
 ---
 
@@ -48,6 +48,12 @@ and [`device.ts`](../../web/src/auth/device.ts) stores it. Without both, the scr
 - **The session is asked again** on `online`, when the page comes back to the front, and before a "Try again". A request
   older than five seconds is given up for the new one, and any request after 30 seconds. An answer that comes earlier
   counts. On "signed in" the page stays as it is, the books and the saved views load, and the queue starts.
+
+**From the copy to the sign-in page.** Somebody who opened the copy from the sign-in page is signed out in an open app.
+Since 2026-12-25 a notice at the top of every page says "You’re not signed in." with "Sign in" beside it. `noticeFor` in
+[`OfflineNotice.tsx`](../../web/src/pwa/OfflineNotice.tsx) decides: without a network only the offline one shows, because
+signing in needs one, and at `/login` there is none. A press keeps the page (`rememberReturnPath`) and goes through the
+router. So a typed form asks first, and the sign-in ends on the page where the button was pressed.
 
 ## A sign-out the server hasn't heard
 

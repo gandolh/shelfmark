@@ -1351,4 +1351,10 @@ code of Shelfmark changed: its one public route is named by its pattern. It depl
 ## [2026-12-25] filed | Task 64: The saved library has a way to sign in
 
 The owner's yes to the drawing in `design/64-the-saved-library-has-a-way-to-sign-in/`: somebody who is signed out and looks at the library this device keeps
-gets a small notice, "You’re not signed in." with "Sign in". [Task 64](briefs/todo/64-the-saved-library-has-a-way-to-sign-in.md) is free to build.
+gets a small notice, "You’re not signed in." with "Sign in". [Task 64](briefs/done/64-the-saved-library-has-a-way-to-sign-in.md) is free to build.
+
+## [2026-12-25] done | Task 64: The saved library has a way to sign in
+
+On the copy, signed out, a notice at the top of every page leads to the sign-in page, and the sign-in ends on the page
+where it was pressed. Deploy web, not done. See
+[the brief](briefs/done/64-the-saved-library-has-a-way-to-sign-in.md) and [offline.md](wiki/offline.md).
