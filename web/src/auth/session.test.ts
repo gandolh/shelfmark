@@ -15,6 +15,7 @@ describe("screenFor", () => {
     waited: false,
     mark: "2026-10-14",
     signingOut: null,
+    keptForWard: false,
     hasCopy: true,
     open: false,
     usingCopy: false,

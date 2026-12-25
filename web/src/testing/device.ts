@@ -22,6 +22,10 @@ function createServer() {
     endedBecause: undefined as string | undefined,
     /** The status that every sign-out is refused with. */
     refusesSignOut: null as number | null,
+    /** The status that every password is refused with. */
+    refusesSignIn: null as number | null,
+    /** Whose sessions were ended, by a sign-out or by a sign-in that replaced them. */
+    ended: [] as Person[],
     heard: [] as string[],
     /** Who had a book looked up. */
     lookups: [] as string[],
@@ -38,6 +42,11 @@ function createServer() {
   const ward = { enabled: true, linked: false };
   const signedIn = (person: Person) => ({ user: { id: `id of ${person}`, username: person }, session: {}, ward });
 
+  function endSession(): void {
+    if (server.session !== null) server.ended.push(server.session.person);
+    server.session = null;
+  }
+
   /** Null when the session is good. Ward vouches for the sessions that began there. */
   function refusal(): { reason?: string } | null {
     if (server.session === null) return server.endedBecause === undefined ? {} : { reason: server.endedBecause };
@@ -46,16 +55,22 @@ function createServer() {
 
   async function answer(request: string, body: string): Promise<Response> {
     if (request === "POST /auth/login") {
+      if (server.refusesSignIn !== null)
+        return Response.json({ error: "invalid_credentials" }, { status: server.refusesSignIn });
       const { username } = JSON.parse(body) as { username: Person };
+      endSession();
       server.session = { person: username, with: "password" };
       return Response.json(signedIn(username));
     }
     if (request === "POST /auth/logout") {
       if (server.refusesSignOut !== null) return new Response("No.", { status: server.refusesSignOut });
-      server.session = null;
+      endSession();
       return new Response(null, { status: 204 });
     }
-    if (request === "POST /auth/ward/start") return Response.json({ url: "https://ward.example.com/" });
+    if (request === "POST /auth/ward/start")
+      return server.wardIsDown
+        ? Response.json({ error: "ward_unavailable" }, { status: 503 })
+        : Response.json({ url: "https://ward.example.com/" });
     const refused = refusal();
     if (request === "GET /auth/session")
       return Response.json(

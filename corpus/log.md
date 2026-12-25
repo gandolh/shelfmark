@@ -1329,3 +1329,10 @@ A press on Sign out that waited for another tab asks whose session it is and end
 asked the sign-out is kept. Its request is given up after 30 seconds. In a full storage it takes the mark's room.
 `/login` shows the sign-in page while the app is open on the copy and nobody is signed in. Deploy web, not done. See
 [offline.md](wiki/offline.md).
+
+## [2026-12-25] build | A sign-out that is kept while Ward can't be asked
+
+The sign-in page is open meanwhile, and a password sign-in finishes the sign-out, since the server ends the session that
+it replaces. A press on a page whose mark isn't the device's asks whose session it is. A sign-out is forgotten only for
+its own person, and the mark and the copy of somebody who has signed in since stay. A refusal is given up after 30
+seconds when its text doesn't come. Deploy web, not done. See [offline.md](wiki/offline.md).

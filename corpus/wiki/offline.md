@@ -57,17 +57,22 @@ takes its room. [`lateSignOut.ts`](../../web/src/auth/lateSignOut.ts) finishes t
 request, and before a sign-in by password or through Ward:
 
 1. It asks for the session. Nobody's or somebody else's means that the sign-out was heard, or that another sign-in took
-   its place, so nothing is ended. A server that can't ask Ward can't say whose session it is, so the sign-out is kept,
-   the app stays closed and the next session request asks again.
+   its place, so nothing is ended.
 2. Otherwise it sends the sign-out. No answer or a 500 leaves it for the next time. A 4xx drops it and the app opens
-   again: nothing may keep it closed for good.
-3. The covers, the copy, that person's scans and then the key go.
+   again, at the latest when the 30 seconds are over: nothing may keep it closed for good.
+3. The covers, the copy, that person's scans and then the key go. A mark, a copy and a key of somebody who has signed in
+   since stay.
+
+A server that can't ask Ward can't say whose session it is. Then the sign-out is kept, the sign-in page is open, and
+every session request asks again. A password sign-in goes through: the server ends the session that the new one
+replaces, so the sign-out is done with it. "Sign in with Ward" waits until the sign-out is finished, so that none is left
+when that person comes back.
 
 Two tabs take turns through `navigator.locks`. Without them both can send it, which ends one session twice. A press
-sends its request at once when no other tab has its turn. After a wait it goes the way above, because the other tab can
-have signed somebody else in: a password sign-in has its turn until its whole answer is in. A press whose request failed
-asks for the session, so it goes the same way. Its request is given up after 30 seconds like any other, also when the
-page has asked for the session since, and its turn ends with it.
+sends its request at once when no other tab has its turn and the device has the mark of the page. Otherwise it goes the
+way above, because somebody else can have signed in: a password sign-in has its turn until its whole answer is in. A
+press whose request failed asks for the session, so it goes the same way. Its request is given up after 30 seconds like
+any other, also when the page has asked for the session since, and its turn ends with it.
 
 ## When Ward can't be asked
 

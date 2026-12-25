@@ -14,6 +14,7 @@ const SIGN_IN = "Sign in to your library.";
 const LOGOUT = "POST /auth/logout";
 const LOGIN = "POST /auth/login";
 const SIGNING_OUT = "shelfmark.signing-out";
+const SIGNED_IN = "shelfmark.signed-in";
 
 type Tab = Awaited<ReturnType<Device["openTab"]>>;
 
@@ -126,6 +127,20 @@ describe("Sign out is pressed, and the server hears it", () => {
     expect(kept()).toEqual(NOTHING);
   });
 
+  it("and refuses it, but the refusal never ends: the app opens again after 30 seconds", async () => {
+    const tab = await anaIsIn();
+    device.server.refusesSignOut = 403;
+    device.server.hold(LOGOUT, "the body");
+    await tab.pressesSignOut();
+    await device.seconds(29);
+    expect(tab.shows()).toContain(CLOSED);
+    await device.seconds(1);
+    expect(tab.shows()).toContain("The app. Books: ready The Hobbit.");
+    expect(heard(LOGOUT)).toBe(1);
+    expect([...device.stored.keys()]).toEqual([SIGNED_IN]);
+    expect(said).toEqual([STILL_IN]);
+  });
+
   it.each([400, 403, 429])(
     "and refuses it with a %i: the app opens again and says so, now and after a late one",
     async (status) => {
@@ -233,30 +248,198 @@ describe("Sign out is pressed without a network, in a browser whose storage is f
   });
 });
 
-describe("a sign-out that waits", () => {
-  it.each([
-    ["Ana's, and is ended then", "ana", 1],
-    ["Bob's, and stays", "bob", 0],
-  ] as const)("is kept while Ward can't say whose session it is: %s", async (_, person, ended) => {
+describe("a sign-out that waits while the server can't ask Ward whose session it is", () => {
+  /** The session is the one that the browser has when the network returns. */
+  async function wardIsDown(person: "ana" | "bob" = "ana"): Promise<Tab> {
     const tab = await anaIsIn();
     device.server.weather = "no network";
     await tab.pressesSignOut();
+    expect(tab.shows()).toContain(CLOSED);
     device.server.session = { person, with: "Ward" };
     device.server.wardIsDown = true;
     device.server.weather = "fine";
     await tab.hears("online");
-    expect(heard(LOGOUT)).toBe(0);
-    expect(tab.shows()).toContain(CLOSED);
+    expect(tab.shows()).toContain(SIGN_IN);
     expect(kept()).toMatchObject({ copy: true, scansOf: ["id of ana"], keys: [SIGNING_OUT] });
+    return tab;
+  }
+
+  it.each([
+    ["hers, and is ended then", "ana", ["ana"]],
+    ["Bob's, and stays", "bob", []],
+  ] as const)("the sign-in page is open, and the next question finishes it: %s", async (_, person, ended) => {
+    const tab = await wardIsDown(person);
+    await tab.do(() => tab.page.type("bo"));
+    await tab.comesToTheFront();
+    expect(tab.page.typed()).toBe("bo");
+    expect(kept()).toMatchObject({ keys: [SIGNING_OUT] });
+    expect(heard(LOGOUT)).toBe(0);
 
     device.server.wardIsDown = false;
-    await tab.press("Try again");
-    expect(heard(LOGOUT)).toBe(ended);
+    await tab.comesToTheFront();
+    expect(device.server.ended).toEqual(ended);
     expect(device.server.session).toEqual(person === "bob" ? { person, with: "Ward" } : null);
     expect(tab.shows()).toContain(person === "bob" ? "Waiting: ." : SIGN_IN);
-    expect(kept()).toMatchObject({ scansOf: [], keys: person === "bob" ? ["shelfmark.signed-in"] : [] });
+    expect(kept()).toMatchObject({ scansOf: [], keys: person === "bob" ? [SIGNED_IN] : [] });
   });
 
+  it.each(["bob", "ana"] as const)("a password sign-in ends hers, and the new session stays: %s", async (person) => {
+    const tab = await wardIsDown();
+    await tab.signsIn(person);
+    expect(device.server.ended).toEqual(["ana"]);
+    expect(tab.shows()).toContain("Books: ready The Hobbit. Views: To read. Waiting: .");
+
+    device.server.wardIsDown = false;
+    await device.seconds(60);
+    await tab.comesToTheFront();
+    for (const one of [tab, await device.openTab()]) expect(one.shows()).toContain("Books: ready The Hobbit.");
+    expect(heard(LOGOUT)).toBe(0);
+    expect(device.server.session).toEqual({ person, with: "password" });
+    expect(kept()).toMatchObject({ covers: false, scansOf: [], keys: [SIGNED_IN] });
+    expect(device.stored.get(SIGNED_IN)).toContain(`id of ${person}`);
+    expect(device.disk.copy()?.mark).toBe(device.stored.get(SIGNED_IN));
+  });
+
+  it("a wrong password leaves it to be finished", async () => {
+    const tab = await wardIsDown();
+    device.server.refusesSignIn = 401;
+    await tab.signsIn("bob");
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(kept()).toMatchObject({ scansOf: ["id of ana"], keys: [SIGNING_OUT] });
+    device.server.wardIsDown = false;
+    await tab.comesToTheFront();
+    expect(device.server.ended).toEqual(["ana"]);
+    expect(kept()).toEqual(NOTHING);
+  });
+
+  it("the way to Ward stays shut until it is finished", async () => {
+    const tab = await wardIsDown();
+    device.server.hold("GET /auth/session");
+    await tab.press("Sign in with Ward");
+    device.server.wardIsDown = false;
+    device.server.held.arrives();
+    await device.seconds(0);
+    expect(tab.shows()).toContain("Ward isn't answering. Sign in with your password instead.");
+    expect(tab.leftFor).toBeNull();
+    expect(kept()).toMatchObject({ keys: [SIGNING_OUT] });
+    await tab.press("Sign in with Ward");
+    expect(device.server.ended).toEqual(["ana"]);
+    expect(tab.leftFor).toBe("https://ward.example.com/");
+  });
+
+  it("Ward comes back right after the server's answer: the app stays closed to her", async () => {
+    const tab = await wardIsDown();
+    device.server.hold("GET /auth/session");
+    await tab.comesToTheFront();
+    device.server.wardIsDown = false;
+    device.server.held.arrives();
+    await device.seconds(0);
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(kept()).toMatchObject({ keys: [SIGNING_OUT] });
+    await tab.comesToTheFront();
+    expect(device.server.ended).toEqual(["ana"]);
+  });
+
+  describe.each(["no network", "502", "no answer"] as const)("and then the server doesn't answer: %s", (weather) => {
+    it("the page says so again", async () => {
+      const tab = await wardIsDown();
+      device.server.weather = weather;
+      await tab.comesToTheFront();
+      await device.seconds(30);
+      expect(tab.shows()).toContain(CLOSED);
+    });
+
+    it("a later sign-out opens no sign-in page either", async () => {
+      const tab = await wardIsDown();
+      device.server.wardIsDown = false;
+      await tab.comesToTheFront();
+      expect(device.server.ended).toEqual(["ana"]);
+      device.server.weather = weather;
+      device.stored.set(SIGNING_OUT, "id of ana");
+      await tab.comesToTheFront();
+      expect(tab.shows()).not.toContain(SIGN_IN);
+    });
+  });
+
+  it("a press on the copy opens no sign-in page before the server has answered", async () => {
+    device.server.session = { person: "ana", with: "Ward" };
+    const tab = await device.openTab();
+    device.server.wardIsDown = true;
+    await device.seconds(60);
+    await tab.comesToTheFront();
+    await tab.press("Check a book without signing in");
+    device.server.weather = "no answer";
+    await tab.pressesSignOut();
+    expect(tab.shows()).toContain("Signing out…");
+    await device.seconds(5);
+    expect(tab.shows()).toContain(CLOSED);
+  });
+});
+
+describe("a sign-out and somebody else's sign-in or sign-out", () => {
+  it.each(["has room", "is full"])(
+    "a press on a page that hasn't heard of Bob leaves him his: the storage %s",
+    async (storage) => {
+      const his = await device.openTab();
+      const hers = await anaIsIn();
+      hers.cached = true;
+      await his.signsIn("bob");
+      const mark = device.stored.get(SIGNED_IN);
+      expect(mark).toContain("id of bob");
+      device.server.ended = [];
+      if (storage === "is full") device.fillStorage();
+      // No list comes after the press, so a copy that is there then was there before.
+      device.server.hold("GET /api/books");
+      await hers.pressesSignOut();
+      expect(heard(LOGOUT)).toBe(0);
+      expect(device.server.ended).toEqual([]);
+      expect(device.server.session).toEqual({ person: "bob", with: "password" });
+      expect(device.stored.get(SIGNED_IN)).toBe(mark);
+      expect(device.disk.copy()?.mark).toBe(mark);
+      expect(kept()).toMatchObject({ scansOf: [], keys: [SIGNED_IN] });
+      expect(his.loads).toBe(1);
+      for (const tab of [his, hers]) expect(tab.shows()).toContain("Waiting: .");
+    },
+  );
+
+  it("such a press waits too while the server can't ask Ward whose session it is", async () => {
+    const hers = await anaIsIn();
+    hers.cached = true;
+    device.server.session = { person: "bob", with: "Ward" };
+    await device.openTab();
+    device.server.wardIsDown = true;
+    await hers.pressesSignOut();
+    expect(hers.shows()).toContain(SIGN_IN);
+    expect(hers.loads).toBe(1);
+    expect(device.stored.get(SIGNING_OUT)).toBe("id of ana");
+    device.server.wardIsDown = false;
+    await hers.comesToTheFront();
+    expect(hers.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
+    expect(device.server.ended).toEqual([]);
+    expect(device.server.session).toEqual({ person: "bob", with: "Ward" });
+  });
+
+  it("Bob's press while another tab finishes hers is kept, and ends his session", async () => {
+    const his = await device.openTab();
+    await his.signsIn("bob");
+    device.stored.set(SIGNING_OUT, "id of ana");
+    device.server.ended = [];
+    device.server.hold("GET /auth/session");
+    const other = await device.openTab();
+    other.cached = true;
+    await his.pressesSignOut();
+    expect(device.stored.get(SIGNING_OUT)).toBe("id of bob");
+    device.server.held.arrives();
+    await device.seconds(0);
+    other.cached = false;
+    await other.comesToTheFront();
+    expect(device.server.ended).toEqual(["bob"]);
+    for (const tab of [his, other]) expect(tab.shows()).toContain(SIGN_IN);
+    expect(kept()).toEqual(NOTHING);
+  });
+});
+
+describe("a sign-out that waits", () => {
   it.each(["with the browser's locks", "without them"])(
     "two tabs that finish it at once end one session: %s",
     async (locks) => {

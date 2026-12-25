@@ -42,6 +42,11 @@ export function dropMark(): void {
   remove(MARK_KEY);
 }
 
+/** Leaves the mark of somebody else, who has signed in since. */
+export function dropMarkOf(person: string): void {
+  if (personOf(deviceMark()) === person) dropMark();
+}
+
 /** For a browser that stores nothing: the press then counts on this page. */
 let unstored: string | null = null;
 
@@ -55,7 +60,7 @@ export function keepSignOut(person: string): void {
   try {
     localStorage.setItem(SIGNING_OUT_KEY, person);
   } catch {
-    dropMark();
+    dropMarkOf(person);
     try {
       localStorage.setItem(SIGNING_OUT_KEY, person);
     } catch {
@@ -64,7 +69,8 @@ export function keepSignOut(person: string): void {
   }
 }
 
-export function forgetSignOut(): void {
-  unstored = null;
-  remove(SIGNING_OUT_KEY);
+/** Leaves the sign-out of somebody else, who can have pressed since. */
+export function forgetSignOut(person: string): void {
+  if (unstored === person) unstored = null;
+  if (read(SIGNING_OUT_KEY) === person) remove(SIGNING_OUT_KEY);
 }

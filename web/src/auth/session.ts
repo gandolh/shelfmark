@@ -4,16 +4,19 @@ import { appBase } from "../base";
 import { clearLibraryCopy, loadLibraryCopy } from "../offline/library";
 import { forgetScans } from "../offline/queueStore";
 import { LIBRARY, matchRoute, pathFor, type Route } from "../router";
-import { deviceMark, dropMark, keepSignOut, personOf, setMark, signingOut } from "./device";
+import { deviceMark, dropMark, dropMarkOf, keepSignOut, personOf, setMark, signingOut } from "./device";
 import {
   AUTH_BASE_PATH,
   endsSession,
+  fetchWhole,
   finishSignOut,
+  letGo,
   LOGOUT_URL,
   oneTabAtATime,
   pressedSignOut,
   SESSION_URL,
   settleSignOut,
+  wardRefusal,
 } from "./lateSignOut";
 
 const LOGIN_URL = `${AUTH_BASE_PATH}/login`;
@@ -48,10 +51,9 @@ async function patiently(ask: (signal: AbortSignal) => Promise<Response>): Promi
 
 async function fetchSession(init: RequestInit | undefined, signal: AbortSignal): Promise<Response> {
   const mark = deviceMark();
-  await finishSignOut(signal);
-  const response = await fetch(SESSION_URL, { ...init, signal });
-  // Read here, so that an answer that stops halfway is given up too.
-  const answer = new Response(await response.text(), { status: response.status });
+  const { kept } = await finishSignOut(signal);
+  // Not asked again for a kept one: Ward can be back by now, and that answer would open the app of the one who left.
+  const answer = kept?.answer ?? (await fetchWhole(SESSION_URL, { ...init, signal }));
   // When another tab signed out or in meanwhile, this answer can be from before that.
   return deviceMark() === mark ? answer : fetchSession(init, signal);
 }
@@ -59,18 +61,24 @@ async function fetchSession(init: RequestInit | undefined, signal: AbortSignal):
 /** Set by a password sign-in, whose session gets a mark of its own, also when the last one was the same person's. */
 let isNewSession = false;
 
-/** The new session gets no late sign-out: one that waits is settled first, and no other tab sends one meanwhile. */
+/**
+ * The new session gets no late sign-out: one that waits is settled first, and no other tab sends one meanwhile. The
+ * turn lasts until the whole answer is in, because the cookie comes first.
+ */
 function signIn(init: RequestInit | undefined): Promise<Response> {
   const signal = AbortSignal.timeout(GIVE_UP_MS);
   return oneTabAtATime(signal, async () => {
-    await settleSignOut(signal);
-    const response = await fetch(LOGIN_URL, { ...init, signal });
-    // Read here, so that a sign-out in another tab waits for the whole answer: the cookie comes first.
-    const answer = new Response(await response.text(), { status: response.status });
+    const { kept } = await settleSignOut(signal);
+    const answer = await fetchWhole(LOGIN_URL, { ...init, signal });
     isNewSession = answer.ok;
+    // The server ends the session that the new one replaces, so nothing is left to send.
+    if (answer.ok && kept !== undefined) await letGo(kept.person);
     return answer;
   });
 }
+
+/** Set by a press on Sign out, when the mark was another one than the page's: somebody has signed in since. */
+let isReplaced = false;
 
 /** Set when a change to the account met a 401. The client takes any for the end of the session, and drops the reason. */
 let unsure = false;
@@ -81,11 +89,13 @@ async function send(input: RequestInfo | URL, init: RequestInit | undefined): Pr
     case SESSION_URL:
       return patiently((signal) => fetchSession(init, signal));
     case LOGOUT_URL:
-      return patiently((signal) => pressedSignOut(facts.signingOut, init, signal));
+      return patiently((signal) => pressedSignOut({ person: facts.signingOut, isReplaced }, { ...init, signal }));
     case LOGIN_URL:
       return signIn(init);
-    case WARD_URL:
-      await finishSignOut(AbortSignal.timeout(GIVE_UP_MS));
+    case WARD_URL: {
+      const { kept } = await finishSignOut(AbortSignal.timeout(GIVE_UP_MS));
+      if (kept !== undefined) return wardRefusal(kept);
+    }
   }
   const response = await fetch(input, init);
   unsure = response.status === 401;
@@ -111,6 +121,11 @@ export interface DeviceFacts {
   mark: string | null;
   /** Who pressed Sign out here, in any tab, while the server hasn't heard it. The app is closed until then. */
   signingOut: string | null;
+  /**
+   * The server's last answer left a sign-out waiting, since it can't ask Ward whose session it is. The sign-in page is
+   * open meanwhile, for a password.
+   */
+  keptForWard: boolean;
   /** Undefined until it was looked for. */
   hasCopy: boolean | undefined;
   /** Somebody signed in on this page and didn't sign out, so it is open. */
@@ -123,6 +138,7 @@ let facts: DeviceFacts = {
   waited: false,
   mark: deviceMark(),
   signingOut: signingOut(),
+  keptForWard: false,
   hasCopy: undefined,
   open: false,
   usingCopy: false,
@@ -195,11 +211,21 @@ function signedIn(id: string): void {
 }
 
 function sessionEnded(): void {
-  dropMark();
-  void clearLibraryCopy();
+  // With another mark than the page's, somebody has signed in since: that mark and its copy stay.
+  if (deviceMark() === facts.mark) {
+    dropMark();
+    void clearLibraryCopy();
+  }
   forgetScans();
   person = null;
-  publish({ mark: null, signingOut: null, hasCopy: undefined, open: false, usingCopy: false });
+  publish({
+    mark: deviceMark(),
+    signingOut: null,
+    keptForWard: false,
+    hasCopy: undefined,
+    open: false,
+    usingCopy: false,
+  });
 }
 
 let lastState: SessionState = authClient().getState();
@@ -218,7 +244,8 @@ authClient().subscribe(() => {
   else {
     // The books of this page are gone, and its mark and its copy stay.
     person = null;
-    publish({ signingOut: null, open: false });
+    const leaving = signingOut();
+    publish({ signingOut: leaving, keptForWard: leaving !== null, open: false });
   }
 });
 
@@ -252,9 +279,12 @@ export function sessionFirst(): Promise<void> | undefined {
 export function forgetDevice(): void {
   const state = authClient().getState();
   const leaving = state.status === "signed_in" ? state.user.id : personOf(facts.mark);
-  // First the sign-out, then the mark: a tab that sees the mark go must know why.
-  if (leaving !== null) keepSignOut(leaving);
-  dropMark();
+  isReplaced = deviceMark() !== facts.mark;
+  if (leaving !== null) {
+    // First the sign-out, then the mark: a tab that sees the mark go must know why.
+    keepSignOut(leaving);
+    dropMarkOf(leaving);
+  }
   asking?.stop.abort();
   publish({ mark: null, signingOut: leaving, waited: false, open: false, usingCopy: false });
 }

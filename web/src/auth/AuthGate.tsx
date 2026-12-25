@@ -19,7 +19,8 @@ export type Screen = "loading" | "unreachable" | "login" | "app";
 
 /** A device's own library copy opens the app only for somebody who didn't sign out on it, so it takes the mark too. */
 export function screenFor(status: SessionState["status"], facts: DeviceFacts): Screen {
-  const { waited, mark, signingOut, hasCopy, open, usingCopy } = facts;
+  const { waited, mark, signingOut, keptForWard, hasCopy, open, usingCopy } = facts;
+  if (signingOut !== null && status === "signed_out" && keptForWard) return "login";
   // Whatever the session says: it is still the one that somebody wanted to end.
   if (signingOut !== null) return status === "error" || waited ? "unreachable" : "loading";
   if (status === "signed_in") return "app";

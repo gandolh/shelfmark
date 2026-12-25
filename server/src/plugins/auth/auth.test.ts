@@ -67,6 +67,29 @@ async function signedIn(env: NodeJS.ProcessEnv = {}): Promise<Owner> {
   return current;
 }
 
+describe("a password sign-in with the cookie of another session", () => {
+  it.each([
+    [200, 0],
+    [401, 1],
+  ])("answers %i, and %i of the old session is left", async (status, left) => {
+    const t = await signedIn(wardSettings());
+    const db = openDb(databasePath(t.dataDir));
+    try {
+      const old = db.prepare("SELECT id_hash FROM auth_sessions").pluck().get();
+      const password = status === 200 ? t.password : "not the password";
+      const login = await t.inject({
+        method: "POST",
+        url: "/auth/login",
+        payload: { username: t.username, password },
+      });
+      expect(login.statusCode).toBe(status);
+      expect(db.prepare("SELECT 1 FROM auth_sessions WHERE id_hash = ?").all(old)).toHaveLength(left);
+    } finally {
+      db.close();
+    }
+  });
+});
+
 describe("linking Ward asks for the current password", () => {
   it("answers 400 without it, 401 with a wrong one, and goes on to Ward with the right one", async () => {
     const t = await signedIn(wardSettings());
