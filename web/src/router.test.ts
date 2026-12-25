@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, createElement, useEffect, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ADD_BOOK,
+  askBeforeLeaving,
   bookRoute,
   goBack,
+  IMPORT_CSV,
   LIBRARY,
   LOGIN,
   matchRoute,
@@ -15,8 +18,12 @@ import {
   route,
   ROUTES,
   sameRoute,
+  startRouter,
+  STATS,
   type Route,
+  usePathname,
 } from "./router";
+import { createTab } from "./testing/tab";
 
 const BASE = "/shelfmark/";
 
@@ -218,5 +225,210 @@ describe("navigation", () => {
     const deep = fakeWindow("/shelfmark/books/9");
     goBack(LIBRARY);
     expect(deep.entries()).toEqual(["/shelfmark/books/9", "/shelfmark/"]);
+  });
+});
+
+describe("a page that asks before it is left", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  let close = () => {};
+  afterEach(async () => {
+    await act(async () => close());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Library, Stats, Wishlist, Add a book, Import, Stats and Wishlist, and back on Add a book with text typed. */
+  async function typedForm(browser?: "Chrome" | "Firefox") {
+    const tab = createTab("/", browser);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("window", tab.window);
+    vi.stubGlobal("document", tab.page.document);
+    startRouter();
+    const asked: (() => void)[] = [];
+    let lift = () => {};
+    const Form = () => {
+      const [typed, setTyped] = useState("");
+      const changed = typed !== "";
+      useEffect(() => (changed ? (lift = askBeforeLeaving((leave) => asked.push(leave))) : undefined), [changed]);
+      return createElement("input", {
+        onChange: (event: { target: { value: string } }) => setTyped(event.target.value),
+      });
+    };
+    const App = () => {
+      const path = usePathname();
+      return path === "/add" ? createElement(Form) : createElement("p", null, path);
+    };
+    const { createRoot } = await import("react-dom/client");
+    const root = createRoot(tab.page.root as unknown as Element);
+    close = () => root.unmount();
+    const draw = () => act(async () => root.render(createElement(App)));
+    await draw();
+    const open = (to: Route) => act(async () => navigate(to));
+    for (const to of [STATS, WISHLIST, ADD_BOOK, IMPORT_CSV, STATS, WISHLIST]) await open(to);
+    tab.press(-3);
+    await tab.settle();
+    await act(async () => tab.page.type("Middlemarch"));
+    return {
+      tab,
+      asked,
+      open,
+      draw,
+      lift: () => lift(),
+      goBack: (to: Route) => act(async () => goBack(to)),
+      press: async (...steps: number[]) => {
+        tab.press(...steps);
+        await tab.settle();
+      },
+      /** The time in which no further press comes. */
+      quiet: async () => {
+        await act(async () => vi.advanceTimersByTime(100));
+        await tab.settle();
+      },
+      leave: async () => {
+        await act(async () => asked.at(-1)?.());
+        await tab.settle();
+      },
+      /** What is on the screen, and where the tab stands: its address, the depth in the entry and its place. */
+      form: () => [tab.page.typed(), tab.path(), tab.depth(), tab.at(), tab.reloads()],
+      shown: () => [tab.page.text(), tab.path(), tab.at()],
+    };
+  }
+  const UNTOUCHED = ["Middlemarch", "/add", 3, 3, 0];
+
+  it("holds a link until the answer, and then follows it", async () => {
+    const page = await typedForm();
+    await page.open(STATS);
+    expect(page.asked).toHaveLength(1);
+    expect(page.form()).toEqual(UNTOUCHED);
+    expect(page.tab.paths()).toHaveLength(7);
+    await page.leave();
+    expect(page.shown()).toEqual(["/stats", "/stats", 4]);
+  });
+
+  it("doesn't ask about a link to the page it is on", async () => {
+    const page = await typedForm();
+    await page.open(ADD_BOOK);
+    expect(page.asked).toHaveLength(0);
+  });
+
+  it("holds the page's own way back before the address changes", async () => {
+    const page = await typedForm();
+    await page.goBack(WISHLIST);
+    expect(page.asked).toHaveLength(1);
+    expect(page.form()).toEqual(UNTOUCHED);
+    await page.leave();
+    expect(page.shown()).toEqual(["/wishlist", "/wishlist", 2]);
+  });
+
+  it.each([
+    ["one Back", -1, "/wishlist", 2],
+    ["three steps back", -3, "/", 0],
+    ["a Forward", 1, "/import", 4],
+  ])("puts the address back after %s, asks, and then makes the same steps", async (_name, steps, path, at) => {
+    const page = await typedForm();
+    await page.press(steps);
+    expect(page.asked).toHaveLength(1);
+    expect(page.form()).toEqual(UNTOUCHED);
+    await page.leave();
+    expect(page.shown()).toEqual([path, path, at]);
+  });
+
+  it("keeps the page and its text while the address is another one", async () => {
+    const page = await typedForm();
+    const { history } = page.tab.window;
+    const go = vi.spyOn(history, "go").mockImplementation(() => undefined);
+    await page.press(-1);
+    expect(page.tab.path()).toBe("/wishlist");
+    await act(async () => page.tab.page.type("Middlemarch, 1871"));
+    await page.draw();
+    expect(page.tab.page.typed()).toBe("Middlemarch, 1871");
+    expect(page.asked).toHaveLength(0);
+    go.mockRestore();
+    history.go(1);
+    await page.tab.settle();
+    expect(page.asked).toHaveLength(1);
+  });
+
+  it("puts the address back again when Back or Forward is pressed while the question is open", async () => {
+    const page = await typedForm();
+    await page.press(-1);
+    await page.press(-2);
+    expect(page.form()).toEqual(UNTOUCHED);
+    await page.press(1);
+    expect(page.form()).toEqual(UNTOUCHED);
+  });
+
+  it("still goes where the first press led after a jump to an earlier visit of the same page", async () => {
+    const page = await typedForm();
+    page.lift();
+    await page.press(1);
+    await page.open(ADD_BOOK);
+    await act(async () => page.tab.page.type("Middlemarch"));
+    expect(page.tab.paths()).toEqual(["/", "/stats", "/wishlist", "/add", "/import", "/add"]);
+    await page.press(-1);
+    await page.press(-2);
+    expect([page.asked.length, ...page.form()]).toEqual([1, "Middlemarch", "/add", 3, 3, 0]);
+    await page.leave();
+    expect(page.shown()).toEqual(["/import", "/import", 4]);
+  });
+
+  it("asks again after a visit to the tab's first page", async () => {
+    const page = await typedForm();
+    await page.press(-3);
+    await page.leave();
+    await page.press(3);
+    await act(async () => page.tab.page.type("Romola"));
+    await page.press(-3);
+    expect([page.asked.length, ...page.form()]).toEqual([2, "Romola", "/add", 3, 3, 0]);
+  });
+
+  it("leads to the same pages as before once the question is answered with staying", async () => {
+    const page = await typedForm();
+    await page.press(-2);
+    await page.open(LIBRARY);
+    await page.press(1);
+    expect(page.tab.paths()).toEqual(["/", "/stats", "/wishlist", "/add", "/import", "/stats", "/wishlist"]);
+    page.lift();
+    await page.press(1);
+    expect(page.shown()).toEqual(["/import", "/import", 4]);
+    await page.press(-1);
+    expect(page.form().slice(1)).toEqual(["/add", 3, 3, 0]);
+    page.lift();
+    await page.press(-1);
+    expect(page.shown()).toEqual(["/wishlist", "/wishlist", 2]);
+  });
+
+  it.each(["Chrome", "Firefox"] as const)("comes to rest after quick presses in %s", async (browser) => {
+    const page = await typedForm(browser);
+    await page.press(-1, -1);
+    await page.quiet();
+    expect(page.form()).toEqual(UNTOUCHED);
+    expect(page.asked).toHaveLength(1);
+    await page.leave();
+    expect(page.shown()).toEqual(["/wishlist", "/wishlist", 2]);
+  });
+
+  it("counts the entry that Skip to content makes, and doesn't ask about it", async () => {
+    const page = await typedForm();
+    for (const press of [1, 2]) {
+      await act(async () => page.tab.pressHash("main"));
+      expect([press, page.asked.length, page.tab.paths().at(-1), page.tab.depth()]).toEqual([press, 0, "/add#main", 4]);
+    }
+    await page.press(-4);
+    expect(page.asked).toHaveLength(1);
+    expect(page.form()).toEqual(["Middlemarch", "/add#main", 4, 4, 0]);
+    await page.leave();
+    expect(page.shown()).toEqual(["/", "/", 0]);
+  });
+
+  it("lets every move through once the form lets go", async () => {
+    const page = await typedForm();
+    page.lift();
+    await page.press(-1);
+    expect(page.shown()).toEqual(["/wishlist", "/wishlist", 2]);
+    await page.open(STATS);
+    expect([page.shown(), page.asked.length]).toEqual([["/stats", "/stats", 3], 0]);
   });
 });

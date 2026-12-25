@@ -139,17 +139,47 @@ function depth(): number {
   return typeof shelfmarkDepth === "number" ? shelfmarkDepth : 0;
 }
 
+/** The entry on the screen. A `popstate` comes after the address has changed, so this says where it left from. */
+let here = { depth: 0, path: "", href: "" };
+/** A Back or Forward that a page holds, from its `popstate` until the page's own entry is shown again. */
+let undoing: { steps: number; again?: ReturnType<typeof setTimeout> } | null = null;
+let ask: ((leave: () => void) => void) | null = null;
+
+const QUIET_MS = 100;
+
+/**
+ * Asks before the page is left, until the returned function is called. `ask` gets the move to make when the answer is
+ * yes; for no there is nothing to do. One form on a page, so there is one ask.
+ */
+export function askBeforeLeaving(next: (leave: () => void) => void): () => void {
+  ask = next;
+  return () => {
+    if (ask === next) ask = null;
+  };
+}
+
+/** Makes a move that leaves the page, after its question if it has one. */
+export function leaveBy(move: () => void): void {
+  if (ask === null) return move();
+  ask(() => {
+    ask = null;
+    move();
+  });
+}
+
 export function navigate(to: Route, options: { replace?: boolean } = {}): void {
   const path = pathFor(to);
-  if (options.replace) {
-    window.history.replaceState({ ...currentState() } satisfies HistoryState, "", path);
-  } else {
-    if (window.location.pathname === path) return;
-    const entry: HistoryState = { shelfmarkDepth: depth() + 1, shelfmarkFrom: window.location.pathname };
-    window.history.pushState(entry, "", path);
-    window.scrollTo(0, 0);
-  }
-  window.dispatchEvent(new Event(NAVIGATE_EVENT));
+  if (!options.replace && window.location.pathname === path) return;
+  leaveBy(() => {
+    if (options.replace) {
+      window.history.replaceState({ ...currentState() } satisfies HistoryState, "", path);
+    } else {
+      const entry: HistoryState = { shelfmarkDepth: depth() + 1, shelfmarkFrom: window.location.pathname };
+      window.history.pushState(entry, "", path);
+      window.scrollTo(0, 0);
+    }
+    window.dispatchEvent(new Event(NAVIGATE_EVENT));
+  });
 }
 
 export function replaceWithCanonical(to: Route): void {
@@ -160,21 +190,72 @@ export function replaceWithCanonical(to: Route): void {
 
 export function goBack(to: Route = LIBRARY): void {
   const { shelfmarkFrom } = currentState();
-  if (depth() > 0 && shelfmarkFrom === pathFor(to)) window.history.back();
+  if (depth() > 0 && shelfmarkFrom === pathFor(to)) leaveBy(() => window.history.back());
   else navigate(to);
 }
 
+/** Called once, before the app is drawn, so that the entry the tab opened on has a depth too. */
+export function startRouter(): void {
+  readEntry(0);
+}
+
+const subscribers = new Set<() => void>();
+
 function subscribe(onChange: () => void): () => void {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(NAVIGATE_EVENT, onChange);
+  if (subscribers.size === 0) {
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener(NAVIGATE_EVENT, showEntry);
+  }
+  subscribers.add(onChange);
   return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(NAVIGATE_EVENT, onChange);
+    subscribers.delete(onChange);
+    if (subscribers.size > 0) return;
+    window.removeEventListener("popstate", onPopState);
+    window.removeEventListener(NAVIGATE_EVENT, showEntry);
   };
 }
 
+/** The browser makes an entry by itself for the tab's first page and for a place on a page. They get their depth here. */
+function readEntry(shelfmarkDepth: number): void {
+  if (currentState().shelfmarkDepth === undefined) {
+    window.history.replaceState({ ...currentState(), shelfmarkDepth } satisfies HistoryState, "");
+  }
+  here = { depth: depth(), path: window.location.pathname, href: window.location.href };
+}
+
+function showEntry(): void {
+  readEntry(window.location.href === here.href ? here.depth : here.depth + 1);
+  for (const onChange of subscribers) onChange();
+}
+
+function onPopState(): void {
+  const steps = depth() - here.depth;
+  if (steps !== 0 && (undoing !== null || (ask !== null && window.location.pathname !== here.path))) return undo(steps);
+  const undone = undoing;
+  undoing = null;
+  clearTimeout(undone?.again);
+  showEntry();
+  if (undone === null) return;
+  const target = here.depth + undone.steps;
+  leaveBy(() => window.history.go(target - depth()));
+}
+
+/**
+ * Goes back to the held page's entry; `usePathname` keeps its path meanwhile. A quick second press crosses the first
+ * step back: Chrome drops that step then, Firefox makes both. So the next one waits until no press has come for a while.
+ */
+function undo(steps: number): void {
+  if (undoing === null) {
+    undoing = { steps };
+    window.history.go(-steps);
+    return;
+  }
+  clearTimeout(undoing.again);
+  undoing.again = setTimeout(() => window.history.go(here.depth - depth()), QUIET_MS);
+}
+
 function currentPathname(): string {
-  return window.location.pathname;
+  return undoing === null ? window.location.pathname : here.path;
 }
 
 export function usePathname(): string {

@@ -1,12 +1,14 @@
 import type { Book } from "@shelfmark/shared";
-import { act, createElement } from "react";
+import { act, createElement, lazy, Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ManualForm } from "../add/ManualForm";
 import { initialFlow } from "../add/flow";
 import { EditForm } from "../book/EditForm";
 import { book } from "../library/test-books";
-import { ANDROID, createCloseWatchers } from "../testing/close-watcher";
+import { bookRoute, LIBRARY, navigate, startRouter, STATS, usePathname, WISHLIST, type Route } from "../router";
+import { ANDROID, COMPUTER, createCloseWatchers } from "../testing/close-watcher";
 import { createPage } from "../testing/dom";
+import { createTab } from "../testing/tab";
 
 // Base UI needs a real DOM to place and focus things. This stands in for its parts; the wrappers are the real ones.
 vi.mock("@base-ui/react/dialog", async () => ({ Dialog: (await import("../testing/popups")).popup() }));
@@ -71,7 +73,10 @@ async function onAndroid(form: React.ReactNode, before?: Before) {
   };
 }
 
-afterEach(() => {
+let close = () => {};
+afterEach(async () => {
+  await act(async () => close());
+  close = () => {};
   vi.unstubAllGlobals();
 });
 
@@ -204,5 +209,107 @@ describe("Back on a form that is saving", () => {
     expect(device.asks()).toBe(false);
     expect(await device.back()).toBe("taken");
     expect(device.asks()).toBe(false);
+  });
+});
+
+/** The Library, a book and that book's page once more with a form on it, as somebody on a computer opened them. */
+async function onComputer(form: React.ReactNode) {
+  const tab = createTab("/");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("window", tab.window);
+  vi.stubGlobal("document", tab.page.document);
+  vi.stubGlobal("navigator", { userAgent: COMPUTER });
+  startRouter();
+  const Loading = lazy(() => new Promise<never>(() => undefined));
+  const App = () => {
+    const path = usePathname();
+    if (path === "/books/2") return createElement(Suspense, null, form);
+    if (path === "/stats") return createElement(Suspense, null, createElement(Loading));
+    return createElement("p", null, `The page ${path}`);
+  };
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(tab.page.root as unknown as Element);
+  close = () => root.unmount();
+  await act(async () => root.render(createElement(App)));
+  const link = (to: Route) => act(async () => navigate(to));
+  await link(bookRoute(1));
+  await link(bookRoute(2));
+  const press = async (label: string) => {
+    await act(async () => tab.page.press(label));
+    await tab.settle();
+  };
+  return {
+    tab,
+    link,
+    press,
+    browser: async (steps: number) => {
+      tab.press(steps);
+      await tab.settle();
+    },
+    type: (text: string) => act(async () => tab.page.type(text)),
+    asks: () => tab.page.text().includes("Leave without saving?"),
+    form: () => [tab.page.typed(), tab.path(), tab.at()],
+  };
+}
+
+describe.each([
+  ["the edit form", editForm, "Your changes to this book aren't saved."],
+  ["the by-hand form", byHand, "This book isn't saved yet."],
+] as const)("On a computer, %s", (_name, form, text) => {
+  const LINK = ["a link", (page: Awaited<ReturnType<typeof onComputer>>) => page.link(WISHLIST), "/wishlist"] as const;
+  const BACK = ["Back", (page: Awaited<ReturnType<typeof onComputer>>) => page.browser(-1), "/books/1"] as const;
+  const TWO = ["two steps", (page: Awaited<ReturnType<typeof onComputer>>) => page.browser(-2), "/"] as const;
+
+  it.each([LINK, BACK, TWO])("asks about %s once something is typed, and stays on Keep editing", async (_, go) => {
+    const page = await onComputer(form());
+    await page.type("Ilíada");
+    await go(page);
+    expect(page.tab.page.text()).toContain(text);
+    await page.press("Keep editing");
+    expect([page.asks(), ...page.form()]).toEqual([false, "Ilíada", "/books/2", 2]);
+    await go(page);
+    expect(page.asks()).toBe(true);
+  });
+
+  it.each([LINK, BACK, TWO])("follows %s on Leave without saving", async (_, go, path) => {
+    const page = await onComputer(form());
+    await page.type("Ilíada");
+    await go(page);
+    await page.press("Leave without saving");
+    expect([page.tab.page.text(), page.tab.path()]).toEqual([`The page ${path}`, path]);
+  });
+
+  it.each([LINK, BACK])("lets %s go at once when nothing was typed", async (_, go, path) => {
+    const page = await onComputer(form());
+    await go(page);
+    expect([page.tab.page.text(), page.tab.path()]).toEqual([`The page ${path}`, path]);
+  });
+
+  it("takes the question away before the next page has loaded", async () => {
+    const page = await onComputer(form());
+    await page.type("Ilíada");
+    await page.link(STATS);
+    await page.press("Leave without saving");
+    expect([page.asks(), page.tab.path()]).toEqual([false, "/stats"]);
+  });
+
+  it("keeps the first question while it is open, whatever is pressed then", async () => {
+    const page = await onComputer(form());
+    await page.type("Ilíada");
+    await page.link(WISHLIST);
+    await page.browser(-2);
+    await page.link(LIBRARY);
+    expect([page.asks(), ...page.form()]).toEqual([true, "Ilíada", "/books/2", 2]);
+    await page.press("Leave without saving");
+    expect(page.tab.path()).toBe("/wishlist");
+  });
+
+  it.each([LINK, BACK])("lets %s go while the save is on its way", async (_, go, path) => {
+    const page = await onComputer(form === byHand ? byHand(true) : editForm(() => new Promise(() => undefined)));
+    await page.type("Ilíada");
+    if (form !== byHand) await page.press("Save");
+    expect(page.tab.page.text()).toContain("Saving…");
+    await go(page);
+    expect([page.asks(), page.tab.path()]).toEqual([false, path]);
   });
 });

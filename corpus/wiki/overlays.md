@@ -1,6 +1,6 @@
 ---
-summary: How Shelfmark's menus, panels, dialogs, tabs and toggles sit on Base UI since 2026-10-23. What each hand-built widget became, the four behaviours that needed explicit code (the desktop panel's focus trap, items that open something, a click on a mode tab, Esc a control already used), what stayed as it was, and the cost.
-updated: 2026-12-24
+summary: How Shelfmark's menus, panels, dialogs, tabs and toggles sit on Base UI since 2026-10-23. What each hand-built widget became, the four behaviours that needed explicit code (the desktop panel's focus trap, items that open something, a click on a mode tab, Esc a control already used), what stayed as it was, how the router holds a page while a form asks before it is left, and the cost.
+updated: 2026-12-25
 ---
 
 # Overlays and widgets
@@ -76,20 +76,48 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   watcher, and the hook makes a new one. A browser without `CloseWatcher`
   behaves as before. Base UI's own Back handling is in its drawer, which is not
   used here.
-- **Back asks before it drops typed text** (brief 56). `LeaveGuard`
+- **A form asks before it drops typed text** (briefs 56 and 61). `LeaveGuard`
   (`web/src/components/LeaveDialog.tsx`) sits beside the edit form and the
-  by-hand form. It takes the close request only while a value differs from the
-  form's start (or a photo was chosen) or a save is on its way, and it is off
-  while its own `Dialog` is up, so a second Back means "Keep editing". A save on
-  its way is waited for without a question. "Leave without saving" calls
-  `history.back()` and leaves the guard off. In the first page of a tab there is
-  nowhere to go back to, so the Library takes the form's place instead (brief
-  60); a tab that came from another site still goes back to it. Cancel, links, the tab bar and a
-  reload don't ask, and neither does a computer. Text typed in the Subjects or
-  Tags field and not yet entered counts too (brief 59): `TagsField` tells the
-  form when such text waits, and spaces alone don't. As the question opens, the
-  focus leaves the field, and that blur enters the word.
-  The drawing is in [design/](../../design/56-back-asks-before-it-drops-typed-text/README.md).
+  by-hand form. It asks while a value differs from the form's start or a photo
+  was chosen: before a link inside the app (the tab bar, the menu and a search
+  too), before the browser's Back and Forward, and on Android before Back.
+  "Keep editing" (Esc, or Android's Back on the question) leaves all as it was.
+  "Leave without saving" makes the move that was asked for. What is pressed
+  while the question is open changes nothing about it. Cancel, a reload, a
+  closed tab and Sign out don't ask.
+- **While a save is on its way** a link and the browser's Back leave without a
+  question, and the save goes on. Android's Back waits for the answer.
+- **Android's Back with no page before the form** puts the Library in the form's
+  place (brief 60); a tab that came from another site still goes back to it.
+- **Text typed in Subjects or Tags** and not yet entered counts too (brief 59):
+  `TagsField` tells the form when such text waits, and spaces alone don't. As
+  the question opens, the focus leaves the field, and that blur enters the word.
+
+The drawings are in [design/56](../../design/56-back-asks-before-it-drops-typed-text/README.md)
+and [design/61](../../design/61-a-link-asks-before-it-drops-a-typed-form/README.md).
+
+## How the router holds a page
+
+`askBeforeLeaving` in `web/src/router.ts` takes the one check that a form sets.
+`navigate` and `goBack` ask it before they move. The browser's Back can't be
+refused: `popstate` comes after the address has changed. So the router goes back
+to the page's own entry with `history.go`, counted with the depth in each entry,
+and asks when that entry is shown again. `usePathname` keeps the old path
+meanwhile, so the form stays on the page.
+
+- **Every entry has a depth.** The browser makes two by itself, the tab's first
+  page and the one behind "Skip to content" (`#main`). The first gets
+  its depth as the app starts (`startRouter`), the other when it is shown. A wrong count could end in `history.go(0)`, which reloads.
+- **Two quick Backs differ by browser** (tried in Chromium and Firefox on
+  2026-12-25). Chromium drops the page's own step while a press waits; Firefox
+  makes both, and a correction after each of them goes to and fro without end.
+  So the first correction is made at once and a later one waits for 100 ms
+  without a `popstate`.
+- **The question closes before the move.** While the next page's code loads,
+  React keeps the old page as it is, with the question still on it, so
+  `LeaveGuard` closes it with `flushSync` first.
+- **The Navigation API** can refuse a move, but Safari and Firefox have that only
+  in their newest versions, so it isn't used.
 
 Code that looked for a style class now looks for a data attribute
 (`data-chip-remove`, `data-panel-scroll`, `data-panel-back`, `data-topbar`), so

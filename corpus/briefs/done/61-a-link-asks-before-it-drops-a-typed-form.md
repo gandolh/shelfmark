@@ -91,3 +91,34 @@ old
 - An untouched form never asks, and the tests already in `web/src/router.test.ts` pass unchanged.
 - The captures at 1280 px and 390 px look like the drawing, in light and dark.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+A form with typed text asks "Leave without saving?" before a link inside the app or the browser's Back and Forward leaves
+it, on every device. That covers the bar, the tab bar, the page's own link back, Import and Stats in the account menu,
+and a search. "Keep editing" and Esc leave the address, the place in the history, the scroll and the text as they were.
+"Leave without saving" makes the move that was asked for. An untouched form never asks, and while a save is on its way
+every move goes through.
+
+The router holds the page (`askBeforeLeaving` in `web/src/router.ts`); how is in [overlays.md](../../wiki/overlays.md).
+
+**What the brief didn't foresee:**
+
+- Two quick Backs. Chromium drops the page's own step while a press waits, Firefox makes both, and a correction after
+  each of them went to and fro in Firefox without end. The first correction is made at once, a later one waits for
+  100 ms without a press.
+- "Skip to content" makes an entry without a depth, and so does the tab's first page. The router gives both one, so
+  `web/src/main.tsx` calls `startRouter` before the app is drawn. Neither is asked about.
+- The first browser walk showed the question still on the page while the next page's code loaded. It closes first now.
+- What is pressed while the question is open changes nothing: "Leave without saving" follows the first press.
+
+**Beside the drawing** (1280 px and 390 px, light and dark): the same question in the same place with the same words.
+The ring around "Keep editing" shows after a press with the keyboard and not after the mouse or a finger. The shelves
+stand in another order and the book has a publisher and a year, because the invented books differ. The dark theme isn't
+in the drawing; it was captured and has the app's own colours.
+
+**Walked** in headless Chromium with the mouse's Back and Forward buttons and with pages picked from the history list, 91
+checks on both forms, and in Firefox with single and quick Backs. The tests that were in `web/src/router.test.ts` pass
+unchanged. Not tried: the Back button in the browser's own bar, Safari, a real phone.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.
