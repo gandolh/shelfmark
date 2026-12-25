@@ -143,7 +143,10 @@ let facts: DeviceFacts = {
   open: false,
   usingCopy: false,
 };
-/** Whose lists this page holds in memory. */
+/**
+ * Whose lists, search and ticked books this page holds in memory. Kept after a sign-out that waited, so that somebody
+ * else's sign-in starts the page over.
+ */
 let person = personOf(facts.mark);
 let held = false;
 let readingCopy = false;
@@ -211,13 +214,16 @@ function signedIn(id: string): void {
 }
 
 function sessionEnded(): void {
-  // With another mark than the page's, somebody has signed in since: that mark and its copy stay.
-  if (deviceMark() === facts.mark) {
+  const leaving = facts.signingOut;
+  if (leaving === null) {
     dropMark();
     void clearLibraryCopy();
+    person = null;
+  } else {
+    // The sign-out has cleared the copy. Somebody else can have signed in since, whose mark stays.
+    dropMarkOf(leaving);
   }
   forgetScans();
-  person = null;
   publish({
     mark: deviceMark(),
     signingOut: null,
@@ -243,8 +249,9 @@ authClient().subscribe(() => {
   } else if (endsSession(state.reason)) sessionEnded();
   else {
     // The books of this page are gone, and its mark and its copy stay.
-    person = null;
     const leaving = signingOut();
+    if (leaving === null) person = null;
+    else forgetScans();
     publish({ signingOut: leaving, keptForWard: leaving !== null, open: false });
   }
 });

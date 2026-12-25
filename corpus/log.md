@@ -1336,3 +1336,9 @@ The sign-in page is open meanwhile, and a password sign-in finishes the sign-out
 it replaces. A press on a page whose mark isn't the device's asks whose session it is. A sign-out is forgotten only for
 its own person, and the mark and the copy of somebody who has signed in since stay. A refusal is given up after 30
 seconds when its text doesn't come. Deploy web, not done. See [offline.md](wiki/offline.md).
+
+## [2026-12-25] build | A page after a sign-out that waited
+
+The page forgets the scans it lists when it shows the sign-in page, and starts over when somebody else is signed in. Only
+the mark of the person who leaves goes with a sign-out. "Check a book without signing in" isn't offered while a sign-out
+waits. Deploy web, not done. See [offline.md](wiki/offline.md).

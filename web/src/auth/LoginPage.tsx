@@ -25,7 +25,7 @@ export interface LoginViewProps {
   onLogin?: (username: string, password: string) => Promise<boolean>;
   onWard?: () => void;
   onDismissWard?: () => void;
-  /** Given when the device has the copy of somebody whose session the server can't check now. */
+  /** Given when the device has the copy of somebody whose session the server can't check now, and no sign-out waits. */
   onUseCopy?: () => void;
 }
 
@@ -169,7 +169,7 @@ export function LoginPage() {
   const { login, pending, error } = useLogin();
   const ward = useWardSignIn();
   const desktop = useIsDesktop();
-  const { mark, hasCopy } = useSyncExternalStore(onDeviceFacts, deviceFacts);
+  const { mark, signingOut, hasCopy } = useSyncExternalStore(onDeviceFacts, deviceFacts);
 
   useEffect(() => {
     document.title = "Sign in · Shelfmark";
@@ -192,7 +192,7 @@ export function LoginPage() {
       }}
       onWard={() => void ward.signIn({ returnTo: wardReturnTo() })}
       onDismissWard={ward.reset}
-      {...(mark !== null && hasCopy ? { onUseCopy: checkABook } : {})}
+      {...(mark !== null && signingOut === null && hasCopy ? { onUseCopy: checkABook } : {})}
     />
   );
 }

@@ -335,7 +335,7 @@ export function createDevice() {
     goesToTheBack = () => {
       this.page.document.visibilityState = "hidden";
     };
-    hears = (event: "online" | "pageshow") => this.do(() => this.window.dispatchEvent(new Event(event)));
+    hears = (event: "online" | "pageshow" | "storage") => this.do(() => this.window.dispatchEvent(new Event(event)));
     press = (button: string) => this.do(() => this.page.press(button));
     goesTo = (route: Route) => this.do(() => this.modules.navigate(route));
     pressesSignOut = () => this.do(() => this.modules.signOut().catch(() => undefined));
@@ -435,22 +435,25 @@ async function loadModules(inThisTab: <T>(work: () => T) => T) {
   const { queueScan, startScanQueue, useScanQueue } = await import("../offline/queueStore");
   const { lookupIsbn } = await import("../add/api");
   const { loadLibraryCopy } = await import("../offline/library");
+  const { setSearchQuery, useSearchQuery } = await import("../layout/search");
 
   function Rooms() {
     const { books, status } = useBooks();
     const { views } = useSavedViews();
     const { items } = useScanQueue();
+    const query = useSearchQuery();
     react.useEffect(() => startScanQueue(lookupIsbn), []);
     return createElement(
       "div",
       null,
       `The app. Books: ${status} ${books.map((book) => book.title).join()}. `,
       `Views: ${views.map((view) => view.name).join()}. Waiting: ${items.map((item) => item.isbn13).join()}. `,
+      `Search: ${query}. `,
       createElement(IsbnField, { onSubmit: () => undefined, keepFocus: false }),
     );
   }
 
-  return { createRoot, authClient, AuthGate, signOut, navigate, queueScan, loadLibraryCopy, Rooms };
+  return { createRoot, authClient, AuthGate, signOut, navigate, queueScan, loadLibraryCopy, setSearchQuery, Rooms };
 }
 
 const BOOK = {

@@ -300,6 +300,87 @@ describe("a sign-out that waits while the server can't ask Ward whose session it
     expect(device.disk.copy()?.mark).toBe(device.stored.get(SIGNED_IN));
   });
 
+  describe("a page that had her lists open", () => {
+    const HERS = `Waiting: ${HOBBIT}. Search: tolkien.`;
+    const NONE_OF_HERS = "The app. Books: ready The Hobbit. Views: To read. Waiting: . Search: .";
+
+    /** The page shows the sign-in page now, and she had looked for something on it. */
+    async function sheHadLookedForSomething(): Promise<Tab> {
+      const tab = await wardIsDown();
+      await tab.do(() => tab.modules.setSearchQuery("tolkien"));
+      return tab;
+    }
+
+    /** The scan has the ISBN of hers. */
+    async function aScanIsHis(tab: Tab): Promise<void> {
+      expect(device.disk.owners()).toEqual([]);
+      await tab.keepsAScan();
+      expect(tab.shows()).toContain(`Waiting: ${HOBBIT}.`);
+      expect(device.disk.owners()).toEqual(["id of bob"]);
+    }
+
+    it("has none of them for Bob, who signs in with a password in another tab", async () => {
+      const first = await sheHadLookedForSomething();
+      const second = await device.openTab();
+      await second.signsIn("bob");
+      expect(first.shows()).toContain(NONE_OF_HERS);
+      await aScanIsHis(first);
+    });
+
+    it("has none of them for Bob, who came through Ward after another tab had finished it", async () => {
+      const first = await sheHadLookedForSomething();
+      first.cached = true;
+      device.server.wardIsDown = false;
+      const second = await device.openTab();
+      expect(device.server.ended).toEqual(["ana"]);
+      device.server.session = { person: "bob", with: "Ward" };
+      await second.load("/shelfmark/");
+      await device.seconds(0);
+      expect(second.shows()).toContain("The app.");
+      first.cached = false;
+      await first.comesToTheFront();
+      expect(first.shows()).toContain(NONE_OF_HERS);
+      await aScanIsHis(first);
+    });
+
+    it("has none of them for Bob, who signs in there after it was finished", async () => {
+      const tab = await sheHadLookedForSomething();
+      device.server.wardIsDown = false;
+      await tab.comesToTheFront();
+      expect(device.server.ended).toEqual(["ana"]);
+      await tab.signsIn("bob");
+      expect(tab.shows()).toContain(NONE_OF_HERS);
+      await aScanIsHis(tab);
+    });
+
+    it("has no scan for her either, once it was finished by her own sign-in in another tab", async () => {
+      const first = await sheHadLookedForSomething();
+      const second = await device.openTab();
+      await second.signsIn("ana");
+      expect(first.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
+      expect(device.disk.owners()).toEqual([]);
+    });
+
+    it("has them for her when Ward is back and the server refuses it", async () => {
+      const tab = await sheHadLookedForSomething();
+      device.server.wardIsDown = false;
+      device.server.refusesSignOut = 403;
+      await tab.comesToTheFront();
+      expect(tab.shows()).toContain(`The app. Books: ready The Hobbit. Views: To read. ${HERS}`);
+      expect(device.disk.owners()).toEqual(["id of ana"]);
+      expect(said).toEqual([STILL_IN]);
+    });
+
+    it("has no scan for her when Ward is back and it was finished", async () => {
+      const tab = await sheHadLookedForSomething();
+      device.server.wardIsDown = false;
+      await tab.comesToTheFront();
+      await tab.signsIn("ana");
+      expect(tab.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
+      expect(device.disk.owners()).toEqual([]);
+    });
+  });
+
   it("a wrong password leaves it to be finished", async () => {
     const tab = await wardIsDown();
     device.server.refusesSignIn = 401;
@@ -402,6 +483,28 @@ describe("a sign-out and somebody else's sign-in or sign-out", () => {
     },
   );
 
+  it("a press before the page has heard of Bob, who is heard of before the answer, leaves him his", async () => {
+    const his = await device.openTab();
+    const hers = await anaIsIn();
+    hers.cached = true;
+    await his.signsIn("bob");
+    const mark = device.stored.get(SIGNED_IN);
+    device.server.hold("GET /auth/session");
+    await hers.pressesSignOut();
+    hers.cached = false;
+    await hers.hears("storage");
+    const { arrives } = device.server.held;
+    // No list comes from now on, so a copy that is there at the end was there before.
+    device.server.hold("GET /api/books");
+    arrives();
+    await device.seconds(0);
+    expect(device.server.session).toEqual({ person: "bob", with: "password" });
+    expect(device.stored.get(SIGNED_IN)).toBe(mark);
+    expect(device.disk.copy()?.mark).toBe(mark);
+    expect(kept()).toMatchObject({ scansOf: [], keys: [SIGNED_IN] });
+    expect(his.loads).toBe(1);
+  });
+
   it("such a press waits too while the server can't ask Ward whose session it is", async () => {
     const hers = await anaIsIn();
     hers.cached = true;
@@ -412,6 +515,10 @@ describe("a sign-out and somebody else's sign-in or sign-out", () => {
     expect(hers.shows()).toContain(SIGN_IN);
     expect(hers.loads).toBe(1);
     expect(device.stored.get(SIGNING_OUT)).toBe("id of ana");
+    // The device has his copy, and the app opens on it for nobody meanwhile.
+    await hers.comesToTheFront();
+    expect(hers.shows()).toContain(SIGN_IN);
+    expect(hers.shows()).not.toContain("Check a book without signing in");
     device.server.wardIsDown = false;
     await hers.comesToTheFront();
     expect(hers.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
@@ -458,6 +565,16 @@ describe("a sign-out that waits", () => {
       expect(kept()).toEqual(NOTHING);
     },
   );
+
+  it("takes a mark of the same person with it that another tab wrote after the press", async () => {
+    device.server.session = { person: "ana", with: "password" };
+    device.stored.set(SIGNING_OUT, "id of ana");
+    device.stored.set(SIGNED_IN, "2026-10-14T09:00:00.000Z id of ana");
+    const tab = await device.openTab();
+    expect(tab.shows()).toContain(SIGN_IN);
+    expect(device.server.ended).toEqual(["ana"]);
+    expect([...device.stored.keys()]).toEqual([]);
+  });
 
   it("is settled before a password sign-in, whose session then stays", async () => {
     const tab = await device.openTab();

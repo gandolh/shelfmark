@@ -66,7 +66,8 @@ request, and before a sign-in by password or through Ward:
 A server that can't ask Ward can't say whose session it is. Then the sign-out is kept, the sign-in page is open, and
 every session request asks again. A password sign-in goes through: the server ends the session that the new one
 replaces, so the sign-out is done with it. "Sign in with Ward" waits until the sign-out is finished, so that none is left
-when that person comes back.
+when that person comes back, and the page doesn't offer the copy. A page that held somebody's lists forgets their scans
+when it shows the sign-in page, and starts over when somebody else is signed in.
 
 Two tabs take turns through `navigator.locks`. Without them both can send it, which ends one session twice. A press
 sends its request at once when no other tab has its turn and the device has the mark of the page. Otherwise it goes the
