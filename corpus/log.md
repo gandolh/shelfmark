@@ -1342,3 +1342,8 @@ seconds when its text doesn't come. Deploy web, not done. See [offline.md](wiki/
 The page forgets the scans it lists when it shows the sign-in page, and starts over when somebody else is signed in. Only
 the mark of the person who leaves goes with a sign-out. "Check a book without signing in" isn't offered while a sign-out
 waits. Deploy web, not done. See [offline.md](wiki/offline.md).
+
+## [2026-12-25] maintenance | ward-auth 1.4.0
+
+`server/vendor/ward/` and `web/vendor/ward/` hold ward-auth 1.4.0, byte for byte the libraries repository's copy. No
+code of Shelfmark changed: its one public route is named by its pattern. It deploys with the next change.
