@@ -1317,3 +1317,8 @@ router holds the page and puts the address back. Deploy web, not done. See
 The import's preview marks a row whose book is already here when the file says something else, and says how rows are
 matched. No saved book is changed. Deploy web, not done. See
 [the brief](briefs/done/63-an-import-says-when-a-known-book-has-other-details.md).
+
+## [2026-12-25] todo | What the question before leaving a form left
+
+Sign out still drops a typed form, a held search keeps its letter, and the skip link adds a page to the history. See
+[the todo](todos/what-the-leaving-question-left.md).
