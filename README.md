@@ -1,45 +1,50 @@
 # Shelfmark
 
-A catalog of the paper books on your shelves at home. Scan a barcode with your phone and the book lands in a table you can sort, filter and export to Excel or CSV. It's built for one person and a library that is mostly Romanian.
+A catalog of the paper books on your shelves at home. Point your phone at a barcode and the book lands in a table you
+can sort, filter and export. It's made for one household and a library that is mostly Romanian.
 
 <p align="center">
-  <img src="docs/images/hero.webp" width="100%" alt="Shelfmark's Library in the Covers view: the first ten of 27 books, newest first, as a grid of plain coloured covers that show each title and author, such as Amintiri din copilărie by Ion Creangă, Pride and Prejudice by Jane Austen and Enigma Otiliei by George Călinescu">
+  <img src="docs/images/hero.webp" width="100%" alt="The Library in the Covers view: plain coloured covers with title and author, among them Amintiri din copilărie by Ion Creangă, Poezii by Mihai Eminescu and Maitreyi by Mircea Eliade, under a header with Table and Covers, saved views and Filter and sort">
 </p>
 
-**Status:** Personal project, deployed on 2026-10-24 with everything up to the change of username. The redesign of 2026-11-13, each reader's own status and rating, and Similar books are built on `main` but not deployed; the images show `main` on 2026-12-06. The camera scanner and the home-screen install still wait to be tried on a real phone.
+**Status:** Personal tool, live since October 2026. `main` runs ahead of the deployed copy, and the pictures show
+`main`. The [status page](corpus/wiki/status.md) says which parts still wait for a deploy or a try on a real phone.
+
+A shelfmark is what librarians call the mark that tells you where a book sits on the shelf.
 
 ## What it does
 
-- Adds a book from its barcode, through the phone camera, a typed ISBN or a USB barcode scanner on a laptop, and warns you when the book is already on your shelves.
-- Looks the ISBN up in Open Library, then in three Romanian library catalogs (the Romanian Academy Library, BCU Cluj and BCU Timișoara), then in a local copy of the national library's CIP lists of new books, and last in Google Books if you give it a key. You confirm the draft before anything is saved. When the lookup finds nothing, a short form asks for what the cover says.
-- Shows the library as a table or as covers, with a sort on several columns, a filter on each column, and search that ignores diacritics, so `padurea` finds *Pădurea spânzuraților*. The columns you show, hide, reorder and resize are remembered, and a filter and sort can be saved as a named view.
-- Edits many books at once from the table: move them to a shelf, set their status, add or remove tags, or delete them.
-- Keeps a wishlist beside the books you own, imports a CSV, and shows stats on the library from the account menu.
-- Suggests books to want next, in two tabs: Similar books, ranked on the server by a small local model against Open Library's catalog, and From Claude, a list you ask Claude for and import. Your tags never leave the server.
-- Tracks status and rating per reader, so two people sharing the shelves keep their own.
-- Answers "do I own this?" offline, and queues scans made offline to look them up when the phone is back online.
-- Reads the CIP block from a photo of the copyright page, to fill the form when no catalog knows the ISBN.
-- Keeps your own details on every book: shelf, reading status, rating, tags, notes, format, condition, and where, when and for how much you got it.
-- Exports the whole library to Excel or CSV from the account menu, and downloads a full backup as one SQLite file, covers included.
-- Installs to a phone's home screen. The app shell works offline.
+- Adds a book from its barcode, through the phone's camera, a USB scanner or a typed ISBN. It warns you when you already
+  own the book, and nothing is saved until you confirm.
+- Looks a number up in Open Library, then in three Romanian library catalogs, then in a local copy of the national
+  library's lists of new books. Google Books comes last, and only if you give it a key.
+- Finds `Pădurea spânzuraților` when you type `padurea`.
+- Edits many books at once: move them to a shelf, set a status, add or remove tags.
+- Answers "do I own this?" without a network. Scans made in a shop with no signal wait on the phone and are looked up
+  later.
+- Keeps a wishlist and suggests what to want next, ranked on your own server by a small local model.
+- Exports to Excel or CSV, and backs up to one SQLite file with the covers inside.
 
-Libib, BookBuddy and CLZ Books do much of this as hosted apps. Shelfmark keeps the whole library in one SQLite file on your own server, and you can export all of it at any time. It also expects most books to be typed in by hand. On 2026-10-14 the free ISBN databases found 12 to 20% of the Romanian ISBNs tried, against 92% of the English ones. There are no loans, reviews, friends, ebook files or price tracking, and there is one account.
+Expect to type in many Romanian books yourself. Measured in October 2026, the free ISBN databases knew 92% of the
+English books tried and 12 to 20% of the Romanian ones. That is why the Romanian catalogs are asked too, and why the app
+can read the publisher's data block from a photo of the copyright page.
+
+It stores no ebooks, tracks no prices and has no loans or reviews.
 
 ## Screenshots
 
-| The table, sorted by year, with three books picked for a bulk edit | A book page, with About this copy and About the book |
+| Three books ticked for a change in one go | A book's own page |
 |---|---|
-| ![Library table: 27 books, by year, newest first, with columns for book, publisher, year, shelf, your status, readers and added; three rows are ticked and the bar above offers Move to shelf, Set your status, Add tags, Remove tags and Delete](docs/images/library-table.webp) | ![Book page for Enigma Otiliei by George Călinescu: a large generated cover with a Change cover button, the shelf and your status, an About this copy card with format, condition, a tag, a note and the date added, and the start of an About the book card with publisher, year and pages](docs/images/book-page.webp) |
+| ![The library as a table sorted by year: three rows are ticked, and the header offers Move to shelf, Set your status, Add tags, Remove tags and Delete](docs/images/library-table.webp) | ![The page of Enigma Otiliei by George Călinescu: the drawn cover, its shelf and status, a card about this copy with format, condition, tag and note, and a card about the book](docs/images/book-page.webp) |
 
-| Search ignores diacritics | The lookup found nothing, so you fill in what the book says |
+| Search ignores diacritics | When no catalog knows the number |
 |---|---|
-| <img src="docs/images/phone-search.webp" width="300" alt="Phone screen: the search box holds 'padurea', the heading reads 1 of 27 books, and the one result is Pădurea spânzuraților by Liviu Rebreanu"> | <img src="docs/images/phone-add.webp" width="300" alt="Phone screen of Add a book: the Scan, Type ISBN and By hand tabs, an ISBN no source matched, a note on which catalogs were asked, and the offer to read the CIP block from a photo of the copyright page"> |
+| <img src="docs/images/phone-search.webp" width="300" alt="The library on a phone: padurea in the search box finds one book of 27, Pădurea spânzuraților by Liviu Rebreanu"> | <img src="docs/images/phone-add.webp" width="300" alt="Add a book on a phone after a lookup that found nothing: a note on the catalogs asked, and a form to fill in by hand"> |
 
-The screens show a made-up `demo` account with 27 classics. None has a cover file, so the app draws its own covers from the title and author. How each image was made: [docs/images/shots.md](docs/images/shots.md).
+The account is a `demo` one with 27 classics, and the covers are the ones the app draws when it has no picture. See
+[docs/images/shots.md](docs/images/shots.md).
 
 ## How it works
-
-Three npm workspaces. `shared` holds the zod schemas for every route, the book fields, and ISBN parsing and check digits. `server` is a Fastify API on SQLite. It runs the ISBN lookups through a queue and a cache, keeps covers in the database, and serves the backup. `web` is the React PWA. TanStack Table sorts and filters every book in the browser, so the table needs no server round trip. The scanner reads barcodes with the browser's BarcodeDetector, or with a ZXing build in WebAssembly where the browser has none. You sign in with a local account, or with Ward, the sign-in service the owner's other apps share.
 
 ```mermaid
 flowchart LR
@@ -51,37 +56,41 @@ flowchart LR
   api -. "Sign in with Ward (optional)" .-> ward["Ward"]
 ```
 
-More in [docs/architecture.md](docs/architecture.md).
+The browser holds the whole library, so sorting and filtering never wait for the server. Lookups go through a queue and
+a cache on the server, which also keeps the covers. The camera scanner uses the browser's own barcode reader where there
+is one and a WebAssembly one where there isn't. More in [docs/architecture.md](docs/architecture.md).
 
 ## Run it locally
 
-Requires Node 26 or later and npm 11.21.3 or later.
+You need Node 26 or later and npm 11.21.3 or later.
 
 ```bash
 npm install
 cp .env.example .env                # optional, the defaults work
-npm run seed -w @shelfmark/server   # asks for a username and password
+npm run seed -w @shelfmark/server   # makes your account, asks for a username and password
 npm run dev
 ```
 
-Then open <http://localhost:5176/shelfmark/> and sign in with the account the seed created. The camera needs HTTPS, so to scan from a phone on the same network, use `npm run dev:https` instead. That command, the env vars and the tests are in [docs/getting-started.md](docs/getting-started.md).
+Open <http://localhost:5176/shelfmark/>. A phone's camera only works over HTTPS, so to scan from a phone on the same
+network run `npm run dev:https` instead. [docs/getting-started.md](docs/getting-started.md) covers that, the settings
+and the tests.
 
 ## Project layout
 
 | Path | What lives there |
 |---|---|
-| `shared/` | zod schemas for every route, the book fields, ISBN parsing |
-| `server/` | Fastify API, SQLite store, lookup queue and cache, covers, backup, the vendored Ward auth library |
-| `web/` | React PWA, served under `/shelfmark/` |
-| `infrastructure/` | Dockerfile and compose file for the API container |
-| `corpus/` | Project wiki, research, decisions and the numbered briefs |
-| `docs/` | Setup, architecture, the owner's deploy steps and the images here |
+| `shared/` | The API contract, the book's fields, ISBN parsing |
+| `server/` | The API, the lookups, covers, backup, recommendations |
+| `web/` | The app |
+| `infrastructure/` | The API's Dockerfile and compose file |
+| `docs/` | Setup, architecture, user flows, and the images used here |
+| `corpus/` | The project's wiki and the briefs that built it |
 
 ## Docs
 
-- [docs/](docs/README.md): setup, architecture, the owner's deploy steps, and the images used here
-- [corpus/](corpus/index.md): the project wiki, with the research behind the features, the lookup hit rates, decisions and status
-- [DESIGN.md](DESIGN.md): the design system as built; [PRODUCT.md](PRODUCT.md): who it is for and why
+- [docs/](docs/README.md): setup, architecture, the main flows as charts, the deploy steps
+- [corpus/](corpus/index.md): decisions, the lookup measurements, where things stand
+- [DESIGN.md](DESIGN.md) and [PRODUCT.md](PRODUCT.md): how it looks, and who it's for
 
 ## License
 
