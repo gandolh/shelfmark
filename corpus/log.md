@@ -1358,3 +1358,15 @@ gets a small notice, "You’re not signed in." with "Sign in". [Task 64](briefs/
 On the copy, signed out, a notice at the top of every page leads to the sign-in page, and the sign-in ends on the page
 where it was pressed. Deploy web, not done. See
 [the brief](briefs/done/64-the-saved-library-has-a-way-to-sign-in.md) and [offline.md](wiki/offline.md).
+
+## [2026-12-27] todo | Tasks 65 to 66 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-27 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 65](briefs/todo/65-sign-out-and-a-search-wait-for-the-question.md), Sign out and a search ask before they drop
+  a typed form, and "Keep editing" leaves the search field as it was: Sign out asks before it drops a typed form, and
+  a search that was held leaves no letter behind.
+- [Task 66](briefs/todo/66-skip-to-content-adds-no-page-to-the-history.md), "Skip to content" adds no page to the
+  history, so Back leads to the page before: "Skip to content" moves the focus and leaves the history alone.
