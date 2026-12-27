@@ -8,7 +8,7 @@ tags: [web, forms]
 # What the question before leaving a form left
 
 Promoted on 2026-12-27 to [task 65](../briefs/done/65-sign-out-and-a-search-wait-for-the-question.md) and [task
-66](../briefs/todo/66-skip-to-content-adds-no-page-to-the-history.md).
+66](../briefs/done/66-skip-to-content-adds-no-page-to-the-history.md).
 
 Seen by the builder of [task 61](../briefs/done/61-a-link-asks-before-it-drops-a-typed-form.md). None of it was changed.
 

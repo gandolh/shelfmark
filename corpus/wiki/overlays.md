@@ -107,9 +107,12 @@ to the page's own entry with `history.go`, counted with the depth in each entry,
 and asks when that entry is shown again. `usePathname` keeps the old path
 meanwhile, so the form stays on the page.
 
-- **Every entry has a depth.** The browser makes two by itself, the tab's first
-  page and the one behind "Skip to content" (`#main`). The first gets
-  its depth as the app starts (`startRouter`), the other when it is shown. A wrong count could end in `history.go(0)`, which reloads.
+- **Every entry has a depth.** The browser makes one by itself, the tab's first
+  page, which gets its depth as the app starts (`startRouter`). "Skip to
+  content" made another until brief 66: it moves the focus now and adds none. An
+  address with a place in it can still be typed, so an entry without a depth
+  gets one when it is shown. A wrong count could end in `history.go(0)`, which
+  reloads.
 - **Two quick Backs differ by browser** (tried in Chromium and Firefox on
   2026-12-25). Chromium drops the page's own step while a press waits; Firefox
   makes both, and a correction after each of them goes to and fro without end.

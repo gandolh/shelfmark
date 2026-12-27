@@ -53,3 +53,32 @@ All settled. None is open.
 - The same on a form with typed text: the press asks nothing, and Back asks once.
 - `web/src/router.test.ts` passes unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+A press on "Skip to content" moves the focus to `main` and scrolls it into view, and the browser's history and address stay
+as they were. The next Back leads to the page before. With Ctrl, Cmd, Shift or Alt, and with the middle button, the browser
+follows the link as before.
+
+The three tests of a plain press in `web/src/layout/AppShell.test.ts` failed before the change. Each of nine breaks made on
+purpose fails a test.
+
+**Walked** in headless Chromium on the built page, with a throwaway server and invented books:
+
+- With the keyboard, at 1280 px and 390 px: Library, a book, Tab to the link, Enter. The history had the same two pages,
+  and Tab went to the first control in the content, the link back to the Library. Back, made with the mouse's button because
+  a headless browser has no key for it, showed the Library.
+- After a book is opened with the keyboard, the link isn't the first stop: it took six presses of Tab at 1280 px and ten at
+  390 px. The order of the stops wasn't touched.
+- On both forms with a typed title the press asked nothing. Back asked once, "Keep editing" kept the page, and "Leave
+  without saving" went to the page before.
+- A press with Ctrl and one with the middle button opened a new tab at `#main`.
+- The page scrolls to where the browser's own jump goes, and the focus is the same. In pictures of both, the letters on the
+  drawn cover stand half a pixel higher at 1280 px, and at 390 px the pointer lay on "Change cover" in one of them.
+
+**Left as it is:** at 1280 px that jump scrolls 64 px, so the start of the content lies under the bar: the title on Add a
+book, and most of the link back on a book's page, which is where the next Tab goes. The browser's own jump does the same.
+
+Not tried: Safari, a real phone, a screen reader.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.

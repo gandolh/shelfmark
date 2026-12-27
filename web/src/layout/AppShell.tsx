@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type MouseEvent } from "react";
 import { LibraryPage } from "../library/LibraryPage";
 import {
   LIBRARY,
@@ -40,6 +40,15 @@ export function AppShell() {
   const route = useRoute();
   const pathname = usePathname();
   const desktop = useIsDesktop();
+  const main = useRef<HTMLElement>(null);
+
+  // The browser's own jump would add an entry to the history, and the next Back would only take that one away.
+  const skipToContent = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    main.current?.focus();
+    main.current?.scrollIntoView();
+  };
 
   useEffect(() => {
     if (route.name === "login") navigate(LIBRARY, { replace: true });
@@ -57,11 +66,12 @@ export function AppShell() {
       <a
         className="fixed top-3 left-3 z-[calc(var(--z-index-float)+1)] -translate-y-[calc(100%+24px)] rounded-control bg-surface px-3.5 py-2.5 font-semibold no-underline focus-visible:translate-y-0 focus-visible:shadow-float"
         href="#main"
+        onClick={skipToContent}
       >
         Skip to content
       </a>
       {desktop && <TopBar current={place} exact={exact} />}
-      <main id="main" className="flex flex-[1_0_auto] flex-col focus:outline-none" tabIndex={-1}>
+      <main ref={main} id="main" className="flex flex-[1_0_auto] flex-col focus:outline-none" tabIndex={-1}>
         <Suspense fallback={null}>{Page && <Page key={pathFor(route)} params={route.params} />}</Suspense>
       </main>
       {!desktop && <TabBar current={place} exact={exact} />}
