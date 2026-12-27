@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { cn } from "../lib/cn";
 import { ClearIcon, SearchIcon } from "../components/icons";
-import { LIBRARY, navigate, useRoute } from "../router";
+import { LIBRARY, leaveBy, navigate, useRoute } from "../router";
 import { setSearchQuery, useSearchQuery } from "./search";
 
 export function SearchField({
@@ -29,8 +29,12 @@ export function SearchField({
   }, []);
 
   const change = (value: string) => {
-    setSearchQuery(value);
-    if (value.trim() !== "" && route.name !== "library") navigate(LIBRARY);
+    if (value.trim() === "" || route.name === "library") return setSearchQuery(value);
+    // The text goes with the page: a form that keeps the page keeps the search as it was too.
+    leaveBy(() => {
+      setSearchQuery(value);
+      navigate(LIBRARY);
+    });
   };
 
   return (

@@ -1365,8 +1365,14 @@ The owner had the Backlog's open todos read on 2026-12-27 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 65](briefs/todo/65-sign-out-and-a-search-wait-for-the-question.md), Sign out and a search ask before they drop
+- [Task 65](briefs/done/65-sign-out-and-a-search-wait-for-the-question.md), Sign out and a search ask before they drop
   a typed form, and "Keep editing" leaves the search field as it was: Sign out asks before it drops a typed form, and
   a search that was held leaves no letter behind.
 - [Task 66](briefs/todo/66-skip-to-content-adds-no-page-to-the-history.md), "Skip to content" adds no page to the
   history, so Back leads to the page before: "Skip to content" moves the focus and leaves the history alone.
+
+## [2026-12-27] done | Task 65: Sign out and a search wait for the question
+
+Sign out in the account menu asks before it drops a typed form, and nothing is sent or cleared until the answer. A search
+that was held leaves no letter in the field. Deploy web, not done. See
+[the brief](briefs/done/65-sign-out-and-a-search-wait-for-the-question.md).

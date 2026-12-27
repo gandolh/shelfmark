@@ -1,6 +1,6 @@
 ---
 summary: How Shelfmark's menus, panels, dialogs, tabs and toggles sit on Base UI since 2026-10-23. What each hand-built widget became, the four behaviours that needed explicit code (the desktop panel's focus trap, items that open something, a click on a mode tab, Esc a control already used), what stayed as it was, how the router holds a page while a form asks before it is left, and the cost.
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Overlays and widgets
@@ -76,15 +76,17 @@ wrapper, not `AlertDialog`; the inline "Delete? Yes / No" confirms stay inline
   watcher, and the hook makes a new one. A browser without `CloseWatcher`
   behaves as before. Base UI's own Back handling is in its drawer, which is not
   used here.
-- **A form asks before it drops typed text** (briefs 56 and 61). `LeaveGuard`
+- **A form asks before it drops typed text** (briefs 56, 61 and 65). `LeaveGuard`
   (`web/src/components/LeaveDialog.tsx`) sits beside the edit form and the
   by-hand form. It asks while a value differs from the form's start or a photo
   was chosen: before a link inside the app (the tab bar, the menu and a search
-  too), before the browser's Back and Forward, and on Android before Back.
-  "Keep editing" (Esc, or Android's Back on the question) leaves all as it was.
-  "Leave without saving" makes the move that was asked for. What is pressed
+  too), before Sign out, before the browser's Back and Forward, and on Android
+  before Back. "Keep editing" (Esc, or Android's Back on the question) leaves
+  all as it was, the search field too: a search writes its text inside the move
+  that opens the Library. "Leave without saving" makes the move that was asked
+  for; a sign-out sends, closes and clears nothing before it. What is pressed
   while the question is open changes nothing about it. Cancel, a reload, a
-  closed tab and Sign out don't ask.
+  closed tab and "Link Ward", which goes to another site, don't ask.
 - **While a save is on its way** a link and the browser's Back leave without a
   question, and the save goes on. Android's Back waits for the answer.
 - **Android's Back with no page before the form** puts the Library in the form's

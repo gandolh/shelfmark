@@ -18,7 +18,7 @@ import { useBooks } from "../books/store";
 import { AccountIcon } from "../components/icons";
 import { Menu, type MenuSection } from "../components/ui/Menu";
 import type { ExportFormat } from "../export/exportLibrary";
-import { IMPORT_CSV, STATS, navigate } from "../router";
+import { IMPORT_CSV, STATS, leaveBy, navigate } from "../router";
 
 function themeDetail(theme: Theme, systemDark: boolean): string {
   const label = THEMES.find((option) => option.value === theme)?.label ?? "Light";
@@ -89,7 +89,7 @@ export function AccountMenu({ placement }: { placement: "bar" | "header" }) {
         { label: "CSV", onSelect: exportAs("csv"), disabled: nothingToExport },
       ],
     },
-    { items: [{ label: "Sign out", onSelect: run(signOut) }] },
+    { items: [{ label: "Sign out", onSelect: () => leaveBy(run(signOut)) }] },
   ];
 
   return (

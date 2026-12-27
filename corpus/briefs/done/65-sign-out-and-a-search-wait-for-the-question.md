@@ -67,3 +67,29 @@ All settled. None is open.
 - On an unchanged form, and on a page without one, Sign out works at once as today.
 - `web/src/router.test.ts` and `web/src/components/LeaveDialog.test.ts` pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-27)
+
+Sign out in the account menu asks "Leave without saving?" on a changed form. Until the answer nothing is sent, the app
+stays open, and the device keeps its mark and its copy. A search writes its text in the move that opens the Library, so
+after "Keep editing" the field is as it was: empty, or with the search that was there. An unchanged form, a form whose
+save is on its way and a page without a form ask nothing. Clearing the field and typing in the Library work at once.
+
+The tests beside the two files ran the real session, forms and question on a fake device and in a fake tab. The ones for
+"Keep editing" failed before the change. Of ten breaks made on purpose, eight fail a test. The other two change nothing
+anyone could see: a second sign-out in the same press is the same request, and in the Library the move goes nowhere.
+
+**Walked** in headless Chromium on the built page, with a throwaway server, an invented account and invented books:
+
+- At 1280 px, on the edit form and the by-hand form: Sign out, and a search by a key, a paste and a composed letter, each
+  asked. "Keep editing" (Esc too, after Sign out) left the text, the field, the address, the place in the history and the
+  scroll as they were. "Leave without saving" signed out with one request, or opened the Library with the letter, and the
+  next letters went on in the field.
+- At 390 px, on the edit form: Sign out did the same.
+- **Not there to press at 390 px:** both forms have no search field, which only the Library has on a phone, and Add a book
+  has no account menu.
+- The pictures of the question over both forms show the same question in the same place as after a link.
+
+Not tried: Safari, a real phone.
+
+- Deploy: web only, `node cli.ts shelfmark deploy`. Not done.
