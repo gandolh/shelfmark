@@ -1,3 +1,4 @@
+import { PERSON_HEADER } from "@shelfmark/shared";
 import { API_BASE } from "../base";
 import { notify } from "../components/ui/Toast";
 import { clearLibraryCopy, loadLibraryCopy } from "../offline/library";
@@ -49,9 +50,18 @@ export async function letGo(person: string): Promise<void> {
   forgetSignOut(person);
 }
 
-/** Clears the device once the server has heard the sign-out. No answer and a server error leave it to be sent again. */
+/**
+ * Clears the device once the server has heard the sign-out. No answer and a server error leave it to be sent again. A
+ * 409 says that the session is somebody else's, who has taken this person's place, so nothing is left to end.
+ */
 async function sendSignOut(person: string | null, init: RequestInit): Promise<Response> {
-  const response = await fetch(LOGOUT_URL, init);
+  const headers = new Headers(init.headers);
+  if (person !== null) headers.set(PERSON_HEADER, person);
+  const response = await fetch(LOGOUT_URL, { ...init, headers });
+  if (response.status === 409 && person !== null) {
+    await letGo(person);
+    return new Response(null, { status: 204 });
+  }
   if (response.ok) await clearDeviceOf(person);
   // A refusal ends it too, also one whose text never comes: nothing may keep the app closed for good.
   if (response.status < 500 && person !== null) forgetSignOut(person);

@@ -4,7 +4,7 @@ import { createWardClient, wardAuth } from "../../../vendor/ward/ward-auth.js";
 import { AUTH_ROUTE_PREFIX, type Config } from "../../config.js";
 import type { Db } from "../../db/open.js";
 import { OWNER_ROLE, openAccounts } from "./accounts.js";
-import { registerOriginGuard } from "./guard.js";
+import { registerOriginGuard, registerSignOutGuard } from "./guard.js";
 
 export interface AuthOptions {
   config: Config;
@@ -45,7 +45,9 @@ const signIn: FastifyPluginAsync<AuthOptions> = async (app, { config, db, fetch 
       },
     }),
   });
-  registerOriginGuard(app, { publicOrigin: config.publicOrigin, authRoutePrefix: AUTH_ROUTE_PREFIX });
+  const origins = { publicOrigin: config.publicOrigin, authRoutePrefix: AUTH_ROUTE_PREFIX };
+  registerOriginGuard(app, origins);
+  registerSignOutGuard(app, { ...origins, accounts, cookieName: SESSION_COOKIE });
 };
 
 export const auth = fp(signIn, { name: "auth" });

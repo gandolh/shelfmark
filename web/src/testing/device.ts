@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import * as React from "react";
 import { act, createElement } from "react";
 import { vi } from "vitest";
+import { PERSON_HEADER } from "@shelfmark/shared";
 import type { Route } from "../router";
 import { createPage } from "./dom";
 
@@ -53,7 +54,7 @@ function createServer() {
     return server.session.with === "Ward" && server.wardIsDown ? { reason: "ward_unavailable" } : null;
   }
 
-  async function answer(request: string, body: string): Promise<Response> {
+  async function answer(request: string, body: string, headers: Headers): Promise<Response> {
     if (request === "POST /auth/login") {
       if (server.refusesSignIn !== null)
         return Response.json({ error: "invalid_credentials" }, { status: server.refusesSignIn });
@@ -63,6 +64,9 @@ function createServer() {
       return Response.json(signedIn(username));
     }
     if (request === "POST /auth/logout") {
+      const named = headers.get(PERSON_HEADER);
+      if (named !== null && server.session !== null && named !== `id of ${server.session.person}`)
+        return Response.json({ error: { code: "conflict", message: "No." } }, { status: 409 });
       if (server.refusesSignOut !== null) return new Response("No.", { status: server.refusesSignOut });
       endSession();
       return new Response(null, { status: 204 });
@@ -93,7 +97,7 @@ function createServer() {
     if (server.weather === "no answer") return new Promise(() => undefined);
     const request = `${init.method ?? "GET"} ${url.replace("/shelfmark-api", "")}`;
     server.heard.push(request);
-    const made = await answer(request, String(init.body));
+    const made = await answer(request, String(init.body), new Headers(init.headers));
     if (request !== server.held.request) return made;
     const { part, until } = server.held;
     if (part === "all") {

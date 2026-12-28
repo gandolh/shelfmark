@@ -546,6 +546,68 @@ describe("a sign-out and somebody else's sign-in or sign-out", () => {
   });
 });
 
+describe("Sign out is pressed when the browser has Bob's cookie and the device doesn't know of him yet", () => {
+  async function bobComesThroughWard(): Promise<{ his: Tab; hers: Tab }> {
+    const hers = await anaIsIn();
+    device.server.session = { person: "bob", with: "Ward" };
+    device.server.hold("GET /auth/session");
+    const his = await device.openTab();
+    return { his, hers };
+  }
+
+  /** With the browser's locks her press waits for his sign-in. */
+  async function bobSignsInWithoutLocks(): Promise<{ his: Tab; hers: Tab }> {
+    vi.stubGlobal("navigator", { onLine: true, userAgent: "", platform: "", maxTouchPoints: 0 });
+    const his = await device.openTab();
+    const hers = await anaIsIn();
+    device.server.hold(LOGIN, "the body");
+    await his.signsIn("bob");
+    device.server.ended = [];
+    return { his, hers };
+  }
+
+  it.each([
+    ["he came through Ward", bobComesThroughWard],
+    ["he signed in with a password, in a browser without locks", bobSignsInWithoutLocks],
+  ])("she is signed out here, he stays, and nothing is said: %s", async (_, meanwhile) => {
+    const { his, hers } = await meanwhile();
+    expect(device.stored.get(SIGNED_IN)).toContain("id of ana");
+    const { session } = device.server;
+    await hers.pressesSignOut();
+    expect(heard(LOGOUT)).toBe(1);
+    expect(device.stored.has(SIGNING_OUT)).toBe(false);
+    device.server.held.arrives();
+    await device.seconds(0);
+    expect(device.server.ended).toEqual([]);
+    expect(device.server.session).toEqual(session);
+    expect(said).toEqual([]);
+    for (const tab of [his, hers])
+      expect(tab.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
+    expect(kept()).toMatchObject({ covers: false, scansOf: [], keys: [SIGNED_IN] });
+    expect(device.stored.get(SIGNED_IN)).toContain("id of bob");
+    expect(device.disk.copy()?.mark).toBe(device.stored.get(SIGNED_IN));
+  });
+
+  it("a sign-out that waited leaves him too, when his cookie comes after the server said that it is hers", async () => {
+    const hers = await anaIsIn();
+    device.server.weather = "no network";
+    await hers.pressesSignOut();
+    device.server.weather = "fine";
+    device.server.hold("GET /auth/session");
+    await hers.hears("online");
+    device.server.session = { person: "bob", with: "Ward" };
+    device.server.held.request = "";
+    device.server.held.arrives();
+    await device.seconds(0);
+    expect(heard(LOGOUT)).toBe(1);
+    expect(device.server.ended).toEqual([]);
+    expect(said).toEqual([]);
+    expect(hers.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: .");
+    expect(kept()).toMatchObject({ covers: false, scansOf: [], keys: [SIGNED_IN] });
+    expect(device.stored.get(SIGNED_IN)).toContain("id of bob");
+  });
+});
+
 describe("a sign-out that waits", () => {
   it.each(["with the browser's locks", "without them"])(
     "two tabs that finish it at once end one session: %s",

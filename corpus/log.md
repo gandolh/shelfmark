@@ -1387,3 +1387,9 @@ done. See [the brief](briefs/done/66-skip-to-content-adds-no-page-to-the-history
 An answer that nobody is signed in clears the mark and the copy, whoever they belong to. The answer to a press on Sign
 out leaves the mark of somebody who has signed in since. A page keeps the name of its person, and loads itself anew when
 somebody else signs in on it. See [offline.md](wiki/offline.md).
+
+## [2026-12-28] build | A sign-out names the person it is for
+
+The page sends the id with every sign-out, in the header `x-shelfmark-person`, and the server ends a session only for its
+own person. It answers 409 otherwise, and the page lets its sign-out go without a message. Without the header the server
+ends the session of the cookie. See [offline.md](wiki/offline.md).

@@ -66,10 +66,16 @@ request, and before a sign-in by password or through Ward:
 
 1. It asks for the session. Nobody's or somebody else's means that the sign-out was heard, or that another sign-in took
    its place, so nothing is ended.
-2. Otherwise it sends the sign-out. No answer or a 500 leaves it for the next time. A 4xx drops it and the app opens
-   again, at the latest when the 30 seconds are over: nothing may keep it closed for good.
+2. Otherwise it sends the sign-out. No answer or a 500 leaves it for the next time. A 4xx other than 409 drops it and
+   the app opens again, at the latest when the 30 seconds are over: nothing may keep it closed for good.
 3. The covers, the copy, that person's scans and then the key go. A mark, a copy and a key of somebody who has signed in
    since stay.
+
+**Every sign-out names its person,** by the id in the mark, in the header `x-shelfmark-person`. The server compares it
+with the session of the cookie ([`guard.ts`](../../server/src/plugins/auth/guard.ts)) and answers 409 when that is
+somebody else's, whose session and cookie stay. It looks only in its own database, so this works while Ward is down, and
+a request without the header ends the session of its cookie. On the 409 the page lets its own sign-out go without a
+message: its person is signed out here, because another one has taken their place.
 
 A server that can't ask Ward can't say whose session it is. Then the sign-out is kept, the sign-in page is open, and
 every session request asks again. A password sign-in goes through: the server ends the session that the new one
