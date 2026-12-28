@@ -1,6 +1,6 @@
 ---
 summary: What Shelfmark does without a network, with a server that fails or one that doesn't answer. The library's copy in IndexedDB and what Add a book answers from it, how the app opens before the session has answered (the signed-in mark in localStorage, why the copy alone isn't enough, calls held until the first answer, when the session is asked again, how somebody on the copy gets to the sign-in page), a sign-out that waits until the server has heard it, what stays when Ward can't be asked, whose a waiting scan is, and the offline scan queue with what its checked model found.
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 # Offline
@@ -38,8 +38,10 @@ and [`device.ts`](../../web/src/auth/device.ts) stores it. Without both, the scr
   (`<when> <person id>`), and the copy carries the mark its list was asked under. `loadLibraryCopy` returns nothing
   unless the two are the same.
 - **When the mark changes.** It goes when Sign out is pressed, before the request, and when the server says that the
-  session is over (no reason, or `ward_session_ended`). A "signed in" answer sets it when it is missing or somebody
-  else's, and a password sign-in always does. An answer to a request that was made under another mark is asked for again.
+  session is over (no reason, or `ward_session_ended`). That answer clears the mark and the copy, whoever they belong
+  to. The answer to a press on Sign out leaves the mark of somebody else, who has signed in since. A "signed in" answer
+  sets the mark when it is missing or somebody else's, and a password sign-in always does. An answer to a request that
+  was made under another mark is asked for again.
 - **A tab that finds another mark than its own loads itself anew,** and sends nothing meanwhile. It compares on
   `storage`, `pageshow` and `visibilitychange`, because a page in the back/forward cache hears nothing.
 - **Until the first answer, every API call fails at once as `network`** (`holdCalls` in
@@ -73,7 +75,11 @@ A server that can't ask Ward can't say whose session it is. Then the sign-out is
 every session request asks again. A password sign-in goes through: the server ends the session that the new one
 replaces, so the sign-out is done with it. "Sign in with Ward" waits until the sign-out is finished, so that none is left
 when that person comes back, and the page doesn't offer the copy. A page that held somebody's lists forgets their scans
-when it shows the sign-in page, and starts over when somebody else is signed in.
+when it shows the sign-in page.
+
+**A page keeps the name of its person** after the session is over, however it ended. When somebody else signs in on it,
+the page loads itself anew, so the search and the ticked books start empty. The same person's sign-in goes on where
+they were.
 
 Two tabs take turns through `navigator.locks`. Without them both can send it, which ends one session twice. A press
 sends its request at once when no other tab has its turn and the device has the mark of the page. Otherwise it goes the

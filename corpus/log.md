@@ -1381,3 +1381,9 @@ that was held leaves no letter in the field. Deploy web, not done. See
 
 The link moves the focus and scrolls to the content by itself, so the next Back leads to the page before. Deploy web, not
 done. See [the brief](briefs/done/66-skip-to-content-adds-no-page-to-the-history.md).
+
+## [2026-12-28] build | The end of a session is the same for everybody on a device
+
+An answer that nobody is signed in clears the mark and the copy, whoever they belong to. The answer to a press on Sign
+out leaves the mark of somebody who has signed in since. A page keeps the name of its person, and loads itself anew when
+somebody else signs in on it. See [offline.md](wiki/offline.md).

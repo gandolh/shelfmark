@@ -80,6 +80,12 @@ function signIn(init: RequestInit | undefined): Promise<Response> {
 /** Set by a press on Sign out, when the mark was another one than the page's: somebody has signed in since. */
 let isReplaced = false;
 
+/**
+ * Set by the answer to a press on Sign out. It ends one session and doesn't say whose the device is now, so somebody
+ * else's mark stays. An answer that nobody is signed in says it of everybody.
+ */
+let isPressAnswer = false;
+
 /** Set when a change to the account met a 401. The client takes any for the end of the session, and drops the reason. */
 let unsure = false;
 
@@ -88,8 +94,12 @@ async function send(input: RequestInfo | URL, init: RequestInit | undefined): Pr
   switch (input) {
     case SESSION_URL:
       return patiently((signal) => fetchSession(init, signal));
-    case LOGOUT_URL:
-      return patiently((signal) => pressedSignOut({ person: facts.signingOut, isReplaced }, { ...init, signal }));
+    case LOGOUT_URL: {
+      const press = { person: facts.signingOut, isReplaced };
+      const answer = await patiently((signal) => pressedSignOut(press, { ...init, signal }));
+      isPressAnswer = answer.ok;
+      return answer;
+    }
     case LOGIN_URL:
       return signIn(init);
     case WARD_URL: {
@@ -144,7 +154,7 @@ let facts: DeviceFacts = {
   usingCopy: false,
 };
 /**
- * Whose lists, search and ticked books this page holds in memory. Kept after a sign-out that waited, so that somebody
+ * Whose lists, search and ticked books this page holds in memory. Kept when the session is over, so that somebody
  * else's sign-in starts the page over.
  */
 let person = personOf(facts.mark);
@@ -214,14 +224,11 @@ function signedIn(id: string): void {
 }
 
 function sessionEnded(): void {
-  const leaving = facts.signingOut;
-  if (leaving === null) {
+  // The press has dropped its person's mark, and the sign-out their copy. What is there now is somebody else's.
+  if (isPressAnswer) isPressAnswer = false;
+  else {
     dropMark();
     void clearLibraryCopy();
-    person = null;
-  } else {
-    // The sign-out has cleared the copy. Somebody else can have signed in since, whose mark stays.
-    dropMarkOf(leaving);
   }
   forgetScans();
   publish({
@@ -250,8 +257,7 @@ authClient().subscribe(() => {
   else {
     // The books of this page are gone, and its mark and its copy stay.
     const leaving = signingOut();
-    if (leaving === null) person = null;
-    else forgetScans();
+    if (leaving !== null) forgetScans();
     publish({ signingOut: leaving, keptForWard: leaving !== null, open: false });
   }
 });

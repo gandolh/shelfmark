@@ -185,6 +185,98 @@ describe("the server ended Ana's session", () => {
   });
 });
 
+describe("Bob's session is over while Ana's sign-out waits for Ward", () => {
+  it.each([undefined, "ward_session_ended"])(
+    "nothing opens on this device without a network, and his scan waits for him: %s",
+    async (reason) => {
+      const hers = await anaIsIn("Ward");
+      hers.cached = true;
+      device.server.session = { person: "bob", with: "Ward" };
+      const his = await device.openTab();
+      await his.keepsAScan();
+      his.closes();
+      device.server.wardIsDown = true;
+      await hers.pressesSignOut();
+      expect(hers.shows()).toContain(SIGN_IN);
+      expect(device.stored.get(MARK)).toContain("id of bob");
+      expect(device.disk.copy()?.mark).toBe(device.stored.get(MARK));
+
+      device.server.session = null;
+      device.server.endedBecause = reason;
+      await hers.comesToTheFront();
+      expect(hers.shows()).toContain(SIGN_IN);
+      expect([...device.stored.keys()]).toEqual([]);
+      expect(device.disk.copy()).toBeUndefined();
+      expect(device.disk.owners()).toEqual(["id of bob"]);
+
+      device.server.weather = "no network";
+      const next = await device.openTab();
+      expect(next.shows()).toContain(UNREACHABLE);
+      expect(next.shows()).not.toContain("The app.");
+      expect(await canCheckABook(next)).toBe(false);
+    },
+  );
+});
+
+describe("Bob signs in while the answer to Ana's sign-out is on its way", () => {
+  it("his mark and his copy are still there when it comes", async () => {
+    // With the browser's locks his sign-in waits for that answer.
+    vi.stubGlobal("navigator", { onLine: true, userAgent: "", platform: "", maxTouchPoints: 0 });
+    const his = await device.openTab();
+    const hers = await anaIsIn();
+    device.server.hold("POST /auth/logout");
+    await hers.pressesSignOut();
+    await his.signsIn("bob");
+    const mark = device.stored.get(MARK);
+    const { loads } = his;
+    expect(mark).toContain("id of bob");
+    expect(device.disk.copy()?.mark).toBe(mark);
+
+    const { arrives } = device.server.held;
+    // No list comes from now on, so a copy that is there at the end was there before.
+    device.server.hold("GET /api/books");
+    arrives();
+    await device.seconds(0);
+    expect(device.stored.get(MARK)).toBe(mark);
+    expect(device.disk.copy()?.mark).toBe(mark);
+    expect(his.loads).toBe(loads);
+  });
+});
+
+describe("Ana had looked for something on a page whose session is over", () => {
+  async function herPage(why: "it has ended" | "Ward can't be asked"): Promise<Tab> {
+    const tab = await anaIsIn("Ward");
+    await tab.do(() => tab.modules.setSearchQuery("tolkien"));
+    if (why === "it has ended") device.server.session = null;
+    else device.server.wardIsDown = true;
+    await comesBackAfterAMinute(tab);
+    expect(tab.shows()).toContain(SIGN_IN);
+    return tab;
+  }
+
+  it.each(["it has ended", "Ward can't be asked"] as const)(
+    "the page starts over for Bob, who signs in there: %s",
+    async (why) => {
+      const tab = await herPage(why);
+      await tab.signsIn("bob");
+      expect(tab.shows()).toContain("The app. Books: ready The Hobbit. Views: To read. Waiting: . Search: .");
+      expect(tab.loads).toBe(2);
+      expect(device.stored.get(MARK)).toContain("id of bob");
+      expect(device.disk.owners()).toEqual(["id of ana"]);
+    },
+  );
+
+  it.each(["it has ended", "Ward can't be asked"] as const)(
+    "the page stays as it is for her own sign-in: %s",
+    async (why) => {
+      const tab = await herPage(why);
+      await tab.signsIn("ana");
+      expect(tab.shows()).toContain(`Waiting: ${HOBBIT}. Search: tolkien.`);
+      expect(tab.loads).toBe(1);
+    },
+  );
+});
+
 describe("the copy says which sign-in it is from", () => {
   it.each([
     ["the sign-in of now", (mark: string): string | undefined => mark, "The app."],
