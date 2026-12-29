@@ -78,8 +78,9 @@ a request without the header ends the session of its cookie. On the 409 the page
 message: its person is signed out here, because another one has taken their place.
 
 **No answer empties the session cookie** (ward-auth 1.5.0). The server deletes the session, and the cookie that stays in
-the browser opens nothing: the next session answer says that nobody is signed in. The next sign-in writes over it, and
-otherwise the browser drops it when its time is over.
+the browser opens nothing: the next session answer says that nobody is signed in. An unlinking of Ward that ends the
+session doesn't renew the cookie either. The next sign-in writes over it, and otherwise the browser drops it when its
+time is over.
 
 A server that can't ask Ward can't say whose session it is. Then the sign-out is kept, the sign-in page is open, and
 every session request asks again. A password sign-in goes through: the server ends the session that the new one

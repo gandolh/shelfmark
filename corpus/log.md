@@ -1399,3 +1399,9 @@ ends the session of the cookie. See [offline.md](wiki/offline.md).
 Both vendored copies are on 1.5.0. The server deletes a session that ends, and its cookie stays in the browser, where it
 opens nothing until the next sign-in writes over it. No route, answer body or word changes. Deploy all, not done. See
 [offline.md](wiki/offline.md).
+
+## [2026-12-29] build | ward-auth 1.5.0: an answer that ends its session renews no cookie
+
+Both vendored copies hold the build in which unlinking Ward from a session that began there, and a sign-out of Ward, set
+no session cookie, also when the session was due for its hourly renewal. Deploy all, not done. See
+[offline.md](wiki/offline.md).
