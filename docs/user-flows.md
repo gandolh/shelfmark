@@ -46,11 +46,14 @@ stateDiagram-v2
 how many copies of it you were shown, and the server refuses a book it has more of, so a second save doesn't add it
 again. The same holds after "Add by hand" on a lookup that was refused.
 
+A link, Back or Sign out asks "Leave without saving?" before a form you typed in is dropped.
+
 Left out: typing the ISBN or adding a book by hand from the start, a barcode that isn't an ISBN, "Add to wishlist",
 "Cancel" during the lookup, a save the server refuses (the sheet says why, and you change what is wrong), and the
 cover, which is fetched after the save and can fail by itself.
 
-Read from `e7a35e7`, and changed with the refusal of a second copy (2026-12-22).
+Read from `e7a35e7`, and changed with the refusal of a second copy (2026-12-22) and the question before a typed form is
+dropped (2026-12-25).
 
 ## Scan in a shop without a network, look up later
 
@@ -186,16 +189,21 @@ If you turn out to be signed out, the sign-in page comes and the typed ISBN is g
 Pressing Sign out without a network closes Shelfmark on the phone at once, in every tab, and it stays closed when you
 open it again. The page says "Your sign-out will be finished when Shelfmark can be reached again." When the server
 answers, it hears the sign-out before anything else. Then the copy, the covers and your waiting scans are cleared, and
-the sign-in page comes. A sign-in waits for that too. When the server refuses the sign-out, the app opens again and says
-that you're still signed in.
+the sign-in page comes. When the server refuses the sign-out, the app opens again and says that you're still signed in.
+The sign-out names the person it is for, so it never ends the session of somebody who has signed in since.
+
+The server can answer and still not be able to ask Ward whose session it is. The sign-in page then opens while the
+sign-out waits. Signing in with a password finishes it, and the button for Ward works once it is finished.
 
 Somebody who signs in with Ward can meet a Ward that doesn't answer. Shelfmark then shows the sign-in page, because it
 can't check them, and keeps the copy. "Check a book without signing in" opens Add a book, which answers from the copy
-as it does without a network. When Ward answers again, the app opens without a sign-in. Somebody else who signs in with
+as it does without a network. Every page then says "You're not signed in." beside a button to sign in, which brings you
+back to the same page. When Ward answers again, the app opens without a sign-in. Somebody else who signs in with
 a password meanwhile gets their own copy and their own list.
 
 Left out: a book without an ISBN, which isn't in the copy, a book added on another device since that day, and a server
 that starts to answer with an error while the app is open, which counts as a failed lookup and not as offline.
 
-Read from `e7a35e7`, and changed with opening without a network (2026-12-22) and with the sign-out that waits
-(2026-12-23).
+Read from `e7a35e7`, and changed with opening without a network (2026-12-22), with the sign-out that waits (2026-12-23),
+with the sign-in page beside it and the way to sign in from the copy (2026-12-25), and with the sign-out that names its
+person (2026-12-28).
