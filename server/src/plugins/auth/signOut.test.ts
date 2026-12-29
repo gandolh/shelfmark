@@ -76,7 +76,7 @@ describe("a sign-out that names its person", () => {
   it("ends that person's own session, also one from Ward while nobody answers there", async () => {
     const answer = await signOut({ cookie: ana.cookie, [PERSON_HEADER]: ana.id });
     expect(answer.statusCode).toBe(204);
-    expect(answer.headers["set-cookie"]).toContain("Max-Age=0");
+    expect(answer.headers["set-cookie"]).toBeUndefined();
     expect(whoIsIn()).toEqual(["bob"]);
   });
 

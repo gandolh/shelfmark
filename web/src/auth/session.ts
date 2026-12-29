@@ -82,7 +82,8 @@ let isReplaced = false;
 
 /**
  * Set by the answer to a press on Sign out. It ends one session and doesn't say whose the device is now, so somebody
- * else's mark stays. An answer that nobody is signed in says it of everybody.
+ * else's mark stays. An answer that nobody is signed in says it of everybody. Only the next end of a session clears the
+ * flag, which is enough because the page is loaded anew after a sign-out: a change that keeps the page has to clear it.
  */
 let isPressAnswer = false;
 

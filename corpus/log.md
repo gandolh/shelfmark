@@ -1393,3 +1393,9 @@ somebody else signs in on it. See [offline.md](wiki/offline.md).
 The page sends the id with every sign-out, in the header `x-shelfmark-person`, and the server ends a session only for its
 own person. It answers 409 otherwise, and the page lets its sign-out go without a message. Without the header the server
 ends the session of the cookie. See [offline.md](wiki/offline.md).
+
+## [2026-12-29] build | ward-auth 1.5.0: ending a session leaves its cookie
+
+Both vendored copies are on 1.5.0. The server deletes a session that ends, and its cookie stays in the browser, where it
+opens nothing until the next sign-in writes over it. No route, answer body or word changes. Deploy all, not done. See
+[offline.md](wiki/offline.md).
