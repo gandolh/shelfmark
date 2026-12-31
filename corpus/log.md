@@ -1405,3 +1405,8 @@ opens nothing until the next sign-in writes over it. No route, answer body or wo
 Both vendored copies hold the build in which unlinking Ward from a session that began there, and a sign-out of Ward, set
 no session cookie, also when the session was due for its hourly renewal. Deploy all, not done. See
 [offline.md](wiki/offline.md).
+
+## [2026-12-31] maintenance | mise.toml beside .nvmrc
+
+`mise.toml` names Node 26.15.0 beside `.nvmrc`, because mise doesn't read that file by itself. `mise install` and
+`nvm install` now give the same Node, and a change of the version changes both files.
